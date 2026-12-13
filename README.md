@@ -1,4 +1,4 @@
-# Image-processing-engine ![CI/CD Status](https://github.com/SNManja/Image-processing-engine/actions/workflows/compile-test-deploy.yml/badge.svg)
+# Batchpix ![CI/CD Status](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg)
 
 Batch C++ image processing engine focused on highly configurable, multithreaded float pipelines for technical and artistic workflows, operable in any web browser.
 
@@ -7,8 +7,8 @@ Batch C++ image processing engine focused on highly configurable, multithreaded 
 </p>
 
 > [!TIP]
-> **Live Demo:** Explore the engine in your browser clicking [here](https://snmanja.github.io/Image-processing-engine/)
-> This is an early version of the project. The current one (with login and backend) is currently being developed and not wired to github actions yet. The repository itself is fully up to date.
+> **[Try Batchpix in your browser](https://snmanja.github.io/Batchpix/)**
+> The demo runs entirely in your browser. Login and community presets require the backend and are unavailable in this version.
 
 ## Architecture
 
