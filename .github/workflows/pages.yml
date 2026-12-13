@@ -26,7 +26,10 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: mymindstorm/setup-emsdk@v14
-      - run: make dist
+        with:
+          version: 4.0.23
+      # The archived C++ sources use std::clamp without including algorithm.
+      - run: make dist EMCC="emcc -include algorithm"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
