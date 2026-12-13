@@ -23,7 +23,9 @@ services:
             context: .
             target: dev
         env_file:
-            - .env.development
+            - ./testing-fallback.env
+            - path: ./.env
+              required: false
         ports:
             - "5500:5500"
         volumes:

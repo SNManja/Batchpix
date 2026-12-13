@@ -57,6 +57,9 @@ export function authStart(request, reply) {
 	if (!p) {
 		return reply.code(404).send({ error: "Unknown provider" });
 	}
+	if (!p.client_id?.trim() || !p.client_secret?.trim() || !p.redirect_uri?.trim()) {
+		return reply.code(503).send({ error: "OAuth provider is not configured" });
+	}
 
 	const state = crypto.randomBytes(32).toString("base64url");
 
@@ -91,6 +94,9 @@ export async function authCallback(request, reply) {
 
 	const p = PROVIDERS[provider];
 	if (!p) return reply.code(404).send({ error: "Unknown provider" });
+	if (!p.client_id?.trim() || !p.client_secret?.trim() || !p.redirect_uri?.trim()) {
+		return reply.code(503).send({ error: "OAuth provider is not configured" });
+	}
 
 	const { code, state } = request.query;
 	if (!code || !state)

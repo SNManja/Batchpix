@@ -9,10 +9,8 @@ export async function getValidSession(db, sessionId) {
 }
 
 export async function getUserIDFromSessionID(db, sessionId) {
-	const session = await db("sessions")
-		.where({ id: sessionId })
-		.whereNull("revoked_at")
-		.first();
+	if (!sessionId) return null;
+	const session = await getValidSession(db, sessionId);
 
 	return session ? session.user_id : null;
 }

@@ -8,9 +8,10 @@ COPY package*.json ./
 FROM base AS dev
 RUN npm ci
 COPY . .
+RUN mkdir -p /app/dist
 ENV NODE_ENV=development
 EXPOSE 5500
-CMD ["npm", "run", "dev"]
+CMD ["./node_modules/.bin/nodemon", "src/server.js"]
 
 # -------- PROD --------
 FROM base AS prod
