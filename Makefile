@@ -30,7 +30,7 @@ cmake_clean:
 
 
 # ---- WASM ----
-EMCC = emcc
+EMCC = em++
 WASM_OUT_DIR = build/web
 WASM_OUT = $(WASM_OUT_DIR)/engine.js
 WASM_BRIDGE = frontend/wasm_bridge.cpp

@@ -1,0 +1,55 @@
+name: Publish Batchpix demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pages.yml
+      - demo/branding.patch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # Last standalone Pages demo, before the frontend required Fastify.
+      - uses: actions/checkout@v4
+        with:
+          ref: f5e38f2ca3f44ad7140c1e16c44d1aeefe44e2be
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: current
+          sparse-checkout: demo
+          persist-credentials: false
+      - run: git apply current/demo/branding.patch
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.23
+      # The archived C++ sources use std::clamp without including algorithm.
+      - run: make dist EMCC="emcc -include algorithm"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
