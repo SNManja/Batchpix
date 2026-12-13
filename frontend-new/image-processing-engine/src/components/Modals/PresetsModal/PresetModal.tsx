@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchCommunityPresets, fetchUserPresets } from "../../../api/presets";
+import { fetchCommunityPresets, fetchUserPresets, type PresetSort } from "../../../api/presets";
 import { PresetCard } from "./PresetCard";
 import "./PresetModal.css";
 
@@ -44,7 +44,7 @@ type PaginationInfo = {
 function fetchPresets(
 	section: "mine" | "community",
 	query: string,
-	sort: "newest" | "oldest",
+	sort: PresetSort,
 	page: number,
 	signal?: AbortSignal,
 ) {
@@ -67,7 +67,7 @@ export function PresetModal({
 	const [section, setSection] = useState<"mine" | "community">("community");
 	const [content, setContent] = useState<PresetListItem[]>([]);
 	const [inputValue, setInputValue] = useState("");
-	const [sort, setSort] = useState<"newest" | "oldest">("newest");
+	const [sort, setSort] = useState<PresetSort>("newest");
 	const [paginationInfo, setPaginationInfo] = useState<PaginationInfo | null>(
 		null,
 	);
@@ -87,7 +87,7 @@ export function PresetModal({
 		goToFirstPage();
 	};
 
-	const handleSortChange = (nextSort: "newest" | "oldest") => {
+	const handleSortChange = (nextSort: PresetSort) => {
 		if (nextSort === sort) return;
 		setSort(nextSort);
 		goToFirstPage();
@@ -175,12 +175,13 @@ export function PresetModal({
 						value={sort}
 						onChange={(e) =>
 							handleSortChange(
-								e.target.value as "newest" | "oldest",
+								e.target.value as PresetSort,
 							)
 						}
 					>
 						<option value="newest">Newest</option>
 						<option value="oldest">Oldest</option>
+						<option value="az">A–Z</option>
 					</select>
 				</div>
 
@@ -202,30 +203,32 @@ export function PresetModal({
 					</div>
 				</section>
 
-				<footer className="preset-modal__footer">
-					<button
-						type="button"
-						className="preset-modal__page-btn"
-						disabled={!paginationInfo?.hasPrev}
-						onClick={() => setPage((prev) => prev - 1)}
-					>
-						Previous
-					</button>
+				{paginationInfo && paginationInfo.total > 0 && (
+					<footer className="preset-modal__footer">
+						<button
+							type="button"
+							className="preset-modal__page-btn"
+							disabled={!paginationInfo.hasPrev}
+							onClick={() => setPage((prev) => prev - 1)}
+						>
+							Previous
+						</button>
 
-					<span className="preset-modal__page-info">
-						Page {paginationInfo?.page ?? 1} of{" "}
-						{paginationInfo?.totalPages ?? 1}
-					</span>
+						<span className="preset-modal__page-info">
+							Page {paginationInfo.page} of{" "}
+							{paginationInfo.totalPages}
+						</span>
 
-					<button
-						type="button"
-						className="preset-modal__page-btn"
-						disabled={!paginationInfo?.hasNext}
-						onClick={() => setPage((prev) => prev + 1)}
-					>
-						Next
-					</button>
-				</footer>
+						<button
+							type="button"
+							className="preset-modal__page-btn"
+							disabled={!paginationInfo.hasNext}
+							onClick={() => setPage((prev) => prev + 1)}
+						>
+							Next
+						</button>
+					</footer>
+				)}
 			</div>
 		</div>
 	);

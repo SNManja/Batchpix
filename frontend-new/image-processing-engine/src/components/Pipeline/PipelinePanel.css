@@ -45,6 +45,10 @@
 	position: relative;
 }
 
+.pipeline-editor[hidden] {
+	display: none;
+}
+
 /* Ensure the immediate React wrapper of CodeMirror stretches */
 .pipeline-editor > .pipeline-codemirror-wrapper,
 .pipeline-editor > div.pipeline-codemirror-wrapper {

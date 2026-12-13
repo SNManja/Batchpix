@@ -7,7 +7,9 @@ Api list:
 
 
 */
-function parseParams(query: string, sort: string) {
+export type PresetSort = "newest" | "oldest" | "az";
+
+function parseParams(query: string, sort: PresetSort) {
 	const params = new URLSearchParams();
 
 	if (query.trim() !== "") {
@@ -16,19 +18,14 @@ function parseParams(query: string, sort: string) {
 
 	params.set("limit", "20");
 
-	if (sort === "newest") {
-		params.set("sort", "created_at");
-		params.set("order", "DESC");
-	} else {
-		params.set("sort", "created_at");
-		params.set("order", "ASC");
-	}
+	params.set("sort", sort === "az" ? "name" : "created_at");
+	params.set("order", sort === "newest" ? "DESC" : "ASC");
 	return params;
 }
 
 export async function fetchUserPresets(
 	query: string,
-	sort: string,
+	sort: PresetSort,
 	page: number,
 	signal?: AbortSignal,
 ) {
@@ -47,7 +44,7 @@ export async function fetchUserPresets(
 
 export async function fetchCommunityPresets(
 	query: string,
-	sort: "newest" | "oldest",
+	sort: PresetSort,
 	page: number,
 	signal?: AbortSignal,
 ) {

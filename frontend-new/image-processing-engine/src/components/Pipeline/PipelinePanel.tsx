@@ -1,3 +1,4 @@
+import { pipelineError } from "./pipelineValidation";
 import React, { useRef, useState } from "react";
 import type { EngineStatus } from "../../types.ts";
 import ToggleSwitch from "../ui/ToggleSwitch";
@@ -32,20 +33,17 @@ export default function PipelinePanel({
 	const refToUse: React.RefObject<EditorHandle | null> =
 		editorRef ?? internalEditorRef;
 
-	async function handleProcessClick() {
+	function handleProcessClick() {
 		// evitar dobles ejecuciones mientras el engine está procesando
 		if (engineStatus === "processing") return;
 
 		// read editor content on-demand via ref
 		const pipelineText = refToUse.current?.getValue() ?? "";
-		try {
-			console.log("Trying to process using: ", pipelineText);
-			JSON.parse(pipelineText); // validate
-			handleEngineStart(pipelineText);
-		} catch (e) {
-			console.error("Invalid pipeline JSON", e);
-			// optionally surface error to user
+		if (pipelineError(pipelineText)) {
+			setAdvanced(true);
+			return;
 		}
+		handleEngineStart(pipelineText);
 	}
 
 	function setLog() {
@@ -106,12 +104,8 @@ export default function PipelinePanel({
 						{ "--image-max-height": "240px" } as React.CSSProperties
 					}
 				>
-					{advanced ? (
-						// cast to React.Ref<EditorHandle> (not `any`) for forwardRef compatibility
-						<PipelineEditor
-							ref={refToUse as React.Ref<EditorHandle>}
-						/>
-					) : (
+					<PipelineEditor ref={refToUse} hidden={!advanced} />
+					{!advanced && (
 						<div className="friendly-editor-placeholder">
 							<p
 								style={{
@@ -119,8 +113,7 @@ export default function PipelinePanel({
 									color: "var(--text-muted)",
 								}}
 							>
-								User friendly editor (WIP). Use "Apply" to
-								persist changes.
+								Visual editor in development. Switch to Advanced to edit the JSON.
 							</p>
 						</div>
 					)}

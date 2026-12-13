@@ -1,3 +1,4 @@
+import { pipelineError } from "./pipelineValidation";
 import { json } from "@codemirror/lang-json";
 import CodeMirror from "@uiw/react-codemirror";
 import React, { forwardRef, useImperativeHandle, useState } from "react";
@@ -74,44 +75,22 @@ const plainTab = {
 	},
 };
 
-export const PipelineEditor = forwardRef<EditorHandle, unknown>(
-	function PipelineEditor(_, ref) {
+export const PipelineEditor = forwardRef<EditorHandle, { hidden: boolean }>(
+	function PipelineEditor({ hidden }, ref) {
 		// mantener el valor internamente; padre accede vía ref
 		const [editorValue, setEditorValue] = useState<string>(
 			() => placeholderText,
 		);
-		const [jsonError, setJsonError] = useState<string | null>(null);
+		const jsonError = pipelineError(editorValue);
 
 		useImperativeHandle(
 			ref,
 			() => ({
 				getValue: () => editorValue,
-				setValue: (v: string) => {
-					setEditorValue(v);
-					// validar rápido
-					try {
-						JSON.parse(v);
-						setJsonError(null);
-					} catch (err: unknown) {
-						const msg =
-							err instanceof Error ? err.message : String(err);
-						setJsonError(msg ?? "Invalid JSON");
-					}
-				},
+				setValue: setEditorValue,
 			}),
 			[editorValue],
 		);
-
-		function handleEditorChange(value: string) {
-			setEditorValue(value);
-			try {
-				JSON.parse(value);
-				setJsonError(null);
-			} catch (err: unknown) {
-				const msg = err instanceof Error ? err.message : String(err);
-				setJsonError(msg ?? "Invalid JSON");
-			}
-		}
 
 		// Ensure the editor receives focus when the user clicks the outer container.
 		function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -122,10 +101,10 @@ export const PipelineEditor = forwardRef<EditorHandle, unknown>(
 		}
 
 		return (
-			<div className="pipeline-editor" onPointerDown={handlePointerDown}>
+			<div hidden={hidden} className="pipeline-editor" onPointerDown={handlePointerDown}>
 				<CodeMirror
 					value={editorValue}
-					onChange={(v) => handleEditorChange(v)}
+					onChange={setEditorValue}
 					className="pipeline-codemirror-wrapper"
 					style={{ height: "100%" }}
 					extensions={[
@@ -148,8 +127,8 @@ export const PipelineEditor = forwardRef<EditorHandle, unknown>(
 					height="100%"
 				/>
 				{jsonError && (
-					<div style={{ color: "var(--color-danger)", marginTop: 8 }}>
-						JSON error: {jsonError}
+					<div role="alert" style={{ color: "var(--color-danger)", marginTop: 8 }}>
+						Pipeline error: {jsonError}
 					</div>
 				)}
 			</div>
