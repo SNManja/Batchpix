@@ -1,0 +1,60 @@
+--- a/web/index.html
++++ b/web/index.html
+@@ -5,7 +5,7 @@
+ 		<meta charset="UTF-8" />
+ 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ 		<script src="https://cdn.tailwindcss.com"></script>
+-		<title>Image processing engine</title>
++		<title>Batchpix · Demo</title>
+ 	</head>
+ 
+ 	<body class="h-dvh flex flex-col bg-zinc-950 text-zinc-100">
+@@ -15,7 +15,47 @@
+ 			<div
+ 				class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3"
+ 			>
+-				<div class="text-sm font-semibold">Image Processing Engine</div>
++				<div class="relative flex items-center gap-2.5">
++					<span class="text-lg font-semibold tracking-tight">Batchpix</span>
++					<button
++						type="button"
++						id="demo-badge"
++						aria-describedby="demo-info"
++						class="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-xs font-medium leading-none text-cyan-300 hover:bg-cyan-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
++					>Demo</button>
++					<div id="demo-info" role="tooltip" hidden
++						class="absolute left-0 top-full w-80 max-w-[calc(100vw-2rem)] pt-3">
++						<div class="rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-sm leading-relaxed text-zinc-300 shadow-xl">
++							<p class="mb-1 font-semibold text-zinc-50">Batchpix Demo</p>
++							<p>This demo processes images in your browser.</p>
++							<p class="mt-2">The full version adds a React interface, sign-in, and a community where you can share your filters and try presets from other users.</p>
++						</div>
++					</div>
++					<script>
++						{
++							const badge = document.getElementById("demo-badge");
++							const info = document.getElementById("demo-info");
++							const group = badge.parentElement;
++							const show = () => { info.hidden = false; };
++							const hide = () => { info.hidden = true; };
++							badge.addEventListener("pointerenter", event => {
++								if (event.pointerType === "mouse") show();
++							});
++							badge.addEventListener("focus", show);
++							badge.addEventListener("click", show);
++							badge.addEventListener("blur", hide);
++							group.addEventListener("pointerleave", event => {
++								if (event.pointerType === "mouse" && !badge.matches(":focus-visible")) hide();
++							});
++							document.addEventListener("pointerdown", event => {
++								if (!group.contains(event.target)) hide();
++							});
++							document.addEventListener("keydown", event => {
++								if (event.key === "Escape") hide();
++							});
++						}
++					</script>
++				</div>
+ 				<div class="flex items-center gap-2">
+ 					<button
+ 						id="presets-button"

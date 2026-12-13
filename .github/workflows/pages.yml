@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pages.yml
+      - demo/branding.patch
 
 permissions:
   contents: read
@@ -25,6 +26,12 @@ jobs:
           ref: f5e38f2ca3f44ad7140c1e16c44d1aeefe44e2be
           submodules: recursive
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: current
+          sparse-checkout: demo
+          persist-credentials: false
+      - run: git apply current/demo/branding.patch
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 4.0.23
