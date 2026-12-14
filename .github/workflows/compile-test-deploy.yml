@@ -3,7 +3,7 @@ name: Batchpix CI and demo
 on:
   pull_request:
   push:
-    branches: [main, new-frontend]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -38,7 +38,7 @@ For accounts and shared presets, follow the [full application setup](#react-appl
 
 Run `npm run build:demo` followed by `npm run preview:demo` to test `frontend/dist-demo/`. Serve the demo over HTTPS or localhost. On hosts without isolation headers, a service worker reloads the page once to enable WebAssembly threads.
 
-[GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main` and `new-frontend`. It runs Catch2, rebuilds WebAssembly with the bundled assets, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
+[GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main`. It runs Catch2, rebuilds WebAssembly with the bundled assets, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
 
 The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface, including its enlarged image viewer and PPM P6 previews.
 
