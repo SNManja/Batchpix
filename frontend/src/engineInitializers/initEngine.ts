@@ -97,6 +97,8 @@ export async function initEngine(): Promise<EngineModule> {
 	// instantiate the module, pointing locateFile at the wasm location on the
 	// server. Adjust this if you copy the .wasm somewhere else during packaging.
 	const module = await createEngine({
+		// Workers need the original classic script even when Vite bundles the factory.
+		mainScriptUrlOrBlob: "/wasm/engine.js",
 		locateFile: (path: string) => {
 			return `/wasm/${path}`;
 		},

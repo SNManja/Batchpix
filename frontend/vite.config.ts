@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -8,6 +9,19 @@ export default defineConfig({
 				plugins: [["babel-plugin-react-compiler"]],
 			},
 		}),
+		{
+			name: "batchpix-wasm",
+			apply: "build",
+			buildStart() {
+				for (const fileName of ["wasm/engine.js", "wasm/engine.wasm", "wasm/engine.data"]) {
+					this.emitFile({
+						type: "asset",
+						fileName,
+						source: readFileSync(new URL(fileName, import.meta.url)),
+					});
+				}
+			},
+		},
 		{
 			name: "coop-coep-headers",
 			configureServer(server: unknown) {

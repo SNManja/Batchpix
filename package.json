@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "dev": "docker compose -f backend/docker-compose.yml up -d --build && npm --prefix frontend-new/image-processing-engine run dev -- --port 5173 --strictPort --open",
+    "dev": "docker compose -f backend/docker-compose.yml up -d --build && npm --prefix frontend run dev -- --port 5173 --strictPort --open",
     "dev:down": "docker compose -f backend/docker-compose.yml down",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

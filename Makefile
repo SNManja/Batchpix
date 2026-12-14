@@ -39,7 +39,7 @@ DIST_DIR ?= ./backend/dist
 
 # ---- Tailwind (CLI build) ----
 TAILWIND_CLI ?= npx --no-install @tailwindcss/cli
-TAILWIND_INPUT ?= frontend/tailwind.css
+TAILWIND_INPUT ?= legacy-frontend/tailwind.css
 TAILWIND_OUTPUT ?= $(DIST_DIR)/tailwind.css
 
 
@@ -55,12 +55,12 @@ dist: wasm
 	@if [ -f "$(WASM_OUT_DIR)/engine.data" ]; then cp -f $(WASM_OUT_DIR)/engine.data $(DIST_DIR)/; fi
 	@if [ -f "$(WASM_OUT_DIR)/engine.worker.js" ]; then cp -f $(WASM_OUT_DIR)/engine.worker.js $(DIST_DIR)/; fi
 
-	cp -f frontend/index.html $(DIST_DIR)/
-	cp -f frontend/main.js    $(DIST_DIR)/
+	cp -f legacy-frontend/index.html $(DIST_DIR)/
+	cp -f legacy-frontend/main.js    $(DIST_DIR)/
 
-	cp -r frontend/ui              $(DIST_DIR)/
-	cp -r frontend/file-processing $(DIST_DIR)/
-	@if [ -d "frontend/vendor" ]; then cp -r frontend/vendor $(DIST_DIR)/; fi
+	cp -r legacy-frontend/ui              $(DIST_DIR)/
+	cp -r legacy-frontend/file-processing $(DIST_DIR)/
+	@if [ -d "legacy-frontend/vendor" ]; then cp -r legacy-frontend/vendor $(DIST_DIR)/; fi
 	
 dist_clean:
 	rm -rf $(DIST_DIR)

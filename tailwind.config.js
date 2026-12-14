@@ -1,8 +1,8 @@
 export default {
 	content: [
-		"./frontend/index.html",
-		"./frontend/**/*.js",
-		"./frontend/**/*.html",
+		"./legacy-frontend/index.html",
+		"./legacy-frontend/**/*.js",
+		"./legacy-frontend/**/*.html",
 	],
 	theme: {
 		extend: {},
