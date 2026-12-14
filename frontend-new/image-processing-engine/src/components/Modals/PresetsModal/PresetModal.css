@@ -199,6 +199,48 @@
 	gap: 7px;
 	padding: 0 12px;
 	font-size: 13px;
+	transition: background-color 120ms, border-color 120ms, transform 120ms, box-shadow 120ms;
+}
+
+.preset-card__actions .btn[aria-disabled="false"]:active {
+	transform: translateY(1px) scale(0.97);
+	box-shadow: inset 0 2px 5px #0006;
+	transition-duration: 0s;
+}
+
+.preset-card__check {
+	stroke: var(--success);
+	stroke-width: 2.4;
+}
+
+.preset-card__progress {
+	visibility: hidden;
+}
+
+/* Keep the original icon for fast responses. */
+.preset-card__actions [aria-busy="true"] svg > :not(.preset-card__progress) {
+	visibility: hidden;
+	transition: visibility 0s 250ms;
+}
+
+.preset-card__actions [aria-busy="true"] .preset-card__progress {
+	visibility: visible;
+	transition: visibility 0s 250ms;
+	transform-origin: center;
+	animation: preset-spin 800ms linear 250ms infinite;
+}
+
+@keyframes preset-spin {
+	to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.preset-card__actions .btn[aria-disabled="false"]:active {
+		transform: none;
+	}
+	.preset-card__actions [aria-busy="true"] .preset-card__progress {
+		animation: none;
+	}
 }
 
 .preset-card__actions svg {
