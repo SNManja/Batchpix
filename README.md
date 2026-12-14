@@ -1,6 +1,6 @@
 # Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-Batchpix is a multithreaded C++17 engine for batch image processing. Define a sequence of filters in JSON, preview the result on one image, then apply the same pipeline to a whole batch. Run it from the command line or directly in your browser through WebAssembly.
+Batchpix is a multithreaded C++17 engine for batch image processing. Define a sequence of filters in JSON, run it on a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
 
 <p align="center">
   <img src="preview.png" alt="Batchpix image processing preview" width="100%">
@@ -22,11 +22,44 @@ Batchpix is a multithreaded C++17 engine for batch image processing. Define a se
 | Pipeline editor | CodeMirror 6 | React CodeMirror |
 | Processing | C++17, Emscripten, WebAssembly | C++17, Emscripten, WebAssembly |
 | Accounts | No sign-in | Google OAuth and username onboarding |
-| Presets | Built-in examples | Search, sorting, pagination and a publishing flow in development |
+| Presets | Built-in examples | Personal and community libraries with search, sorting, copying and owner-only deletion |
 | API | None | Node.js, Fastify |
 | Account and preset storage | No database | PostgreSQL, Knex.js |
 
 The [Pages workflow](https://github.com/SNManja/Batchpix/blob/main/.github/workflows/pages.yml) builds the [standalone snapshot](https://github.com/SNManja/Batchpix/tree/f5e38f2) with updated Batchpix branding. Changes to the current application do not automatically replace the demo.
+
+## Try a batch in the React app
+
+[Run the React app locally](#react-application) and start with the included images or choose **Upload**. Paste this pipeline into the editor and click **Process** to convert the whole batch to grayscale PNGs.
+
+```json
+{
+  "pipeline": [{ "filter": "bnw" }],
+  "output_suffix": "_mono",
+  "output_extension": "png"
+}
+```
+
+![Batchpix comparing a color photo of a capuchin with its grayscale result in a batch of four images](docs/images/react-batch.png)
+
+Select a filename to compare the original and processed images. **Download** saves the latest run as a ZIP, including any requested histograms. Starting a new run replaces previous results, so download any version you want to keep first.
+
+- **Edit the batch.** Click **×** beside a filename to remove that image and its results, or **Clear** to start over. Files on your device stay untouched. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
+- **Choose the output format.** Set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
+- **Work with PPM.** The React app processes binary PPM (P6) inputs and can export PPM files in the ZIP. Direct PPM previews are still pending. In the example above, select `gato.ppm` to see its converted result, `gato_mono.png`.
+
+### Reuse a pipeline
+
+Open **Presets → Community** to search by name or description and sort by date or name. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+
+<details>
+<summary>See the preset library with sample entries</summary>
+
+![Community presets with geometric icons, author names, descriptions and actions to copy or apply a pipeline](docs/images/preset-library.png)
+
+</details>
+
+Sign in with Google to manage your published pipelines in **My presets**. Deleting one removes it from both libraries after confirmation. The pipeline currently open in your editor stays intact.
 
 ## Engine capabilities
 
@@ -144,7 +177,7 @@ sequenceDiagram
     FS-->>UI: Image bytes
 ```
 
-On completion, React creates object URLs for the processed files and updates the previews. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
+On completion, React checks which outputs exist and creates preview URLs for PNG and JPEG files. For PPM outputs, the viewer points to the ZIP download. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
 
 Follow the code on `new-frontend` in the [React controller](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/hooks/useEngineController.ts), [MEMFS accessor](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend/wasm_bridge.cpp) and [C++ batch pipeline](https://github.com/SNManja/Batchpix/blob/new-frontend/src/cli/pipeline_via_JSON.cpp).
 
@@ -173,7 +206,7 @@ sequenceDiagram
     API-->>UI: Presets and pagination
 ```
 
-The diagram shows a successful sign-in followed by a visit to the personal library. Users can also search community presets by name or description and sort them by date. The publishing interface is still under development.
+Fastify checks session expiry and revocation on private routes. A preset can only be deleted when its author matches the signed-in user. The [architecture guide](https://github.com/SNManja/Batchpix/blob/new-frontend/ARCHITECTURE.md) covers session handling, the SVG icons generated from preset IDs and how the browser manages batch files.
 
 See the [React API clients](https://github.com/SNManja/Batchpix/tree/new-frontend/frontend-new/image-processing-engine/src/api), [Fastify controllers](https://github.com/SNManja/Batchpix/tree/new-frontend/backend/src/controllers), [OAuth service](https://github.com/SNManja/Batchpix/blob/new-frontend/backend/src/services/auth.services.js) and [database queries](https://github.com/SNManja/Batchpix/tree/new-frontend/backend/src/repos).
 
@@ -225,6 +258,8 @@ With Emscripten installed and its environment activated, run `make wasm` on `mai
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
 - **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. A separate workflow publishes the standalone demo.
 
+Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
+
 ## Roadmap
 
 ### Web application
@@ -233,7 +268,11 @@ With Emscripten installed and its environment activated, run `make wasm` on `mai
 - [x] Add search, sorting and pagination for presets.
 - [ ] Finish the React migration and verify preset publishing end to end.
 - [ ] Deploy the full application with its API and database.
-- [ ] Fix missing results with custom suffixes and investigate JPEG examples that fail to load.
+- [x] Match previews to custom output suffixes and extensions.
+- [x] Remove individual images and keep ZIP downloads limited to the current batch.
+- [x] Let authors delete their own presets.
+- [ ] Preview PPM files directly and validate P6 inputs.
+- [ ] Investigate JPEG examples that fail to load.
 - [ ] Add batch size limits based on available browser memory.
 
 ### Engine
