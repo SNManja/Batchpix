@@ -97,11 +97,11 @@ In [`new-frontend`](https://github.com/SNManja/Batchpix/tree/new-frontend), the 
 
 Consider what happens when a pipeline requests `"filter": "blur"`.
 
-1. **Registration.** The [blur descriptor](https://github.com/SNManja/Batchpix/blob/new-frontend/src/registry/init_filter_registry.cpp#L45-L56) binds `blur` to `boxblurFilter`. It declares an odd integer `size` with a default of 3 and reuses the parameters shared by convolution filters.
-2. **Execution.** The [pipeline executor](https://github.com/SNManja/Batchpix/blob/new-frontend/src/cli/pipeline_via_JSON.cpp#L112-L128) looks up `blur` by name and calls its function with the current image, a destination buffer and a context containing the JSON step and original image.
+1. **Registration.** The [blur descriptor](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/src/registry/init_filter_registry.cpp#L45-L56) binds `blur` to `boxblurFilter`. It declares an odd integer `size` with a default of 3 and reuses the parameters shared by convolution filters.
+2. **Execution.** The [pipeline executor](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/src/cli/pipeline_via_JSON.cpp#L112-L128) looks up `blur` by name and calls its function with the current image, a destination buffer and a context containing the JSON step and original image.
 3. **Visual controls.** React reads the [registry](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/filterRegistry.ts) once per engine instance. The filter reference and visual editor share the same metadata. For `blur`, the size knob moves between odd values and the border selector offers `clamp`, `wrap`, `mirror` and `constant`.
 
-The [parameter system](https://github.com/SNManja/Batchpix/tree/new-frontend/include/registry) uses `RestrictionTraits<T>` to select the restriction type for each `FilterParameter<T>` at compile time. It distinguishes strict constraints from suggested ranges and checks defaults when constructing parameters. Individual filters still handle incoming JSON values, so the executor does not enforce every declared restriction.
+The [parameter system](https://github.com/SNManja/Batchpix/tree/new-frontend/engine/include/registry) uses `RestrictionTraits<T>` to select the restriction type for each `FilterParameter<T>` at compile time. It distinguishes strict constraints from suggested ranges and checks defaults when constructing parameters. Individual filters still handle incoming JSON values, so the executor does not enforce every declared restriction.
 
 ### Filter catalog
 
@@ -205,7 +205,7 @@ sequenceDiagram
 
 On completion, React checks which outputs exist and creates preview URLs for PNG and JPEG files. For PPM outputs, the viewer points to the ZIP download. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
 
-Follow the code on `new-frontend` in the [React controller](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/hooks/useEngineController.ts), [MEMFS accessor](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend/wasm_bridge.cpp) and [C++ batch pipeline](https://github.com/SNManja/Batchpix/blob/new-frontend/src/cli/pipeline_via_JSON.cpp).
+Follow the code on `new-frontend` in the [React controller](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/hooks/useEngineController.ts), [MEMFS accessor](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/wasm/wasm_bridge.cpp) and [C++ batch pipeline](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/src/cli/pipeline_via_JSON.cpp).
 
 ### Accounts and presets
 
@@ -238,17 +238,21 @@ See the [React API clients](https://github.com/SNManja/Batchpix/tree/new-fronten
 
 ## Run locally
 
+The instructions below use [`new-frontend`](https://github.com/SNManja/Batchpix/tree/new-frontend), which contains the React app and the reorganized [C++ engine](https://github.com/SNManja/Batchpix/tree/new-frontend/engine). The default `main` branch still has the earlier source layout. Run all commands from the repository root after cloning.
+
 ### Native CLI
 
 Install a C++17 compiler, CMake 3.20 or newer, Make and Git. Clone the repository with its Catch2 submodule.
 
 ```sh
-git clone --recurse-submodules https://github.com/SNManja/Batchpix.git
+git clone --branch new-frontend --recurse-submodules https://github.com/SNManja/Batchpix.git
 cd Batchpix
 make build
 ```
 
-Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From the repository root, run `./build/imgengine`. Results go to `output/`.
+For an existing checkout, switch to `new-frontend` and run `git submodule update --init --recursive` before building.
+
+Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From the repository root, create `output/` with `mkdir -p output`, then run `./build/imgengine` or `make run`. Results go to `output/`.
 
 | Command | Purpose |
 |---|---|
@@ -259,7 +263,7 @@ Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From t
 
 ### React application
 
-Use the `new-frontend` branch for these commands. You need Node.js 22.12 or newer, npm and Docker with Compose. The branch includes precompiled WebAssembly files.
+Use the `new-frontend` branch for these commands. You need Node.js 22.12 or newer, npm and Docker with Compose. The branch includes the compiled WebAssembly files, so you can start React without building the native CLI, installing Emscripten or running the classic frontend.
 
 ```sh
 git switch new-frontend
@@ -267,15 +271,28 @@ npm ci --prefix frontend-new/image-processing-engine
 npm run dev
 ```
 
-Docker Compose starts PostgreSQL and Fastify. Vite opens [the React app](http://localhost:5173) and forwards `/api` requests to Fastify on port 5500.
+Docker Compose starts PostgreSQL and Fastify. Vite opens [the React app](http://localhost:5173) and forwards `/api` requests to Fastify on port 5500. Check [API health](http://localhost:5173/api/health) and [database health](http://localhost:5173/api/db-health) through Vite.
 
 **Optional Google sign-in.** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `backend/.env` using [the environment example](https://github.com/SNManja/Batchpix/blob/new-frontend/backend/env-example). Register `http://localhost:5500/api/auth/google/callback` as the local redirect URI and restart the services. Without these settings, Google sign-in is disabled.
 
 Stop Vite with Ctrl+C, then run `npm run dev:down` to stop the containers and retain the database volume.
 
+### Engine layout on `new-frontend`
+
+The root Makefile keeps the same commands for native and browser builds. Both targets share `engine/src/` and `engine/include/`.
+
+| Command | Build configuration | Output |
+|---|---|---|
+| `make build` | The root CMake project loads [engine/CMakeLists.txt](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/CMakeLists.txt) and links the core with `engine/src/main.cpp`. | `build/imgengine` and `build/imgengine_tests` |
+| `make test` | Catch2 runs cases in `engine/tests/` against images from `pics/`. | `build/test_output/` |
+| `make wasm` | [Emscripten rules](https://github.com/SNManja/Batchpix/blob/new-frontend/engine/wasm/build.mk) compile the core with `engine/wasm/wasm_bridge.cpp` and preload the images and presets from `assets/`. | `build/web/` |
+| `make dist` | Packages the WebAssembly build with the classic UI from `frontend/`. Run `npm ci` at the root first for Tailwind. | `backend/dist/` |
+
+For a CLI-only build without Catch2, run `cmake -S engine -B build/cli -DBUILD_TESTING=OFF` followed by `cmake --build build/cli`. The executable is `build/cli/imgengine`.
+
 ### Rebuild WebAssembly
 
-With Emscripten activated, run `make wasm` at the repository root to build the current branch into `build/web/`. To update the React app after changing the C++ registry, run these commands on `new-frontend` and reload the app.
+React loads its own copy of the engine from `frontend-new/image-processing-engine/wasm/`. After changing C++ code or bundled assets, activate Emscripten (tested with 4.0.23), rebuild and copy all three files together. Reload the app to pick up the new module.
 
 ```sh
 make wasm
@@ -289,7 +306,7 @@ cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend-new/
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
 - **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. A separate workflow publishes the standalone demo.
 
-Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
+On `new-frontend`, run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
 
 ## Roadmap
 
