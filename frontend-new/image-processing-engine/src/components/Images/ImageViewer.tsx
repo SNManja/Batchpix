@@ -1,3 +1,4 @@
+import { isPpm } from "../../imageFormats";
 import type { EngineStatus, ImageItem } from "../../types";
 import ImageSlot from "./ImageSlot";
 import "./ImageViewer.css";
@@ -19,6 +20,8 @@ export function ImageViewer({
 		originalURL: originalSrc,
 		processedURL: processedSrc,
 		name,
+		processedPath,
+		hasProcessedFile,
 	} = imagePresentation;
 
 	return (
@@ -32,6 +35,7 @@ export function ImageViewer({
 						engineStatus={engineStatus}
 						missingLabel="Original not found"
 						isOriginal={true}
+						ppm={isPpm(name)}
 					/>
 				</div>
 
@@ -41,8 +45,9 @@ export function ImageViewer({
 						src={processedSrc}
 						alt={`${name} processed`}
 						engineStatus={engineStatus}
-						missingLabel="Processed not found"
+						missingLabel={processedPath ? "Processed not found" : "Run the pipeline to generate output."}
 						isOriginal={false}
+						ppm={hasProcessedFile && !!processedPath && isPpm(processedPath)}
 					/>
 				</div>
 			</div>

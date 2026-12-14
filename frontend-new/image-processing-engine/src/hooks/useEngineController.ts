@@ -206,6 +206,7 @@ export function useEngineController(
 			return {
 				...image,
 				processedPath: memfs.processedPathFor(image.originalPath, outputRef.current),
+				hasProcessedFile: false,
 				processedURL: null,
 			};
 		});

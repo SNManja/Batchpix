@@ -1,3 +1,4 @@
+import { imageExtensions } from "../../imageFormats";
 import { useRef, useState } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
@@ -88,7 +89,7 @@ export default function ImagePanel({
 						ref={fileInputRef}
 						type="file"
 						disabled={busy}
-						accept=".png,.jpg,.jpeg,.ppm"
+						accept={imageExtensions.join(",")}
 						style={{ display: "none" }}
 						onChange={onFilesSelected}
 						multiple

@@ -51,8 +51,9 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **13 · Vista ampliada.** Abrir el original o el resultado desde `components/Images/ImageSlot.tsx` en un modal accesible. Referencia en `ui/init/imageDisplaySetup.js`.
   - **Prueba.** Abrir ambas imágenes con clic y teclado, comprobar proporciones y cerrar con Escape conservando la selección.
 
-- [ ] **14 · Soporte PPM P6.** Alinear el selector de archivos con `allowedExtensions()` y convertir P6 a una vista que el navegador pueda mostrar. Conservar los bytes originales para el motor y el ZIP. Referencia en `file-processing/image-classes/PPMImage.js`.
-  - **Prueba.** Cargar y visualizar un P6, procesarlo, descargarlo y probar conversión PNG ↔ PPM. Rechazar un archivo inválido con un mensaje visible.
+- [ ] **14 · Vista previa y validación de PPM P6.** La carga, el procesamiento y la descarga ya funcionan. Queda mostrar los píxeles P6 en el navegador y rechazar entradas inválidas con un mensaje visible. Conservar los bytes originales para el motor y el ZIP. Referencia en `file-processing/image-classes/PPMImage.js`.
+  - **Avance verificado sobre `01199f1`.** El selector y MEMFS comparten la lista de formatos. En Chromium con WASM real se comprobaron los PPM de ejemplo, la carga de un archivo `.PPM`, los avisos de original y salida, el borrado individual y Clear. Se validaron los píxeles de un P6 invertido dentro del ZIP, la vista PNG al convertir desde PPM y el aviso al convertir de PNG a PPM.
+  - **Prueba pendiente.** Cargar y visualizar un P6, procesarlo, descargarlo y probar conversión PNG ↔ PPM. Rechazar un archivo inválido con un mensaje visible.
 
 ## Problemas adicionales a revisar
 

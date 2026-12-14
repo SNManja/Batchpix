@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { imageExtensions, isPpm } from "../imageFormats";
 import guessMimeType from "../components/Images/guessMimeType";
 import type { ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
@@ -57,11 +58,6 @@ export class MemfsAccessor {
 		}
 	}
 
-	// Devuelve las extensiones permitidas por defecto (incluye punto, minúsculas)
-	private allowedExtensions(): string[] {
-		return [".jpg", ".jpeg", ".png"];
-	}
-
 	async uploadFiles(files: FileList | File[]) {
 		const FS = this.getFS();
 		if (!FS.writeFile) throw new Error("MEMFS write unavailable");
@@ -69,14 +65,13 @@ export class MemfsAccessor {
 
 		// Incluir tanto las imágenes ya cargadas como las de esta selección.
 		const names = new Set(FS.readdir(ORIGINAL_BASE));
-		const allowed = this.allowedExtensions();
 		const items: ImageItem[] = [];
 		const duplicates: string[] = [];
 
 		for (const file of Array.from(files)) {
 			const dot = file.name.lastIndexOf(".");
 			const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
-			if (!allowed.includes(ext)) {
+			if (!imageExtensions.includes(ext)) {
 				console.warn("Skipped unsupported file:", file.name);
 				continue;
 			}
@@ -171,13 +166,12 @@ export class MemfsAccessor {
 		}
 
 		const entries: string[] = FS.readdir(dir);
-		const exts = new Set(this.allowedExtensions());
 		const files = entries
 			.filter((name) => name !== "." && name !== "..")
 			.map((name) => `${dir.replace(/\/$/, "")}/${name}`)
 			.filter((p) => {
 				const lower = p.toLowerCase();
-				return Array.from(exts).some((ext) => lower.endsWith(ext));
+				return imageExtensions.some((ext) => lower.endsWith(ext));
 			});
 		return files;
 	}
@@ -203,8 +197,10 @@ export class MemfsAccessor {
 		return new Blob([copy], { type });
 	}
 
-	async readFileAsObjectURL(path: string, mime?: string): Promise<string> {
-		const blob = await this.readFileAsBlob(path, mime);
+	private async previewURL(path: string): Promise<string | null> {
+		// PPM stays in MEMFS for processing and download without a browser blob.
+		if (isPpm(path)) return null;
+		const blob = await this.readFileAsBlob(path);
 		const url = URL.createObjectURL(blob);
 		this.generatedUrls.add(url);
 		return url;
@@ -342,12 +338,13 @@ export class MemfsAccessor {
 			name,
 			originalPath,
 			processedPath: null,
+			hasProcessedFile: false,
 			originalURL: null,
 			processedURL: null,
 		};
 
 		try {
-			item.originalURL = await this.readFileAsObjectURL(originalPath);
+			item.originalURL = await this.previewURL(originalPath);
 		} catch {
 			item.originalURL = null;
 		}
@@ -425,8 +422,6 @@ export class MemfsAccessor {
 		for (const it of items) {
 			const originalPath = it.originalPath;
 			const processedPath = this.processedPathFor(originalPath, options);
-			console.log("expected processedPath:", processedPath);
-			this.printTree("/output");
 
 			// 1) ORIGINAL: si ya tiene URL, la respetamos; si no, intentamos obtenerla.
 			let originalURL = it.originalURL ?? null;
@@ -446,7 +441,7 @@ export class MemfsAccessor {
 					continue; // descartar
 				}
 				try {
-					originalURL = await this.readFileAsObjectURL(originalPath);
+					originalURL = await this.previewURL(originalPath);
 				} catch (err: unknown) {
 					console.warn(
 						"Failed to read original from MEMFS, removing from list:",
@@ -456,43 +451,22 @@ export class MemfsAccessor {
 					continue; // descartar si no podemos leer el original
 				}
 			}
-			console.log(
-				"Passed first check originalURL for",
-				originalPath,
-				"got",
-				originalURL,
-			);
-			// 2) PROCESSED: siempre comprobar y regenerar url si existe, o limpiar si no existe.
-			let processedURL: string | null = null;
-			// revocar previo si vamos a reemplazarlo (hacerlo después de generar la nueva URL para no perderla en caso de error)
-			const prevProcessedURL = it.processedURL ?? null;
-
-			if (processedPath && this.exists(processedPath)) {
+			const hasProcessedFile = this.exists(processedPath);
+			let processedURL = null;
+			if (hasProcessedFile) {
 				try {
-					const newProcessedURL =
-						await this.readFileAsObjectURL(processedPath);
-					processedURL = newProcessedURL;
-					// revocar antiguo solo si distinto
-					this.revokeObjectURL(prevProcessedURL);
-				} catch (err: unknown) {
-					console.warn(
-						"Failed to read processed from MEMFS, leaving processedURL null for:",
-						processedPath,
-						err,
-					);
-					// si falla la lectura dejamos processedURL en null (y no revocamos el previo)
-					processedURL = null;
+					processedURL = await this.previewURL(processedPath);
+				} catch (err) {
+					console.warn("Failed to preview output:", processedPath, err);
 				}
-			} else {
-				// no existe processed: revocar previo y dejar null
-				if (prevProcessedURL) this.revokeObjectURL(prevProcessedURL);
-				processedURL = null;
 			}
+			this.revokeObjectURL(it.processedURL);
 
 			// 3) construir item actualizado e incluir en la salida
 			const updated: ImageItem = {
 				...it,
 				processedPath,
+				hasProcessedFile,
 				originalURL,
 				processedURL,
 			};

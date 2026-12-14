@@ -5,6 +5,7 @@ export type ImageItem = {
 	name: string;
 	originalPath: string;
 	processedPath: string | null;
+	hasProcessedFile: boolean;
 	originalURL?: string | null;
 	processedURL?: string | null;
 	width?: number | null;

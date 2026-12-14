@@ -58,13 +58,19 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 ### Del editor a la imagen procesada
 
-1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea las vistas previas. Al iniciar también lee los ejemplos que ya están en MEMFS.
+1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea vistas previas para PNG y JPEG. Al iniciar también lee los ejemplos que ya están en MEMFS.
 2. El editor y el botón Process comparten [pipelineError](frontend-new/image-processing-engine/src/components/Pipeline/pipelineValidation.ts). Verifican que el JSON sea un objeto con un array `pipeline` no vacío. El motor resuelve los filtros durante la ejecución.
 3. El controlador pasa a `processing` y llama a `run_pipeline` directamente o mediante `cwrap`. El [bridge C++](frontend/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](src/cli/pipeline_via_JSON.cpp) en otro hilo. Que vuelva la llamada inicial solo indica que se despachó el trabajo.
 4. El motor lee las imágenes y el JSON, escribe en `/output` y guarda las estadísticas solicitadas en `/output/stats`. El bridge usa `MAIN_THREAD_EM_ASM` para invocar `window.onEngineFinished()` o `window.onEngineError(message)` en el hilo principal.
-5. Al recibir el aviso de éxito, React vuelve a `idle`, lee los archivos de salida y actualiza las vistas. El callback no transporta píxeles. Ante un error, el controlador guarda el mensaje y pasa a `error`.
+5. Al recibir el aviso de éxito, React comprueba las salidas en MEMFS, actualiza las vistas y vuelve a `idle`. El callback no transporta píxeles. Ante un error, el controlador guarda el mensaje y pasa a `error`.
 
 **Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. Si dos entradas generan la misma ruta, el motor solo guarda un archivo en ella.
+
+### Archivos PPM y vistas previas
+
+El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend-new/image-processing-engine/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
+
+Para PPM, `previewURL` devuelve `null` sin crear un Blob. Al terminar el lote, `hasProcessedFile` indica si existe el archivo de salida, independientemente de la URL de vista previa. [ImageViewer](frontend-new/image-processing-engine/src/components/Images/ImageViewer.tsx) comprueba el formato de cada lado por separado. [ImageSlot](frontend-new/image-processing-engine/src/components/Images/ImageSlot.tsx) explica que el original PPM se procesa y, si la salida PPM existe, indica que se puede descargar. Con `"output_extension": "png"` se ve el resultado aunque el original sea PPM. La vista directa de P6 y la validación de archivos inválidos siguen pendientes en [el punto 14](toFix.md).
 
 ## Backend
 
