@@ -34,34 +34,14 @@ include engine/wasm/build.mk
 
 DIST_DIR ?= ./backend/dist
 
-.PHONY: dist dist_clean serve
-
-
-# ---- Tailwind (CLI build) ----
-TAILWIND_CLI ?= npx --no-install @tailwindcss/cli
-TAILWIND_INPUT ?= legacy-frontend/tailwind.css
-TAILWIND_OUTPUT ?= $(DIST_DIR)/tailwind.css
-
+.PHONY: dist dist_clean
 
 dist: wasm
+	cp $(WASM_OUT_DIR)/engine.js $(WASM_OUT_DIR)/engine.wasm $(WASM_OUT_DIR)/engine.data frontend/wasm/
+	npm run build
 	rm -rf $(DIST_DIR)
 	mkdir -p $(DIST_DIR)
+	cp -R frontend/dist/. $(DIST_DIR)/
 
-	# ---- Tailwind build ----
-	$(TAILWIND_CLI) -i $(TAILWIND_INPUT) -o $(TAILWIND_OUTPUT) --minify
-
-	cp -f $(WASM_OUT_DIR)/engine.js   $(DIST_DIR)/
-	cp -f $(WASM_OUT_DIR)/engine.wasm $(DIST_DIR)/
-	@if [ -f "$(WASM_OUT_DIR)/engine.data" ]; then cp -f $(WASM_OUT_DIR)/engine.data $(DIST_DIR)/; fi
-	@if [ -f "$(WASM_OUT_DIR)/engine.worker.js" ]; then cp -f $(WASM_OUT_DIR)/engine.worker.js $(DIST_DIR)/; fi
-
-	cp -f legacy-frontend/index.html $(DIST_DIR)/
-	cp -f legacy-frontend/main.js    $(DIST_DIR)/
-
-	cp -r legacy-frontend/ui              $(DIST_DIR)/
-	cp -r legacy-frontend/file-processing $(DIST_DIR)/
-	@if [ -d "legacy-frontend/vendor" ]; then cp -r legacy-frontend/vendor $(DIST_DIR)/; fi
-	
 dist_clean:
 	rm -rf $(DIST_DIR)
-

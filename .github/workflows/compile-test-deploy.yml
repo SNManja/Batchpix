@@ -3,7 +3,7 @@ name: Batchpix CI and demo
 on:
   pull_request:
   push:
-    branches: [new-frontend]
+    branches: [main, new-frontend]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: batchpix-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/new-frontend' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   native:
@@ -58,11 +58,11 @@ jobs:
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 4.0.23
-      - name: Compile the engine and bundle current presets
+      - name: Build WASM and package the full React app for Fastify
         run: |
-          make wasm
-          cp build/web/engine.{js,wasm,data} frontend/wasm/
-      - run: npm run build
+          make dist
+          test -s backend/dist/index.html
+          cmp build/web/engine.wasm backend/dist/wasm/engine.wasm
       - run: npm run build:demo
       - name: Check standalone files
         working-directory: frontend/dist-demo
@@ -75,13 +75,13 @@ jobs:
           name: wasm-binaries
           path: build/web/
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/new-frontend' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: frontend/dist-demo
 
   deploy:
     needs: [native, web]
-    if: github.ref == 'refs/heads/new-frontend' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       contents: read
       pages: write
