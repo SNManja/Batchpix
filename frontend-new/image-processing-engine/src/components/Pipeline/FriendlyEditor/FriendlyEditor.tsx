@@ -39,12 +39,10 @@ function FilterCard({ step, filter, index, onEdit, onRemove }: {
 						<>
 							{!filter.params.length && <p>{filter.description}</p>}
 							{filter.params.map(param => (
-								<div key={param.name} title={param.description}>
-									<ParameterControl param={param}
-										value={Object.hasOwn(params, param.name) ? params[param.name] : defaults?.[param.name]}
-										onChange={value => onEdit({ ...step, params: { ...params, [param.name]: value } })}
-									/>
-								</div>
+								<ParameterControl key={param.name} param={param} initial={defaults?.[param.name]}
+									value={Object.hasOwn(params, param.name) ? params[param.name] : defaults?.[param.name]}
+									onChange={value => onEdit({ ...step, params: { ...params, [param.name]: value } })}
+								/>
 							))}
 							{!!extra.length && <p>Edit in Advanced: {extra.join(", ")}</p>}
 						</>
