@@ -36,7 +36,7 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef);
+	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef);
 	const advanced = !friendly;
 
 	function handleProcessClick() {
@@ -109,7 +109,7 @@ export default function PipelinePanel({
 					}
 				>
 					{friendly ? (
-						<FriendlyEditor {...friendly} />
+						<FriendlyEditor key={revision} {...friendly} />
 					) : (
 						<PipelineEditor value={text} onChange={setText} />
 					)}

@@ -37,10 +37,10 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **09 · Eliminar una imagen individual.** La cruz quita la imagen del lote en memoria y libera sus URL y archivos exclusivos. Si estaba seleccionada, se muestra la siguiente o, si era la última, la anterior. Se bloquea durante carga, procesamiento y descarga.
   - **Verificado.** Chromium con Playwright y WASM real sobre la base `d544539`. Tras procesar tres imágenes con sufijo, conversión a PNG e histogramas RGB, se quitó la del medio. MEMFS y el ZIP conservaron las otras dos con sus estadísticas. Se comprobó la revocación de ambas URL, el bloqueo durante el procesamiento, la selección, el foco por teclado, el ancho móvil, el aviso ante un fallo simulado y el reintento. También se probaron salidas y estadísticas compartidas, una entrada nueva cuyo nombre coincidía con una salida previa y el lote vacío.
 
-## Funciones del frontend clásico pendientes de migración
+## Migración de funciones del frontend clásico
 
-- [ ] **10 · Ayuda de filtros.** Conectar el botón Help de `PipelinePanel.tsx` a un modal que consulte `get_filter_registry_json` y muestre categorías, descripciones, tipos, valores predeterminados y restricciones. Referencia en `ui/init/helpWindowSetup.js`.
-  - **Prueba.** Contrastar los filtros con el registro WASM y verificar en `blur` el tamaño y los cuatro modos de borde. Cerrar con Escape sin perder el JSON.
+- [x] **10 · Ayuda de filtros.** El botón **?** abre la referencia del registro WASM con búsqueda, categorías, tipos, valores iniciales y restricciones. **Copy JSON** copia un único paso con `filter` y `params`.
+  - **Verificado en `f92c55b`.** Chromium con WASM real y portapapeles simulado. Se comprobaron 15 filtros, 52 parámetros, los cuatro bordes de `blur`, el array RGB de `alphaBlending`, la búsqueda sin resultados y el cierre con Escape conservando el JSON. Se revisó el ancho móvil.
 
 - [ ] **11 · Referencia del esquema JSON.** Añadir una pestaña al modal de 10 con la estructura del pipeline, opciones de salida, estadísticas y un ejemplo válido. Ver `index.html` del frontend clásico.
   - **Prueba.** Alternar ambas pestañas y procesar el ejemplo en el editor.
@@ -94,3 +94,25 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **25 · Centralizar autenticación de rutas privadas.** El preHandler `requireAuth` obtiene `request.user.id` desde la sesión. El borrado de 22 comprueba además la propiedad del preset.
   - **Verificado.** Las cuatro rutas privadas rechazaron cookies ausentes, malformadas, desconocidas, expiradas y revocadas. Con sesión válida, el perfil, el cambio de nombre y la publicación usaron el usuario autenticado. Se comprobó el aislamiento de My presets y el acceso público a Community y al pipeline.
 - [ ] **26 · Validar el tipo de pipeline al publicar.** En las pruebas de 25, un array enviado directamente a `POST /api/publishPreset` produjo un 500. React lo serializa como texto JSON y ese formato pasó la prueba. Definir el contrato y devolver 400 ante formatos no admitidos.
+
+## Editor visual y registro de filtros
+
+- [x] **27 · Sincronizar User friendly y Advanced.** El editor visual abre por defecto cuando el registro está disponible. Permite agregar y eliminar pasos y aplicar presets. Al alternar conserva el documento con sus opciones y campos desconocidos.
+  - **Verificado.** Base en `97edef0` y arranque visual probado sobre `a18a703` con cambios locales. Chromium con WASM real y API de presets simulada. Se comprobó el inicio vacío, la edición de los 15 filtros, la conservación del JSON inválido en Advanced, la aplicación de un preset y el procesamiento de una imagen.
+- [x] **28 · Generar controles desde el registro.** Diales SVG, entrada numérica, switches, selectores, canales RGB y tooltips.
+  - **Verificado en `0ec3e3c`.** Arrastre, Shift, flechas, doble clic, Home, pasos impares de `blur.size` y límites de los canales RGB. Se verificó el JSON al volver a Advanced.
+- [x] **29 · Evitar reservas excesivas en Bayer.** El registro y el filtro C++ limitan `levels` a enteros entre 1 y 8. El WASM de React se recompiló con Emscripten 4.0.23.
+  - **Verificado en `a18a703`.** En Chromium, el control mostró mínimo 1 y máximo 8. El pipeline `blur → bayerDithering → alphaBlending` procesó 1 y 8, rechazó 0, 9, 14 y 4.5, y volvió a procesar con 4 sin recargar.
+- [x] **30 · Reordenar, duplicar y restablecer tarjetas.** El asa permite arrastrar y mover con flechas. Duplicar crea un paso independiente. Restablecer conserva los parámetros desconocidos.
+  - **Verificado sobre `a18a703` con cambios locales.** Se probaron tarjetas repetidas, expansión, cancelación con Escape, orden en Advanced, preservación de metadatos, desplazamiento automático con 15 filtros y aplicación posterior de un preset. El procesamiento final terminó con las advertencias de 16.
+- [ ] **31 · Conservar el historial de CodeMirror.** Al alternar modos se conserva el texto y se pierde el historial de deshacer. Revisar cómo mantenerlo sin reintroducir actualizaciones tardías.
+  - **Prueba.** Editar, alternar dos veces y deshacer. Repetir con una edición visual intermedia y comprobar que el editor muestra el último documento.
+- [ ] **32 · Centralizar la validación del motor.** Comprobar las restricciones estrictas antes de ejecutar cada filtro y distinguirlas de las sugerencias flexibles. Revisar la diferencia entre el valor inicial de Bayer en el registro (4) y el valor al omitir `levels` en C++ (2).
+  - **Prueba.** Comparar errores, valores omitidos y límites en el CLI y en WASM. Verificar que los presets anteriores con valores válidos sigan funcionando.
+- [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
+  - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
+
+### Propuestas para evaluar
+
+- **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
+- **Agregar desde Help.** Insertar un paso con sus valores predeterminados sin modificar el resto del documento ni el portapapeles.

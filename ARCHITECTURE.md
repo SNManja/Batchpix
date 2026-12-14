@@ -15,6 +15,7 @@ flowchart TB
         Engine["Motor C++ en WASM"]
         FS[("MEMFS")]
         UI <-->|Acciones y estado| Hook
+        UI <-->|Metadatos de filtros| Bridge
         Hook <-->|JSON y callbacks| Bridge
         Bridge <-->|Ejecución del lote| Engine
         Hook <-->|MemfsAccessor| FS
@@ -38,9 +39,47 @@ flowchart TB
 | [useEngineController](frontend-new/image-processing-engine/src/hooks/useEngineController.ts) | Coordina el lote, el estado del motor y los callbacks. Mantiene una referencia a la lista actual de imágenes para las operaciones asíncronas. |
 | [MemfsAccessor](frontend-new/image-processing-engine/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, crea URL de objetos para las vistas previas y arma el ZIP con JSZip. |
 | [ImagePanel](frontend-new/image-processing-engine/src/components/Images/ImagePanel.tsx) | Gestiona la selección de archivos, la descarga y la comparación del original con el resultado. |
-| [PipelinePanel](frontend-new/image-processing-engine/src/components/Pipeline/PipelinePanel.tsx) | Coordina CodeMirror y el procesamiento. El editor conserva el texto y el historial mientras el modo visual está en desarrollo. |
-| [ModalsHost](frontend-new/image-processing-engine/src/components/Modals/ModalsHost.tsx) | Abre la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
+| [PipelinePanel](frontend-new/image-processing-engine/src/components/Pipeline/PipelinePanel.tsx) | Alterna entre User friendly y Advanced, valida el documento al procesar y abre Help y Publish. |
+| [ModalsHost](frontend-new/image-processing-engine/src/components/Modals/ModalsHost.tsx) | Abre la referencia de filtros, la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
 | [Clientes HTTP](frontend-new/image-processing-engine/src/api/) | Construyen las solicitudes de autenticación, perfil, presets y estado de los servicios. |
+
+### Del registro C++ a los controles de React
+
+[initFilterRegistry](src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](frontend/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend-new/image-processing-engine/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 5 categorías y 52 parámetros.
+
+[HelpModal](frontend-new/image-processing-engine/src/components/Modals/HelpModal/HelpModal.tsx) permite buscar por nombre y filtrar por categoría. Muestra los tipos, valores iniciales, modos de restricción, rangos, pasos y opciones que proporciona el registro. Escape cierra la ayuda y devuelve el foco al control anterior. **Copy JSON** usa `createFilterStep`, igual que **+ Add filter**, y copia un objeto `{ filter, params }`. La biblioteca de presets copia un documento con el array `pipeline` completo.
+
+### Un documento para dos modos
+
+[usePipelineEditor](frontend-new/image-processing-engine/src/hooks/usePipelineEditor.ts) conserva el texto JSON. Al iniciar, un registro disponible activa **User friendly**. Un texto en blanco representa una lista vacía en esta vista. Se puede armar un lote de filtros desde cero, pero Process requiere al menos un paso.
+
+1. **Advanced → User friendly.** El hook comprueba el array `pipeline`, el nombre de cada filtro y la forma de `params` si existe. Si falla, conserva el texto en Advanced y muestra un aviso. Un filtro desconocido sigue visible y se puede editar desde Advanced.
+2. **Edición visual.** [FriendlyEditor](frontend-new/image-processing-engine/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) recibe los pasos y el catálogo. Cuando falta un parámetro conocido, muestra su valor de registro. Al editar, reemplaza el dato correspondiente y serializa el documento con dos espacios de sangría. Conserva los campos adicionales del paso y del documento, incluidos `statistics`, `output_suffix` y `output_extension`.
+3. **User friendly → Advanced.** [PipelineEditor](frontend-new/image-processing-engine/src/components/Pipeline/PipelineEditor.tsx) monta CodeMirror con el texto vigente. Alternar sin editar conserva el formato. El historial de deshacer de CodeMirror se reinicia al desmontar el componente.
+4. **Presets.** `editorRef.getValue()` devuelve el documento actual. `setValue()` reemplaza el documento y vuelve a comprobar si se puede representar visualmente. El cambio de revisión vuelve a montar las tarjetas para que un preset nuevo tenga su propio estado de interfaz.
+
+### Parámetros y tarjetas
+
+[ParameterControl](frontend-new/image-processing-engine/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) decide el control según los metadatos y el valor recibido. Los tooltips de [ParameterLabel](frontend-new/image-processing-engine/src/components/Pipeline/FriendlyEditor/ParameterLabel.tsx) se muestran fuera de la lista desplazable mediante un portal.
+
+| Parámetro | Comportamiento |
+|---|---|
+| Entero o decimal | [Knob SVG](frontend-new/image-processing-engine/src/components/Pipeline/FriendlyEditor/Knob.tsx) y entrada numérica. El dial tiene recorrido acotado cuando hay dos extremos y giro continuo en los demás casos. Aplica límites y pasos declarados, incluidos los impares de `blur.size`. |
+| Booleano | Interruptor compartido con el resto de la interfaz. |
+| Texto con `allowedValues` | Selector con las opciones del registro. |
+| `alphaBlending.alpha` | El registro codifica el valor inicial como texto. `createFilterStep` lo convierte en un array RGB para el motor. Los tres canales tienen controles independientes entre 0 y 1. |
+
+El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flechas permiten ajustes por teclado. Doble clic o Home restauran el valor inicial. El botón de restablecimiento de la tarjeta aplica los valores del registro a los parámetros conocidos y conserva los adicionales.
+
+[useCardReorder](frontend-new/image-processing-engine/src/components/Pipeline/FriendlyEditor/useCardReorder.ts) separa el arrastre del asa de los gestos de los diales. Calcula la posición de inserción mientras desplaza la lista cerca de sus bordes. Al soltar, mueve el paso y su identificador local en el mismo orden. Escape cancela el gesto y las flechas reordenan con el asa enfocada. Duplicar inserta una copia independiente a continuación. Los identificadores mantienen el foco y la expansión de tarjetas repetidas y quedan fuera del JSON.
+
+### Restricciones y recompilación
+
+Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El ejecutor busca la función por nombre y le entrega el paso JSON. La validación general de restricciones en ejecución sigue pendiente.
+
+En [Bayer](src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El registro propone 4 para pasos nuevos y el motor conserva 2 al omitir el parámetro.
+
+Al cambiar C++ en `new-frontend`, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend-new/image-processing-engine/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
 ### Avisos temporales
 

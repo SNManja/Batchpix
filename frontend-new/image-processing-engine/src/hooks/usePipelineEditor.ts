@@ -25,8 +25,9 @@ function parseDocument(text: string): Document {
 }
 
 export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>) {
+	const [revision, setRevision] = useState(0);
 	const [text, setText] = useState("");
-	const [filters, setFilters] = useState<Filter[] | null>(null);
+	const [filters, setFilters] = useState<Filter[] | null>(() => getFilterRegistry(engine));
 
 	function openFriendly(source: string) {
 		try {
@@ -48,6 +49,7 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 		getValue: () => text,
 		setValue: (source) => {
 			if (filters) openFriendly(source);
+			setRevision(n => n + 1);
 			setText(source);
 		},
 	}));
@@ -55,7 +57,7 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 	// Keep the original text (including formatting) until a visual edit is made.
 	const doc = filters ? parseDocument(text) : null;
 	return {
-		text, setText,
+		text, setText, revision,
 		setAdvanced: (advanced: boolean) => advanced ? setFilters(null) : openFriendly(text),
 		friendly: filters && doc ? {
 			filters,

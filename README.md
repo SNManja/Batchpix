@@ -1,6 +1,6 @@
 # Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-Batchpix is a multithreaded C++17 engine for batch image processing. Define a sequence of filters in JSON, run it on a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
+Batchpix is a multithreaded C++17 engine for batch image processing. Build a pipeline with visual controls in the React app or write it in JSON. Apply it to a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
 
 <p align="center">
   <img src="preview.png" alt="Batchpix image processing preview" width="100%">
@@ -11,7 +11,7 @@ Batchpix is a multithreaded C++17 engine for batch image processing. Define a se
 >
 > GitHub Pages hosts an **earlier, standalone version** of Batchpix. Try the built-in presets, edit a pipeline and download your results. Images stay in your browser. No account is required.
 >
-> The [React application](https://github.com/SNManja/Batchpix/tree/new-frontend) is under active development. It adds Google sign-in, personal presets and a community library for sharing filter pipelines.
+> The [React application](https://github.com/SNManja/Batchpix/tree/new-frontend) is under active development. It adds a visual pipeline editor, a searchable filter reference, Google sign-in and personal and community presets.
 
 ## Project versions
 
@@ -19,7 +19,7 @@ Batchpix is a multithreaded C++17 engine for batch image processing. Define a se
 |---|---|---|
 | Status | Public, standalone snapshot | Active development |
 | Interface | Vanilla JavaScript, Tailwind CSS | React 19, TypeScript, CSS, Vite |
-| Pipeline editor | CodeMirror 6 | React CodeMirror |
+| Pipeline editor | CodeMirror 6 | User friendly (visual, default) and Advanced (JSON with CodeMirror) |
 | Processing | C++17, Emscripten, WebAssembly | C++17, Emscripten, WebAssembly |
 | Accounts | No sign-in | Google OAuth and username onboarding |
 | Presets | Built-in examples | Personal and community libraries with search, sorting, copying and owner-only deletion |
@@ -30,7 +30,37 @@ The [Pages workflow](https://github.com/SNManja/Batchpix/blob/main/.github/workf
 
 ## Try a batch in the React app
 
-[Run the React app locally](#react-application) and start with the included images or choose **Upload**. Paste this pipeline into the editor and click **Process** to convert the whole batch to grayscale PNGs.
+[Run the React app locally](#react-application). It opens in **User friendly** mode. Start with the included images or choose **Upload**. To reproduce the four-tone portrait below, follow these steps.
+
+1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
+2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
+3. Click **Process** and select a filename to compare the original and the result. **Download** saves the latest batch and any requested histograms as a ZIP. Download before running again to keep that version.
+
+![A color capuchin portrait beside its four-tone Bayer result, with both filter cards visible in the React editor](docs/images/react-batch.png)
+
+### Fine-tune the pipeline
+
+| Action | In User friendly mode |
+|---|---|
+| Adjust a value | Drag a knob up or down, hold Shift for finer movement, or type a number. Hover over a parameter name for its description and default. |
+| Restore defaults | Double-click a knob or press Home while it has focus. Use the reset arrow to restore the whole card. |
+| Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
+| Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
+
+Open **?** to search the 15 filters by name or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+
+<details>
+<summary>See the filter reference for blur</summary>
+
+![Filter reference showing blur parameters, allowed border modes and the odd kernel size requirement](docs/images/filter-reference.png)
+
+</details>
+
+### Switch to Advanced
+
+Both modes edit the same pipeline. Switch to **Advanced** to edit the JSON directly, set output options or request histograms. Switching back keeps these settings when you adjust a card. If the JSON is invalid, Advanced stays open so you can correct it.
+
+For example, paste this complete document into Advanced to export grayscale PNGs with a `_mono` suffix.
 
 ```json
 {
@@ -40,13 +70,9 @@ The [Pages workflow](https://github.com/SNManja/Batchpix/blob/main/.github/workf
 }
 ```
 
-![Batchpix comparing a color photo of a capuchin with its grayscale result in a batch of four images](docs/images/react-batch.png)
-
-Select a filename to compare the original and processed images. **Download** saves the latest run as a ZIP, including any requested histograms. Starting a new run replaces previous results, so download any version you want to keep first.
-
 - **Edit the batch.** Click **×** beside a filename to remove that image and its results, or **Clear** to start over. Files on your device stay untouched. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
 - **Choose the output format.** Set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
-- **Work with PPM.** The React app processes binary PPM (P6) inputs and can export PPM files in the ZIP. Direct PPM previews are still pending. In the example above, select `gato.ppm` to see its converted result, `gato_mono.png`.
+- **Work with PPM.** The React app processes binary PPM (P6) inputs and can export PPM files in the ZIP. Direct PPM previews are still pending. With the Advanced example above, processing `gato.ppm` produces a viewable `gato_mono.png`.
 
 ### Reuse a pipeline
 
@@ -73,7 +99,7 @@ Consider what happens when a pipeline requests `"filter": "blur"`.
 
 1. **Registration.** The [blur descriptor](https://github.com/SNManja/Batchpix/blob/new-frontend/src/registry/init_filter_registry.cpp#L45-L56) binds `blur` to `boxblurFilter`. It declares an odd integer `size` with a default of 3 and reuses the parameters shared by convolution filters.
 2. **Execution.** The [pipeline executor](https://github.com/SNManja/Batchpix/blob/new-frontend/src/cli/pipeline_via_JSON.cpp#L112-L128) looks up `blur` by name and calls its function with the current image, a destination buffer and a context containing the JSON step and original image.
-3. **Discovery.** A client can inspect the same descriptor to learn that `border` defaults to `clamp` and accepts `clamp`, `wrap`, `mirror` or `constant`. That gives a UI enough information to build a selector without maintaining its own list of border modes.
+3. **Visual controls.** React reads the [registry](https://github.com/SNManja/Batchpix/blob/new-frontend/frontend-new/image-processing-engine/src/filterRegistry.ts) once per engine instance. The filter reference and visual editor share the same metadata. For `blur`, the size knob moves between odd values and the border selector offers `clamp`, `wrap`, `mirror` and `constant`.
 
 The [parameter system](https://github.com/SNManja/Batchpix/tree/new-frontend/include/registry) uses `RestrictionTraits<T>` to select the restriction type for each `FilterParameter<T>` at compile time. It distinguishes strict constraints from suggested ranges and checks defaults when constructing parameters. Individual filters still handle incoming JSON values, so the executor does not enforce every declared restriction.
 
@@ -91,7 +117,7 @@ The development registry exposes 15 filters. Use these case-sensitive names in a
 | Compositing | `alphaBlending` | Mix the current result with the original using independent RGB weights |
 | Dithering | `FSDithering`, `bayerDithering` | Floyd–Steinberg error diffusion or ordered Bayer patterns |
 
-Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. Bayer uses a configurable matrix size.
+Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. In `new-frontend`, Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### A pipeline in practice
 
@@ -140,7 +166,7 @@ flowchart TB
         Bridge["WebAssembly bridge"]
         Engine["C++ processing engine"]
         FS[("MEMFS")]
-        UI <-->|Pipeline JSON and callbacks| Bridge
+        UI <-->|Filter metadata, pipeline JSON and callbacks| Bridge
         Bridge <-->|Batch call and return| Engine
         UI <-->|Originals and previews| FS
         Bridge -->|Write pipeline.json| FS
@@ -249,7 +275,12 @@ Stop Vite with Ctrl+C, then run `npm run dev:down` to stop the containers and re
 
 ### Rebuild WebAssembly
 
-With Emscripten installed and its environment activated, run `make wasm` on `main`. The build writes the JavaScript loader, WebAssembly module and bundled data to `build/web/`. The React branch loads its own copy from `frontend-new/image-processing-engine/wasm/`.
+With Emscripten activated, run `make wasm` at the repository root to build the current branch into `build/web/`. To update the React app after changing the C++ registry, run these commands on `new-frontend` and reload the app.
+
+```sh
+make wasm
+cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend-new/image-processing-engine/wasm/
+```
 
 ## Dependencies and testing
 
@@ -264,6 +295,9 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 
 ### Web application
 
+- [x] Build and reorder filter pipelines visually, duplicate steps and reset their parameters.
+- [x] Switch between visual and JSON editing and browse the C++ filter registry.
+- [ ] Add a reference for the full pipeline JSON schema.
 - [x] Add Google sign-in and username setup.
 - [x] Add search, sorting and pagination for presets.
 - [ ] Finish the React migration and verify preset publishing end to end.
@@ -277,8 +311,8 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 
 ### Engine
 
-Engine work is paused while the full web application is being prepared for deployment.
-
+- [x] Bound Bayer matrix allocation in the React branch.
+- [ ] Validate incoming parameters consistently against the registry.
 - [ ] Document filter parameters, useful ranges, Sobel settings and histogram interpretation.
 - [ ] Add 16-bit PNG and HDR support.
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.

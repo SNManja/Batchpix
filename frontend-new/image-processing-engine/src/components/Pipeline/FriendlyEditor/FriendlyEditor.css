@@ -46,7 +46,7 @@
 	overflow: hidden;
 	overflow-wrap: anywhere;
 }
-.friendly-card header { background: var(--panel-soft); padding: 0 8px; }
+.friendly-card header { background: var(--panel-soft); padding: 0 5px; gap: 2px; }
 .friendly-card header button {
 	background: transparent;
 	border: none;
@@ -55,9 +55,9 @@
 }
 .friendly-card header > button:last-child { font-size: 18px; padding: 4px 8px; }
 .friendly-card header > button:last-child:hover { color: var(--danger); }
-.friendly-title { flex: 1; min-width: 0; }
+.friendly-title { flex: 1; min-width: 0; gap: 7px; text-align: left; }
 .friendly-title strong { font: 600 14px monospace; color: var(--accent-hover); }
-.friendly-title small { margin-left: auto; }
+.friendly-title small { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
 .friendly-card header button:hover { background: #ffffff08; }
 .friendly-title[aria-expanded="true"] strong { color: var(--accent); }
 .friendly-card header button:active, .friendly-add button:active { transform: translateY(1px); }
@@ -154,4 +154,45 @@
 @media (prefers-reduced-motion: reduce) {
 	.friendly-fields, .parameter-tip { animation: none; }
 	.dial-face { transition: none; }
+}
+
+.friendly-list { container-type: inline-size; }
+.friendly-announcement {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.friendly-card header button:not(.friendly-title) {
+	display: grid;
+	place-items: center;
+	width: 29px;
+	height: 32px;
+	border-radius: 5px;
+	padding: 0;
+}
+.friendly-card header svg { width: 16px; height: 16px; }
+.friendly-card header button:not(.friendly-grip) svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.friendly-card header button:not(:last-child):enabled:hover { color: var(--accent-hover); }
+.friendly-card header .friendly-grip {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.friendly-card header .friendly-grip:disabled { opacity: .35; cursor: default; }
+.friendly-card header .friendly-grip:active { cursor: grabbing; }
+.friendly-card[data-drop="moving"] { opacity: .6; border-color: var(--accent); }
+.friendly-card[data-drop="before"] { box-shadow: 0 -6px 0 -2px var(--accent); }
+.friendly-card[data-drop="after"] { box-shadow: 0 6px 0 -2px var(--accent); }
+@container (max-width: 390px) {
+	.friendly-title small { display: none; }
+	.friendly-title span:last-child { margin-left: auto; }
+	.friendly-card header button:not(.friendly-title) { width: 26px; }
 }

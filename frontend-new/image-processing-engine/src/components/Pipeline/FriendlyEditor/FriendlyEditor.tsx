@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { createFilterStep, type Filter } from "../../../filterRegistry";
 import type { Step } from "../../../hooks/usePipelineEditor";
 import { ParameterControl } from "./ParameterControl";
+import { useCardReorder } from "./useCardReorder";
 import "./FriendlyEditor.css";
 
 type Props = {
@@ -10,12 +11,16 @@ type Props = {
 	onChange: (steps: Step[]) => void;
 };
 
-function FilterCard({ step, filter, index, onEdit, onRemove }: {
+function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, marker, single }: {
 	step: Step;
 	filter?: Filter;
 	index: number;
 	onEdit: (step: Step) => void;
 	onRemove: () => void;
+	onDuplicate: () => void;
+	grip: React.ButtonHTMLAttributes<HTMLButtonElement>;
+	marker?: string;
+	single: boolean;
 }) {
 	const [expanded, setExpanded] = useState(true);
 	const defaults = filter && createFilterStep(filter).params;
@@ -23,15 +28,38 @@ function FilterCard({ step, filter, index, onEdit, onRemove }: {
 	const extra = Object.keys(params).filter(key => !Object.hasOwn(defaults ?? {}, key));
 
 	return (
-		<section className="friendly-card">
+		<section className="friendly-card" data-drop={marker}>
 			<header>
+				<button {...grip} className="friendly-grip" disabled={single}
+					aria-label={"Move " + step.filter} aria-keyshortcuts="ArrowUp ArrowDown"
+					title="Drag to reorder or use the up and down arrows">
+					<svg viewBox="0 0 16 20" aria-hidden="true" fill="currentColor">
+						{[4, 10, 16].map(y => (
+							<g key={y}><circle cx="5" cy={y} r="1.5" /><circle cx="11" cy={y} r="1.5" /></g>
+						))}
+					</svg>
+				</button>
 				<button className="friendly-title" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
 					<span>{String(index + 1).padStart(2, "0")}</span>
 					<strong>{step.filter}</strong>
 					<small>{filter?.category}</small>
 					<span>{expanded ? "▾" : "▸"}</span>
 				</button>
-				<button aria-label={"Remove " + step.filter} onClick={onRemove}>×</button>
+				{defaults && !!filter?.params.length && (
+					<button title="Reset parameters" aria-label={"Reset " + step.filter}
+						onClick={() => onEdit({ ...step, params: { ...params, ...defaults } })}>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+						</svg>
+					</button>
+				)}
+				<button title="Duplicate filter" aria-label={"Duplicate " + step.filter} onClick={onDuplicate}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<rect x="8" y="8" width="12" height="12" rx="2" />
+						<path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
+					</svg>
+				</button>
+				<button title="Remove filter" aria-label={"Remove " + step.filter} onClick={onRemove}>×</button>
 			</header>
 			{expanded && (
 				<div className="friendly-fields">
@@ -55,16 +83,37 @@ function FilterCard({ step, filter, index, onEdit, onRemove }: {
 
 export function FriendlyEditor({ steps, filters, onChange }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
-	const list = useRef<HTMLDivElement>(null);
+	// UI-only identities keep expansion and focus attached to each card, even for identical filters.
+	const [ids, setIds] = useState(() => steps.map((_, i) => i));
+	const nextId = useRef(steps.length);
+	const [announcement, setAnnouncement] = useState("");
+	const { list, handle, marker } = useCardReorder(move);
 	const categories = [...new Set(filters.map(filter => filter.category))].sort();
 
-	function add() {
-		onChange([...steps, createFilterStep(choice)]);
-		requestAnimationFrame(() => list.current?.lastElementChild?.scrollIntoView({ block: "nearest" }));
+	function reveal(index: number) {
+		requestAnimationFrame(() => list.current?.children[index]?.firstElementChild?.scrollIntoView({ block: "nearest" }));
+	}
+
+	function insert(index: number, step: Step) {
+		setIds([...ids.slice(0, index), nextId.current++, ...ids.slice(index)]);
+		onChange([...steps.slice(0, index), step, ...steps.slice(index)]);
+		reveal(index);
+	}
+
+	function move(from: number, to: number) {
+		if (to < 0 || to >= steps.length || from === to) return;
+		const ordered = steps.map((step, i) => ({ step, id: ids[i] }));
+		const [item] = ordered.splice(from, 1);
+		ordered.splice(to, 0, item);
+		setIds(ordered.map(item => item.id));
+		onChange(ordered.map(item => item.step));
+		setAnnouncement(`${item.step.filter} moved to position ${to + 1} of ${steps.length}`);
+		reveal(to);
 	}
 
 	return (
 		<div className="friendly-editor">
+			<span className="friendly-announcement" role="status">{announcement}</span>
 			<div className="friendly-add">
 				<select aria-label="Filter" value={choice.name}
 					onChange={event => setChoice(filters.find(f => f.name === event.target.value) ?? choice)}>
@@ -74,7 +123,7 @@ export function FriendlyEditor({ steps, filters, onChange }: Props) {
 						</optgroup>
 					))}
 				</select>
-				<button className="btn btn-secondary" onClick={add}>+ Add filter</button>
+				<button className="btn btn-secondary" onClick={() => insert(steps.length, createFilterStep(choice))}>+ Add filter</button>
 			</div>
 			<div className="friendly-list" ref={list}>
 				{!steps.length && (
@@ -84,10 +133,15 @@ export function FriendlyEditor({ steps, filters, onChange }: Props) {
 					</div>
 				)}
 				{steps.map((step, index) => (
-					<FilterCard key={index + ":" + step.filter} index={index} step={step}
+					<FilterCard key={ids[index]} index={index} step={step}
+						grip={handle(index)} marker={marker(index)} single={steps.length === 1}
+						onDuplicate={() => insert(index + 1, structuredClone(step))}
 						filter={filters.find(f => f.name === step.filter)}
 						onEdit={next => onChange(steps.map((s, i) => i === index ? next : s))}
-						onRemove={() => onChange(steps.filter((_, i) => i !== index))}
+						onRemove={() => {
+							setIds(ids.filter((_, i) => i !== index));
+							onChange(steps.filter((_, i) => i !== index));
+						}}
 					/>
 				))}
 			</div>
