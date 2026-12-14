@@ -1,35 +1,28 @@
+import { findUserByID } from "../repos/user.repository.js";
 import {
-	fromSessionIDFindUser,
 	setUsernameOnce,
 	userWithUsername,
 } from "../services/user.services.js";
 
 export async function me(request, reply) {
-	const sessionId = request.cookies.session_id;
-	if (!sessionId) return reply.code(401).send({ error: "Unauthorized" });
-
 	const { db } = request.server;
 	try {
-		const user = await fromSessionIDFindUser(db, sessionId);
-		console.log("\n\nThis session user: \n ", user, "\n\n\n");
+		const user = await findUserByID(db, request.user.id);
 
 		if (!user) return reply.code(401).send({ error: "Unauthorized" });
 
 		return reply.send({ user });
-	} catch (err) {
-		request.log.error({ err }, "GET /me failed");
+	} catch {
+		request.log.error("GET /me failed");
 		return reply.code(500).send({ error: "Internal server error" });
 	}
 }
 
 export async function updateUsername(request, reply) {
-	const sessionId = request.cookies.session_id;
-	if (!sessionId) return reply.code(401).send({ error: "Unauthorized" });
-
 	const { db } = request.server;
 
 	try {
-		const user = await fromSessionIDFindUser(db, sessionId);
+		const user = await findUserByID(db, request.user.id);
 		if (!user) return reply.code(401).send({ error: "Unauthorized" });
 		if (user.username)
 			return reply
@@ -64,7 +57,7 @@ export async function updateUsername(request, reply) {
 			return reply.code(409).send({ error: "USERNAME_ALREADY_SET" });
 		}
 
-		request.log.error({ err }, "PATCH /me/updateUsername failed");
+		request.log.error("PATCH /me/updateUsername failed");
 		return reply.code(500).send({ error: "Internal server error" });
 	}
 }

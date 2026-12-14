@@ -8,13 +8,6 @@ export async function getValidSession(db, sessionId) {
 	return session ?? null;
 }
 
-export async function getUserIDFromSessionID(db, sessionId) {
-	if (!sessionId) return null;
-	const session = await getValidSession(db, sessionId);
-
-	return session ? session.user_id : null;
-}
-
 export async function createSession(
 	db,
 	userId,

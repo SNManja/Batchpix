@@ -1,6 +1,6 @@
 export async function findUserIDViaEmail(db, email) {
 	email = email.trim().toLowerCase();
-	const row = await db("users").select("id").where({ email }).first();
+	const row = await db("users").select("id").whereRaw("lower(email) = ?", [email]).first();
 	return row ? row.id : null;
 }
 export async function createUser(db, email) {

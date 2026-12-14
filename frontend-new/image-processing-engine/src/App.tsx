@@ -59,7 +59,6 @@ function App({ engine }: { engine: EngineModule }) {
 			.then((me) => {
 				setUser(me.user);
 				setAuthStatus("authenticated");
-				console.log("fetched user:", me.user);
 			})
 			.catch(() => {
 				setUser(null);

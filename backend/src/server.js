@@ -4,14 +4,16 @@ import staticPlugin from "@fastify/static";
 import "dotenv/config";
 import fastify from "fastify";
 import path from "path";
+import authPlugin from "./plugins/auth.js";
 import dbPlugin from "./plugins/db.js";
-import authRoutes from "./routes/auth-routes.js";
+import authRoutes, { skipAuthRequestLogs } from "./routes/auth-routes.js";
 import healthRoutes from "./routes/health-routes.js";
 import presetRoutes from "./routes/preset-routes.js";
 import userRoutes from "./routes/user-routes.js";
 
 const app = fastify({
 	logger: true,
+	disableRequestLogging: skipAuthRequestLogs,
 	bodyLimit: 100 * 1024, // 100 KB
 	requestTimeout: 10_000, // 10s,
 });
@@ -36,6 +38,7 @@ app.register(staticPlugin, {
 });
 
 app.register(dbPlugin);
+app.register(authPlugin);
 app.register(healthRoutes);
 app.register(presetRoutes);
 app.register(authRoutes);

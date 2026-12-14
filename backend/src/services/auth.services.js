@@ -80,21 +80,30 @@ async function getGoogleIdentity(tokenJson) {
 		avatar_url: payload.picture ?? null,
 	};
 }
-export async function linkIdentityWithUser(
-	db,
-	email,
-	provider,
-	providerUserID,
-) {
-	email = email.trim().toLowerCase();
-	return db.transaction(async (trx) => {
-		let userID = await findIdentity(trx, provider, providerUserID);
-		if (userID) return userID;
 
-		userID = await findUserIDViaEmail(trx, email);
-		if (!userID) userID = await createUser(trx, email);
+export async function resolveLoginUser(db, identity) {
+	const { provider, provider_user_id: subject, email_verified } = identity;
+	if (!subject) return null;
 
-		await createIdentity(trx, provider, providerUserID, userID);
-		return userID;
-	});
+	const knownUser = await findIdentity(db, provider, subject);
+	if (knownUser) return knownUser;
+
+	const email = identity.email?.trim().toLowerCase();
+	if (!email || email_verified !== true) return null;
+
+	try {
+		return await db.transaction(async (trx) => {
+			// A matching email alone never authorizes a new identity.
+			if (await findUserIDViaEmail(trx, email)) {
+				return findIdentity(trx, provider, subject);
+			}
+			const userId = await createUser(trx, email);
+			await createIdentity(trx, provider, subject, userId);
+			return userId;
+		});
+	} catch (error) {
+		// A concurrent login may have inserted this email or subject first.
+		if (error.code !== "23505") throw error;
+		return findIdentity(db, provider, subject);
+	}
 }

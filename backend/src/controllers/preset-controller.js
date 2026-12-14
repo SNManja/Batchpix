@@ -3,7 +3,6 @@ import {
 	fetchPresets,
 	fetchPresetsByCreator,
 } from "../repos/preset.repository.js";
-import { getUserIDFromSessionID } from "../repos/sessions.repository.js";
 import { validateAndCreatePreset } from "../services/presets.services.js";
 
 function parsePresetsQuery(request) {
@@ -57,10 +56,6 @@ export async function getPresets(request, reply) {
 
 export async function getUserPresets(request, reply) {
 	const { db } = request.server;
-	const sessionId = request.cookies.session_id;
-
-	const userId = await getUserIDFromSessionID(db, sessionId);
-	if (!userId) return reply.code(401).send({ error: "Unauthorized" });
 
 	let query;
 	try {
@@ -73,7 +68,7 @@ export async function getUserPresets(request, reply) {
 	try {
 		const { items, pagination } = await fetchPresetsByCreator(
 			db,
-			userId,
+			request.user.id,
 			query,
 		);
 		return reply.send({ items, pagination });
@@ -84,13 +79,6 @@ export async function getUserPresets(request, reply) {
 
 export async function createPreset(request, reply) {
 	const { db } = request.server;
-	const sessionId = request.cookies.session_id;
-
-	const userID = await getUserIDFromSessionID(db, sessionId);
-
-	if (!userID) {
-		return reply.code(401).send({ error: "Unauthorized" });
-	}
 
 	const { name, description, pipeline } = request.body || {};
 
@@ -107,7 +95,7 @@ export async function createPreset(request, reply) {
 	try {
 		const presetId = await validateAndCreatePreset(
 			db,
-			userID,
+			request.user.id,
 			name,
 			description,
 			pipeline,

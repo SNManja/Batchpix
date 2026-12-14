@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import cookie from "@fastify/cookie";
+import fastify from "fastify";
+import knex from "knex";
+import { OAuth2Client } from "google-auth-library";
+import authPlugin from "../src/plugins/auth.js";
+import { createSession, revokeSession } from "../src/repos/sessions.repository.js";
+import presetRoutes from "../src/routes/preset-routes.js";
+import userRoutes from "../src/routes/user-routes.js";
+import { resolveLoginUser } from "../src/services/auth.services.js";
+
+// Opt in with an isolated PostgreSQL test database, never the application URL.
+const connection = process.env.BATCHPIX_TEST_DATABASE_URL;
+
+test("Google identities and private routes", { skip: !connection }, async (t) => {
+	const schema = "auth_" + randomUUID().replaceAll("-", "");
+	const db = knex({ client: "pg", connection, searchPath: [schema] });
+	const app = fastify();
+	t.after(async () => {
+		await app.close();
+		try {
+			await db.raw("DROP SCHEMA IF EXISTS ?? CASCADE", [schema]);
+		} finally {
+			await db.destroy();
+		}
+	});
+	await db.raw("CREATE SCHEMA ??", [schema]);
+	for (const table of ["users", "user_identities", "sessions", "presets"]) {
+		const sql = await readFile(new URL(`../src/db/sql/${table}.sql`, import.meta.url), "utf8");
+		// PostgreSQL 16 provides gen_random_uuid() without installing extensions.
+		await db.raw(sql.replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
+	}
+	app.decorate("db", db);
+	app.register(cookie);
+	app.register(authPlugin);
+	const oauthConfig = {
+		GOOGLE_CLIENT_ID: "test-client",
+		GOOGLE_CLIENT_SECRET: "test-secret",
+		GOOGLE_REDIRECT_URI: "https://example.test/api/auth/google/callback",
+		PUBLIC_BASE_URL: "https://example.test",
+	};
+	for (const [key, value] of Object.entries(oauthConfig)) {
+		const original = process.env[key];
+		process.env[key] = value;
+		t.after(() => {
+			if (original === undefined) delete process.env[key];
+			else process.env[key] = original;
+		});
+	}
+	const { default: authRoutes } = await import("../src/routes/auth-routes.js");
+	app.register(authRoutes);
+	app.register(userRoutes);
+	app.register(presetRoutes);
+
+	const identity = {
+		provider: "google",
+		provider_user_id: "google-a",
+		email: "Sample@example.test",
+		email_verified: true,
+	};
+	const login = (changes = {}) => resolveLoginUser(db, { ...identity, ...changes });
+
+	await t.test("unverified or incomplete signups create nothing", async () => {
+		assert.equal(await login({ email_verified: false }), null);
+		assert.equal(await login({ email_verified: undefined }), null);
+		assert.equal(await login({ provider_user_id: "" }), null);
+		assert.equal((await db("users")).length, 0);
+	});
+
+	const id = await login();
+	assert.ok(id);
+	await t.test("the same subject keeps its account and an email match cannot link another", async () => {
+		assert.equal(await login({ email: "changed@example.test" }), id);
+		assert.equal(await login({ email: " sample@example.test ", provider_user_id: "google-b" }), null);
+		assert.equal((await db("users")).length, 1);
+		assert.equal((await db("user_identities")).length, 1);
+	});
+
+	await t.test("a different Google subject cannot start a session by matching the email", async (t) => {
+		t.mock.method(globalThis, "fetch", async () => Response.json({ id_token: "test-token" }));
+		t.mock.method(OAuth2Client.prototype, "verifyIdToken", async () => ({
+			getPayload: () => ({ email: identity.email, email_verified: true, sub: "other-subject" }),
+		}));
+		const response = await app.inject({
+			url: "/api/auth/google/callback?state=test-state&code=test-code",
+			cookies: { oauth_state: "test-state", oauth_provider: "google", oauth_verifier: "test-verifier" },
+		});
+		assert.equal(response.statusCode, 403);
+		assert.equal(response.cookies.some((c) => c.name === "session_id"), false);
+		assert.equal((await db("sessions")).length, 0);
+	});
+
+	await t.test("concurrent signups never leave duplicate or orphan users", async () => {
+		const shared = { email: "shared@example.test" };
+		const ids = await Promise.all(["one", "two"].map(provider_user_id =>
+			login({ ...shared, provider_user_id })));
+		assert.equal(ids.filter(Boolean).length, 1);
+		const concurrent = await Promise.all(["first", "second", "first"].map(name =>
+			login({ email: name + "@example.test", provider_user_id: "same" })));
+		assert.ok(concurrent[0]);
+		assert.equal(new Set(concurrent).size, 1);
+		assert.equal((await db("users")).length, 3);
+		assert.equal((await db("user_identities")).length, 3);
+	});
+
+	await t.test("all private routes reject missing, malformed, unknown, expired and revoked sessions", async () => {
+		const expired = await createSession(db, id, null, -1);
+		const revoked = await createSession(db, id);
+		await revokeSession(db, revoked);
+		for (const session_id of [null, "invalid", randomUUID(), expired, revoked]) {
+			for (const [method, url] of [
+				["GET", "/api/me"],
+				["PATCH", "/api/me/updateUsername"],
+				["GET", "/api/userPresets"],
+				["POST", "/api/publishPreset"],
+			]) {
+				const res = await app.inject({ method, url, cookies: session_id ? { session_id } : {} });
+				assert.equal(res.statusCode, 401, url);
+			}
+		}
+	});
+
+	await t.test("the authenticated session determines the profile and author", async () => {
+		const cookies = { session_id: await createSession(db, id) };
+		const other = await login({ provider_user_id: "other", email: "other@example.test" });
+		const profile = await app.inject({ url: "/api/me", cookies });
+		assert.equal(profile.json().user.id, id);
+		const update = await app.inject({
+			method: "PATCH", url: "/api/me/updateUsername", cookies,
+			payload: { username: "tester", userId: other },
+		});
+		assert.equal(update.statusCode, 200);
+		const publish = await app.inject({
+			method: "POST", url: "/api/publishPreset", cookies,
+			payload: { name: "Test preset", pipeline: JSON.stringify([{ filter: "invert" }]), creator_id: other },
+		});
+		assert.equal(publish.statusCode, 201, publish.body);
+		const mine = await app.inject({ url: "/api/userPresets", cookies });
+		assert.equal(mine.json().items[0].creator_id, id);
+		const theirs = await app.inject({
+			url: "/api/userPresets", cookies: { session_id: await createSession(db, other) },
+		});
+		assert.equal(theirs.json().items.length, 0);
+		const community = await app.inject({ url: "/api/communityPresets" });
+		assert.equal(community.json().items.length, 1);
+		const pipeline = await app.inject({ url: "/api/pipeline/" + publish.json().id });
+		assert.equal(pipeline.statusCode, 200);
+	});
+});

@@ -7,10 +7,11 @@ import {
 
 export default async function presetRoutes(app) {
 	app.get("/api/communityPresets", getPresets);
-	app.get("/api/userPresets", getUserPresets);
+	app.get("/api/userPresets", { preHandler: app.requireAuth }, getUserPresets);
 	app.post(
 		"/api/publishPreset",
 		{
+			preHandler: app.requireAuth,
 			config: {
 				rateLimit: {
 					max: 5,

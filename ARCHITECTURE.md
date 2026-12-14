@@ -74,9 +74,13 @@ Las [rutas](backend/src/routes/) asignan cada método y URL a un [controlador](b
 
 ### Sesión y perfil
 
-El botón de acceso navega a `/api/auth/google/start`. Fastify guarda el estado y el verificador PKCE en cookies temporales y redirige el navegador a Google. Al volver al callback, el servidor comprueba el estado, intercambia el código y verifica el ID token. En una transacción busca la identidad vinculada o asocia la cuenta por correo.
+El botón de acceso navega a `/api/auth/google/start`. Fastify guarda el estado y el verificador PKCE en cookies temporales y redirige el navegador a Google. Al volver al callback, el servidor comprueba el estado, intercambia el código y verifica el ID token. [resolveLoginUser](backend/src/services/auth.services.js) identifica a un usuario habitual por proveedor y `sub` de Google. Si cambia su correo, mantiene el ID local sin actualizar automáticamente el correo almacenado. Para un alta exige `email_verified === true`, normaliza el correo y crea usuario e identidad en una transacción. Si el correo ya pertenece a otra identidad, devuelve 403 sin iniciar sesión. En caso de conflicto concurrente se vuelve a consultar la identidad persistida por proveedor y `sub`.
 
 Fastify crea una sesión de 30 días, envía su identificador en la cookie HttpOnly `session_id` y redirige a `PUBLIC_BASE_URL`. React consulta `GET /api/me` y solicita un nombre de usuario si falta. El servidor comprueba expiración y revocación al recuperar la sesión. Cerrar sesión revoca el registro y elimina la cookie.
+
+[El plugin de autenticación](backend/src/plugins/auth.js) registra `requireAuth` como preHandler para el perfil, la edición del nombre, los presets personales y la publicación. Valida el formato de la cookie, la expiración y la revocación. Las rutas privadas reciben `request.user.id` desde la sesión o responden 401. Cada operación debe verificar además la propiedad del recurso cuando corresponda. Community y la lectura de pipelines siguen siendo públicas.
+
+Desde `backend`, `npm test` comprueba los logs con proveedores simulados. Para incluir las pruebas de sesiones, concurrencia y autoría, definir `BATCHPIX_TEST_DATABASE_URL` con una base aislada de PostgreSQL 16. Las pruebas crean y eliminan un esquema temporal y simulan Google.
 
 ### API y datos
 

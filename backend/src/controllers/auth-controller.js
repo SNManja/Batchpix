@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import {
 	fetchTokenFromProvider,
 	getIdentityFromService,
-	linkIdentityWithUser,
+	resolveLoginUser,
 } from "../services/auth.services.js";
 import {
 	createLoginSession,
@@ -89,7 +89,6 @@ export function authStart(request, reply) {
 }
 
 export async function authCallback(request, reply) {
-	console.log("Auth callback started");
 	const { provider } = request.params;
 
 	const p = PROVIDERS[provider];
@@ -128,33 +127,20 @@ export async function authCallback(request, reply) {
 
 	const userIdentity = await getIdentityFromService(provider, tokenJson);
 
-	console.log("\nUser Identity:");
-	console.log(userIdentity);
-	console.log("\n");
-
 	const { db } = request.server;
 
-	if (!userIdentity?.email) {
-		return reply
-			.code(400)
-			.send({ error: "Provider did not return an email" });
+	const userId = await resolveLoginUser(db, userIdentity);
+	if (!userId) {
+		return reply.code(403).send({
+			error: "Unable to sign in. Use the original Google account or verify your email.",
+		});
 	}
-
-	const userId = await linkIdentityWithUser(
-		db,
-		userIdentity.email,
-		provider,
-		userIdentity.provider_user_id,
-	);
 	const sessionId = await createLoginSession(db, userId, request);
-	console.log("\n sessionId: ", sessionId, "\n");
 
 	reply.setCookie("session_id", sessionId, sessionCookieOpts);
 	reply.clearCookie("oauth_state", oauthCookieOpts);
 	reply.clearCookie("oauth_verifier", oauthCookieOpts);
 	reply.clearCookie("oauth_provider", oauthCookieOpts);
-	console.log(" !!! Env var public base url: ");
-	console.log(process.env.PUBLIC_BASE_URL);
 	return reply.redirect(process.env.PUBLIC_BASE_URL);
 }
 
@@ -167,8 +153,6 @@ export async function logout(request, reply) {
 	}
 
 	reply.clearCookie("session_id", sessionCookieOpts);
-
-	console.log("Session id ", sessionId, " has been revoked");
 
 	return reply.code(204).send();
 }

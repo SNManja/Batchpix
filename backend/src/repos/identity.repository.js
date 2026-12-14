@@ -7,9 +7,10 @@ export async function findIdentity(client, provider, providerUserId) {
 }
 
 export async function createIdentity(knex, provider, providerUserId, userId) {
-	const [row] = await knex("user_identities")
-		.insert({ provider, provider_user_id: providerUserId, user_id: userId })
-		.onConflict(["provider", "provider_user_id"])
-		.ignore()
-		.returning(["user_id"]);
+	// A conflict must roll back the new user as well as the identity.
+	await knex("user_identities").insert({
+		provider,
+		provider_user_id: providerUserId,
+		user_id: userId,
+	});
 }
