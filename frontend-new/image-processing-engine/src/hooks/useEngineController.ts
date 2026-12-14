@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MemfsAccessor } from "../memfs/MemfsAccessor";
+import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
@@ -28,6 +28,7 @@ export function useEngineController(
 	const [engineError, setEngineError] = useState<string | null>(null);
 
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
+	const outputRef = useRef<OutputOptions>({});
 	const imagesRef = useRef<ImageItem[]>([]);
 
 	useEffect(() => {
@@ -66,6 +67,7 @@ export function useEngineController(
 				memfs.printTree();
 				const updated: ImageItem[] = await memfs.refreshImageItems(
 					imagesRef.current,
+					outputRef.current,
 				);
 
 				setImages(updated);
@@ -143,6 +145,10 @@ export function useEngineController(
 			setEngineError("engine not initialized");
 			return;
 		}
+
+		// PipelinePanel ya validó este JSON. Conservar las opciones de esta ejecución.
+		const { output_suffix, output_extension } = JSON.parse(jsonPipeline);
+		outputRef.current = { output_suffix, output_extension };
 
 		type EngineLike = {
 			run_pipeline?: (json: string) => void;

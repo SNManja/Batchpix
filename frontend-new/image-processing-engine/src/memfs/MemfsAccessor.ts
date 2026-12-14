@@ -16,6 +16,11 @@ type FSLike = {
 	writeFile?: (p: string, data: Uint8Array | ArrayBuffer) => void;
 };
 
+export type OutputOptions = {
+	output_suffix?: unknown;
+	output_extension?: unknown;
+};
+
 export class MemfsAccessor {
 	private engine: EngineModule;
 	private generatedUrls = new Set<string>();
@@ -296,14 +301,25 @@ export class MemfsAccessor {
 	}
 
 	// Construye el path processed a partir del filename y la convención PROCESSED_BASE
-	private processedPathFor(originalPath: string): string {
+	private processedPathFor(
+		originalPath: string,
+		options: OutputOptions = {},
+	): string {
 		const name = originalPath.split("/").pop() ?? originalPath;
-
 		const dot = name.lastIndexOf(".");
 		const base = dot >= 0 ? name.slice(0, dot) : name;
-		const ext = dot >= 0 ? name.slice(dot) : "";
+		const { output_suffix, output_extension } = options;
+		const suffix = typeof output_suffix === "string" ? output_suffix : "";
 
-		return `${PROCESSED_BASE.replace(/\/$/, "")}/${base}${ext}`;
+		// Igual que processSingleImage: "auto" y valores desconocidos conservan el formato.
+		const originalExt = dot >= 0 ? name.slice(dot) : "";
+		const ext =
+			typeof output_extension === "string" &&
+			["jpg", "jpeg", "png", "ppm"].includes(output_extension)
+				? "." + output_extension
+				: originalExt;
+
+		return `${PROCESSED_BASE}/${base}${suffix}${ext}`;
 	}
 
 	// Devuelve un ImageItem utilizable por el frontend: metadata + srcs (objectURLs)
@@ -403,12 +419,15 @@ export class MemfsAccessor {
 	// - Si falta original y no se encuentra en MEMFS -> se descarta el item (no se incluye en el resultado).
 	// - Si processed no existe -> processedURL queda null.
 	// - Si se reemplaza un processedURL anterior, lo revoca para evitar leaks.
-	async refreshImageItems(items: ImageItem[]): Promise<ImageItem[]> {
+	async refreshImageItems(
+		items: ImageItem[],
+		options: OutputOptions,
+	): Promise<ImageItem[]> {
 		const out: ImageItem[] = [];
 
 		for (const it of items) {
 			const originalPath = it.originalPath;
-			const processedPath = it.processedPath;
+			const processedPath = this.processedPathFor(originalPath, options);
 			console.log("expected processedPath:", processedPath);
 			this.printTree("/output");
 
@@ -476,6 +495,7 @@ export class MemfsAccessor {
 			// 3) construir item actualizado e incluir en la salida
 			const updated: ImageItem = {
 				...it,
+				processedPath,
 				originalURL,
 				processedURL,
 			};
