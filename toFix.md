@@ -112,6 +112,11 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
 
+- [ ] **34 · Revisar `blur.size` en el preset Old school computer.** [El preset incluido](assets/presets/old-school-pc.json) pide `size: 10` y `stride: 10`. El [registro](engine/src/registry/init_filter_registry.cpp) exige tamaños impares desde 1, con paso 2 y sin máximo. Por eso Friendly no permite elegir 10.
+  - **Comportamiento actual.** [`boxblurFilter`](engine/src/filters/convolutional_filters.cpp) incrementa los tamaños pares antes de crear el kernel. El JSON con 10 termina usando 11 × 11 y mantiene el stride en 10. La optimización separable en dos pasadas se decide después de ese ajuste.
+  - **Pendiente antes de 32.** Decidir si se explicita 11 en el preset para conservar el resultado actual o si se admite un kernel real de 10 × 10 definiendo su centrado. Alinear preset, registro, ayuda y editor sin perder compatibilidad con pipelines guardados.
+  - **Prueba.** Comparar el paso de blur con tamaños 9, 10 y 11, stride 10 y `splitKernelEnabled` activado y desactivado. Verificar dimensiones, alineación y píxeles en CLI y WASM, y comprobar el valor al alternar entre Friendly y Advanced.
+
 ### Propuestas para evaluar
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
