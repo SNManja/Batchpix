@@ -6,6 +6,8 @@ export type ToastMessage = {
 	message: string;
 };
 
+export type ShowToast = (message: ToastMessage) => void;
+
 export function useToast() {
 	const nextId = useRef(0);
 	const [queue, setQueue] = useState<(ToastMessage & { id: number })[]>([]);

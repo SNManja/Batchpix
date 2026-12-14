@@ -50,6 +50,12 @@ La cola muestra hasta tres mensajes en orden de llegada. Cada uno tiene un ID pr
 
 Usar avisos para confirmar acciones breves cuando el resultado no sea evidente. Esperar la resolución de la operación antes de confirmar éxito. Conservar junto al campo o panel los errores que requieren corrección y mantener las confirmaciones destructivas en un diálogo.
 
+### Identidad gráfica de los presets
+
+[PresetCard](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetCard.tsx) pasa el ID del preset y una clase de estilo a [PresetMark](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetMark.tsx). La tarjeta define el tamaño y el redondeo. El componente genera un SVG decorativo de 56 × 56 unidades sin consultar la API, cargar el pipeline ni ejecutar WASM.
+
+El generador combina el ID con una clave distinta por atributo para calcular la familia de curvas, el tono, la orientación, la rotación entre trazos y el número de lados. Dibuja 14 elipses, ondas o polígonos con una variación gradual de color. El mismo ID conserva el dibujo al cambiar de nombre, ordenar la lista o volver a abrirla. Dos presets pueden tener dibujos parecidos. La aplicación usa el ID para distinguirlos y el nombre para identificarlos ante el usuario.
+
 ### Del editor a la imagen procesada
 
 1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea las vistas previas. Al iniciar también lee los ejemplos que ya están en MEMFS.
@@ -89,7 +95,7 @@ El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `
 ### Cómo viaja un preset
 
 - **Buscar.** [PresetModal](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetModal.tsx) espera 400 ms tras editar la búsqueda y cancela solicitudes anteriores. La API recibe `q`, `sort`, `order`, `page` y `limit`. Devuelve metadatos en `items` y paginación en `pagination`. A–Z usa `sort=name&order=ASC`.
-- **Aplicar o copiar.** [PresetCard](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar.
+- **Aplicar o copiar.** [PresetCard](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar. `App` pasa `showToast` por `ModalsHost` y `PresetModal` hasta la tarjeta. La confirmación identifica el preset después de escribir en el portapapeles o enviar el texto al editor. Mientras Presets está abierto, los avisos se apilan sobre el modal a la izquierda para dejar libres los botones de la derecha.
 - **Publicar.** [PublishModal](frontend-new/image-processing-engine/src/components/Modals/PublishModal/PublishModal.tsx) extrae el array de pasos. El [cliente](frontend-new/image-processing-engine/src/api/presets.ts) lo serializa como texto JSON en el campo `pipeline` junto con `name` y `description`. El servidor obtiene el autor de la sesión. Las opciones de salida y las estadísticas del documento original quedan fuera del preset.
 
 ## Entorno local

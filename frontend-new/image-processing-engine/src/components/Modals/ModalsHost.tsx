@@ -1,3 +1,4 @@
+import type { ShowToast } from "../../hooks/useToast";
 import { useEffect } from "react";
 import type { EditorHandle } from "../Pipeline/PipelineEditor";
 import { ClearModal } from "./ClearModal";
@@ -7,6 +8,7 @@ import type { ActiveModal } from "./types";
 
 type ModalsHostProps = {
 	activeModal: ActiveModal;
+	showToast: ShowToast;
 	onClose: () => void;
 	onConfirmClearImages: () => void;
 	onPresetApply: (presetJson: string) => void;
@@ -15,6 +17,7 @@ type ModalsHostProps = {
 
 export function ModalsHost({
 	activeModal,
+	showToast,
 	onClose,
 	onConfirmClearImages,
 	onPresetApply,
@@ -51,6 +54,7 @@ export function ModalsHost({
 					open={true}
 					onClose={onClose}
 					onApply={onPresetApply}
+					showToast={showToast}
 				/>
 			);
 		case "publish":

@@ -71,8 +71,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Avisos temporales en acciones del usuario
 
-- [ ] **19 · Copiar y aplicar presets.** Confirmar el nombre del preset al completar la escritura en el portapapeles o actualizar el editor. Distinguir los fallos de red, portapapeles y editor. Reutilizar este flujo en los presets incorporados de 12.
-  - **Prueba.** Copiar y aplicar con Presets abierto, comprobar el JSON de destino y confirmar que el aviso se ve sobre el modal. Simular errores y verificar que no aparezca una confirmación falsa.
+- [x] **19 · Copiar y aplicar presets.** La tarjeta confirma el nombre del preset al copiar o aplicar el pipeline y distingue los fallos de carga, portapapeles y editor. Reutilizar este flujo en los presets incorporados de 12.
+  - **Verificado.** Chromium con Playwright y API simulada sobre la base `a2e75e2`. Se comprobó el JSON del portapapeles, el filtro aplicado en CodeMirror y los avisos apilados sobre el modal. Un HTTP 500 y una escritura rechazada mostraron errores sin confirmar éxito. Se probó Apply en My presets a 390 × 844 sin desbordamiento horizontal.
 - [ ] **20 · Publicar presets.** Confirmar la publicación tras la respuesta del servidor. Conservar los errores de validación en el formulario.
   - **Prueba.** Simular una publicación correcta y otra rechazada. Mostrar el éxito solo en la primera.
 - [ ] **21 · Descargas y carga de formatos incompatibles.** Sustituir el alert de error del ZIP por un aviso y resumir los archivos de formato no admitido que hoy solo aparecen en consola.

@@ -173,7 +173,9 @@ sequenceDiagram
     API-->>UI: Presets and pagination
 ```
 
-The diagram shows a successful sign-in followed by a visit to the personal library. Users can also search community presets by name or description and sort them by date. The publishing interface is still under development.
+The diagram shows a successful sign-in followed by a visit to the personal library. Users can also search community presets by name or description and sort them by date. Each preset has a small geometric icon generated from its ID, so you can recognize it even after a rename. Choose **Copy JSON** to copy the pipeline or **Apply** to load it into the editor. **Process** runs it on your images.
+
+The publishing interface is still under development.
 
 See the [React API clients](https://github.com/SNManja/Batchpix/tree/new-frontend/frontend-new/image-processing-engine/src/api), [Fastify controllers](https://github.com/SNManja/Batchpix/tree/new-frontend/backend/src/controllers), [OAuth service](https://github.com/SNManja/Batchpix/blob/new-frontend/backend/src/services/auth.services.js) and [database queries](https://github.com/SNManja/Batchpix/tree/new-frontend/backend/src/repos).
 

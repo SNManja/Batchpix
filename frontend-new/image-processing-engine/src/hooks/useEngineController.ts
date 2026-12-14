@@ -1,4 +1,4 @@
-import type { ToastMessage } from "./useToast";
+import type { ShowToast } from "./useToast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
 import { pipelineError } from "../components/Pipeline/pipelineValidation";
@@ -25,7 +25,7 @@ type UseEngineControllerResult = {
 
 export function useEngineController(
 	engine: EngineModule,
-	showToast: (toast: ToastMessage) => void,
+	showToast: ShowToast,
 ): UseEngineControllerResult {
 	const [images, setImages] = useState<ImageItem[]>([]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");

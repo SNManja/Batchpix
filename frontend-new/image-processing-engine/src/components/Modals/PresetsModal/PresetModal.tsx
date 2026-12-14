@@ -1,3 +1,4 @@
+import type { ShowToast } from "../../../hooks/useToast";
 import { useCallback, useEffect, useState } from "react";
 import { fetchCommunityPresets, fetchUserPresets, type PresetSort } from "../../../api/presets";
 import { PresetCard } from "./PresetCard";
@@ -58,10 +59,12 @@ function fetchPresets(
 export function PresetModal({
 	open,
 	onClose,
+	showToast,
 	onApply,
 }: {
 	open: boolean;
 	onClose: () => void;
+	showToast: ShowToast;
 	onApply: (presetJson: string) => void;
 }) {
 	const [section, setSection] = useState<"mine" | "community">("community");
@@ -197,6 +200,7 @@ export function PresetModal({
 									key={preset.id}
 									preset={preset}
 									onApply={onApply}
+									showToast={showToast}
 								/>
 							))
 						)}

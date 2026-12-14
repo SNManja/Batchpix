@@ -139,63 +139,75 @@
 .preset-modal__list {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 10px;
 }
 
 .preset-card {
-	display: flex;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
-	justify-content: space-between;
 	gap: 16px;
-
-	padding: 18px;
-	background: #1c1c1d;
+	padding: 14px 16px;
+	background: var(--panel);
 	border: 1px solid var(--border);
-	border-radius: 10px;
+	border-radius: 8px;
+	transition: border-color 150ms ease;
+}
+
+.preset-card:hover, .preset-card:focus-within {
+	border-color: #505054;
+}
+
+.preset-card__mark {
+	width: 56px;
+	border-radius: var(--radius-control);
 }
 
 .preset-card__info {
-	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .preset-card__name {
-	margin: 0 0 6px;
-	font-size: 0.98rem;
+	margin: 0;
+	font-size: 16px;
 	font-weight: 600;
 	color: var(--text);
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
-.preset-card__header {
-	display: flex;
-	flex-direction: row;
-	align-items: baseline; /* alinear por baseline para que nombre y "By" queden nivelados */
-	justify-content: flex-start;
-	gap: 12px;
-	min-width: 0;
+.preset-card__description {
+	margin: 3px 0 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: #c2c2c6;
 }
 
 .preset-card__meta {
-	margin: 0;
-	font-size: 0.92rem;
-
+	margin: 5px 0 0;
+	font-size: 12px;
 	color: var(--text-muted);
-	flex-shrink: 0;
-	white-space: nowrap;
 }
 
 .preset-card__actions {
 	display: flex;
-	align-items: center;
-	gap: 10px;
-	flex-shrink: 0;
+	gap: 8px;
 }
 
 .preset-card__actions .btn {
-	min-width: 92px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+
+.preset-card__actions svg {
+	width: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .preset-modal__footer {
@@ -261,16 +273,27 @@
 		grid-template-columns: 1fr;
 	}
 
+	.preset-modal__content {
+		padding: 12px;
+	}
+
 	.preset-card {
-		flex-direction: column;
-		align-items: stretch;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: 12px;
+		padding: 14px;
+	}
+
+	.preset-card__mark {
+		width: 42px;
 	}
 
 	.preset-card__actions {
-		justify-content: flex-end;
+		grid-column: 1 / -1;
+		flex-wrap: wrap;
 	}
 
-	.preset-card__header {
-		flex-direction: column;
+	.preset-card__actions .btn {
+		flex: 1 0 auto;
 	}
 }

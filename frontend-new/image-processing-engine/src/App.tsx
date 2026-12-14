@@ -69,7 +69,8 @@ function App({ engine }: { engine: EngineModule }) {
 	}, []);
 
 	const handlePresetApply = (presetJson: string) => {
-		editorRef.current?.setValue(presetJson);
+		if (!editorRef.current) throw new Error("Editor unavailable");
+		editorRef.current.setValue(presetJson);
 	};
 
 	useEffect(() => {
@@ -116,6 +117,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 			<ToastStack {...stack} />
 			<ModalsHost
+				showToast={showToast}
 				activeModal={activeModal}
 				onClose={() => setActiveModal(null)}
 				onConfirmClearImages={() => {
