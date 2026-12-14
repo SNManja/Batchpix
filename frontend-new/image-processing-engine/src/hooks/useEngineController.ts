@@ -19,6 +19,7 @@ type UseEngineControllerResult = {
 	handleUploadFiles: (files: FileList | null) => Promise<void>;
 	downloadOutputFolder: () => Promise<void>;
 	deleteAllImages: () => boolean;
+	deleteImage: (id: string) => boolean;
 	busy: boolean;
 	handleEngineStart: (jsonPipeline: string) => void;
 };
@@ -156,6 +157,28 @@ export function useEngineController(
 		}
 	}
 
+	function deleteImage(id: string): boolean {
+		if (busy) return false;
+		const image = images.find((item) => item.id === id);
+		if (!image) return false;
+		const remaining = images.filter((item) => item.id !== id);
+		try {
+			memfs.deleteImage(image, remaining);
+			imagesRef.current = remaining;
+			setImages(remaining);
+			if (!remaining.length) {
+				outputRef.current = {};
+				setEngineError(null);
+				setEngineStatus("idle");
+			}
+			return true;
+		} catch (error) {
+			console.error("Failed to remove image", error);
+			showToast({ type: "error", title: "Couldn’t remove image", message: image.name });
+			return false;
+		}
+	}
+
 	function deleteAllImages(): boolean {
 		if (busy) return false;
 		try {
@@ -180,7 +203,11 @@ export function useEngineController(
 		memfs.clearOutputFiles();
 		const originals = imagesRef.current.map((image) => {
 			memfs.revokeObjectURL(image.processedURL);
-			return { ...image, processedURL: null };
+			return {
+				...image,
+				processedPath: memfs.processedPathFor(image.originalPath, outputRef.current),
+				processedURL: null,
+			};
 		});
 		imagesRef.current = originals;
 		setImages(originals);
@@ -216,6 +243,7 @@ export function useEngineController(
 		engineError,
 		handleUploadFiles,
 		downloadOutputFolder,
+		deleteImage,
 		deleteAllImages,
 		handleEngineStart,
 	};

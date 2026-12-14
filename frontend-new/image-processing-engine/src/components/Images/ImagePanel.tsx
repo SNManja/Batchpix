@@ -7,6 +7,7 @@ type ImagePanelProps = {
 	images: ImageItem[];
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
+	onRemoveImage: (id: string) => boolean;
 	busy: boolean;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
@@ -18,6 +19,7 @@ export default function ImagePanel({
 	images,
 	selectedImageId,
 	onSelectImage,
+	onRemoveImage,
 	busy,
 	engineStatus,
 	downloadOutputFolder,
@@ -28,6 +30,7 @@ export default function ImagePanel({
 		images.find((image) => image.id === selectedImageId) ?? null;
 
 	const [downloading, setDownloading] = useState(false);
+	const uploadButtonRef = useRef<HTMLButtonElement>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
 	const handleDownload = async () => {
@@ -75,6 +78,7 @@ export default function ImagePanel({
 					</button>
 					<button
 						className="btn btn-secondary"
+						ref={uploadButtonRef}
 						onClick={onUploadClick}
 						disabled={busy}
 					>
@@ -102,23 +106,43 @@ export default function ImagePanel({
 			<div className="panel-body">
 				<div
 					className="image-strip"
-					role="tablist"
-					aria-label="Image thumbnails"
+					role="group"
+					aria-label="Batch images"
 				>
 					{images.map((image) => (
-						<button
+						<div
 							key={image.id}
-							type="button"
-							className={
-								image.id === selectedImageId
-									? "thumb active"
-									: "thumb"
-							}
-							onClick={() => onSelectImage(image.id)}
-							title={image.name}
+							className={image.id === selectedImageId ? "image-chip active" : "image-chip"}
 						>
-							{image.name}
-						</button>
+							<button
+								type="button"
+								className="thumb"
+								aria-pressed={image.id === selectedImageId}
+								onClick={() => onSelectImage(image.id)}
+								title={image.name}
+							>
+								{image.name}
+							</button>
+							<button
+								type="button"
+								className="image-chip__remove"
+								aria-label={`Remove ${image.name}`}
+								title="Remove from batch"
+								disabled={busy}
+								onClick={(event) => {
+									const chip = event.currentTarget.parentElement;
+									const next = chip?.nextElementSibling ?? chip?.previousElementSibling;
+									if (onRemoveImage(image.id) && event.detail === 0) {
+										const target = next?.querySelector<HTMLButtonElement>(".thumb");
+										(target ?? uploadButtonRef.current)?.focus();
+									}
+								}}
+							>
+								<svg viewBox="0 0 16 16" aria-hidden="true">
+									<path d="M4 4l8 8M12 4l-8 8" />
+								</svg>
+							</button>
+						</div>
 					))}
 				</div>
 

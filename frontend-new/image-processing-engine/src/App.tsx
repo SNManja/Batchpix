@@ -25,6 +25,7 @@ function App({ engine }: { engine: EngineModule }) {
 		handleUploadFiles,
 		handleEngineStart,
 		downloadOutputFolder,
+		deleteImage,
 		deleteAllImages,
 	} = useEngineController(engine, showToast);
 
@@ -36,6 +37,15 @@ function App({ engine }: { engine: EngineModule }) {
 	const [user, setUser] = useState<User | null>(null);
 	const needsUsernameOnboarding =
 		authStatus === "authenticated" && !user?.username;
+
+	function handleRemoveImage(id: string) {
+		if (!deleteImage(id)) return false;
+		if (selectedImageId === id) {
+			const index = images.findIndex((image) => image.id === id);
+			setSelectedImageId(images[index + 1]?.id ?? images[index - 1]?.id ?? null);
+		}
+		return true;
+	}
 
 	function handleUsernameSaved(username: string) {
 		setUser((prev) => {
@@ -95,6 +105,7 @@ function App({ engine }: { engine: EngineModule }) {
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}
+					onRemoveImage={handleRemoveImage}
 					busy={busy}
 					engineStatus={engineStatus}
 					downloadOutputFolder={downloadOutputFolder}

@@ -34,8 +34,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **08 · Evitar imágenes duplicadas por nombre.** Se conserva la primera imagen con cada nombre y se omiten las siguientes antes de escribir en MEMFS. El aviso flotante de 18 identifica el archivo omitido o resume la cantidad de duplicados.
   - **Verificado.** Chromium con Playwright, WASM real y API simulada sobre la base `1c4d5eb`. Se cargaron imágenes distintas con el mismo nombre juntas y en cargas sucesivas. Se comprobaron los bytes originales en MEMFS, una única miniatura por nombre, el aviso en singular y plural, su desaparición y la posibilidad de volver a usar el nombre después de Clear.
 
-- [ ] **09 · Eliminar una imagen individual.** Agregar una acción en `components/Images/ImagePanel.tsx` y eliminar la entrada, su salida y sus URL. Actualizar la selección si correspondía.
-  - **Prueba.** Quitar la imagen seleccionada de un lote de tres. Verificar las otras dos en la interfaz, MEMFS y el ZIP.
+- [x] **09 · Eliminar una imagen individual.** La cruz quita la imagen del lote en memoria y libera sus URL y archivos exclusivos. Si estaba seleccionada, se muestra la siguiente o, si era la última, la anterior. Se bloquea durante carga, procesamiento y descarga.
+  - **Verificado.** Chromium con Playwright y WASM real sobre la base `d544539`. Tras procesar tres imágenes con sufijo, conversión a PNG e histogramas RGB, se quitó la del medio. MEMFS y el ZIP conservaron las otras dos con sus estadísticas. Se comprobó la revocación de ambas URL, el bloqueo durante el procesamiento, la selección, el foco por teclado, el ancho móvil, el aviso ante un fallo simulado y el reintento. También se probaron salidas y estadísticas compartidas, una entrada nueva cuyo nombre coincidía con una salida previa y el lote vacío.
 
 ## Funciones del frontend clásico pendientes de migración
 
@@ -62,7 +62,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **16 · Investigar el agotamiento del pool de hilos de WASM.** Emscripten emitió advertencias en Chromium aunque las ejecuciones terminaron. El Makefile configura `PTHREAD_POOL_SIZE=5`. Comparar esa configuración con la cantidad de hilos solicitados por el motor y confirmar qué configuración usa el binario distribuido.
   - **Prueba.** Repetir ejecuciones con una imagen y con lotes de distintos tamaños. Registrar advertencias, duración, finalización y cantidad de salidas antes y después de cualquier ajuste. Comprobar si se producen bloqueos.
 
-- [ ] **17 · Corregir los 8 errores restantes de ESLint en `memfs/MemfsAccessor.ts`.** Tipar las operaciones de MEMFS que usan `any` y quitar las variables de captura sin uso manteniendo el manejo de errores.
+- [ ] **17 · Corregir los 6 errores restantes de ESLint en `memfs/MemfsAccessor.ts`.** Tipar las operaciones de MEMFS que usan `any` y quitar las variables de captura sin uso manteniendo el manejo de errores.
   - **Prueba.** Desde `frontend-new/image-processing-engine`, ejecutar `npx eslint src/memfs/MemfsAccessor.ts` y `npm run build`. Verificar carga, procesamiento, descarga y Clear con WASM real.
 
 - [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** Se implementó una pila de hasta tres avisos en la esquina inferior derecha. Cada carga indica el archivo omitido o el total de duplicados. Se conservan el contador y el estado del panel.

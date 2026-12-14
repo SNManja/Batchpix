@@ -64,7 +64,7 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 4. El motor lee las imágenes y el JSON, escribe en `/output` y guarda las estadísticas solicitadas en `/output/stats`. El bridge usa `MAIN_THREAD_EM_ASM` para invocar `window.onEngineFinished()` o `window.onEngineError(message)` en el hilo principal.
 5. Al recibir el aviso de éxito, React vuelve a `idle`, lee los archivos de salida y actualiza las vistas. El callback no transporta píxeles. Ante un error, el controlador guarda el mensaje y pasa a `error`.
 
-**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Los pendientes 05 a 07 de [toFix.md](toFix.md) cubren la limpieza y la correspondencia entre nombres de entrada y salida.
+**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. Si dos entradas generan la misma ruta, el motor solo guarda un archivo en ella.
 
 ## Backend
 

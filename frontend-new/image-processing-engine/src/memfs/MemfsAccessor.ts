@@ -258,6 +258,48 @@ export class MemfsAccessor {
 		this.clearDirectory(PROCESSED_BASE);
 	}
 
+	deleteImage(image: ImageItem, remaining: ImageItem[]): void {
+		const FS = this.getFS();
+		if (!FS.unlink || !FS.analyzePath) {
+			throw new Error("MEMFS cleanup unavailable");
+		}
+
+		const output = image.processedPath;
+		const paths: string[] = [];
+		if (output && !remaining.some((item) => item.processedPath === output)) {
+			const name = output.slice(PROCESSED_BASE.length + 1);
+			if (!output.startsWith(PROCESSED_BASE + "/") || name.includes("/")) {
+				throw new Error("Invalid output path");
+			}
+			paths.push(output);
+
+			// C++ includes the extension in histogram names, but omits it for JSON.
+			const statsDir = PROCESSED_BASE + "/stats";
+			const stem = (path: string) => path.slice(0, path.lastIndexOf("."));
+			const sharedStats = remaining.some(({ processedPath }) =>
+				processedPath && stem(processedPath) === stem(output),
+			);
+			if (!sharedStats) paths.push(`${statsDir}/${stem(name)}_stats.json`);
+
+			if (FS.analyzePath(statsDir).exists) {
+				for (const entry of FS.readdir(statsDir)) {
+					const separator = entry.lastIndexOf("_");
+					if (separator > 0 && entry.endsWith(".png") && entry.slice(0, separator) === name) {
+						paths.push(statsDir + "/" + entry);
+					}
+				}
+			}
+		}
+
+		// Keep the input available for retry if output cleanup fails.
+		paths.push(image.originalPath);
+		for (const path of paths) {
+			if (FS.analyzePath(path).exists) FS.unlink(path);
+		}
+		this.revokeObjectURL(image.originalURL);
+		this.revokeObjectURL(image.processedURL);
+	}
+
 	exists(path: string): boolean {
 		// puedes seguir usando ensureFS() si querés exigir FS; aquí usamos existencia no estricta
 		if (!this.engine || !this.engine.FS) return false;
@@ -268,7 +310,7 @@ export class MemfsAccessor {
 	}
 
 	// Construye el path processed a partir del filename y la convención PROCESSED_BASE
-	private processedPathFor(
+	processedPathFor(
 		originalPath: string,
 		options: OutputOptions = {},
 	): string {
@@ -293,35 +335,23 @@ export class MemfsAccessor {
 	// El ImageItem debe ajustarse al shape que uses; se rellena con campos comunes.
 	async getImageItem(originalPath: string): Promise<ImageItem> {
 		const name = originalPath.split("/").pop() ?? originalPath;
-		const processedPath = this.processedPathFor(originalPath);
 
-		const item: Partial<ImageItem> = {
+		// A new input does not own any files from a previous run.
+		const item: ImageItem = {
 			id: originalPath,
 			name,
 			originalPath,
-			processedPath,
+			processedPath: null,
 			originalURL: null,
 			processedURL: null,
 		};
 
 		try {
 			item.originalURL = await this.readFileAsObjectURL(originalPath);
-		} catch (err: unknown) {
+		} catch {
 			item.originalURL = null;
 		}
-
-		if (this.exists(processedPath)) {
-			try {
-				item.processedURL =
-					await this.readFileAsObjectURL(processedPath);
-			} catch (err: unknown) {
-				item.processedURL = null;
-			}
-		} else {
-			item.processedURL = null;
-		}
-
-		return item as ImageItem;
+		return item;
 	}
 
 	// Imprime en consola de forma "pretty" el árbol de ficheros a partir de `root`

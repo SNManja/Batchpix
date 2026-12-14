@@ -4,7 +4,7 @@ export type ImageItem = {
 	id: string;
 	name: string;
 	originalPath: string;
-	processedPath: string;
+	processedPath: string | null;
 	originalURL?: string | null;
 	processedURL?: string | null;
 	width?: number | null;

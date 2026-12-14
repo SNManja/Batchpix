@@ -22,54 +22,87 @@
 	background: transparent;
 }
 
-/* pill button styles */
-.thumb {
-	flex: 0 0 auto;
-	padding: 6px 12px;
-	border-radius: 999px;
-	background: var(--panel-bg, #222);
-	color: var(--text, #eee);
-	border: 1px solid rgba(255, 255, 255, 0.04);
-	font-size: 0.9rem;
-	cursor: pointer;
-	/* movimiento y sombra más sutiles */
-	transition:
-		transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-		box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-		background 160ms linear;
-	display: inline-flex;
+.image-chip {
+	display: flex;
 	align-items: center;
-	gap: 8px;
+	flex: none;
+	max-width: min(240px, 100%);
+	padding-right: 3px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--panel-strong);
+	transition: background-color 150ms, border-color 150ms;
+}
+
+.image-chip:hover {
+	background: var(--panel-soft);
+	border-color: #505054;
+}
+
+.image-chip.active {
+	background: #163748;
+	border-color: #28688a;
+	color: #dff5ff;
+}
+
+.image-chip button {
+	color: inherit;
+	background: transparent;
+	border: 0;
+	border-radius: 999px;
+}
+
+.image-chip button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.image-chip .thumb {
+	min-width: 0;
+	padding: 7px 8px 7px 13px;
+	font-size: 14px;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 	overflow: hidden;
-	max-width: 220px;
+	text-overflow: ellipsis;
 }
 
-/* hover/focus: menos pronunciado */
-.thumb:hover,
-.thumb:focus {
-	transform: translateY(-1px);
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-	background: rgba(255, 255, 255, 0.02);
-	outline: none;
+.image-chip .image-chip__remove {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	color: var(--text-muted);
+	transition: color 120ms, background-color 120ms, transform 120ms;
 }
 
-/* active (selected) pill: más sutil */
-.thumb.active {
-	background: linear-gradient(
-		180deg,
-		rgba(255, 255, 255, 0.02),
-		rgba(255, 255, 255, 0.01)
-	);
-	color: var(--text, #fff);
-	border: 1px solid rgba(255, 255, 255, 0.08);
+.image-chip__remove svg {
+	width: 16px;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
 }
 
-/* disabled look (if needed) */
-.thumb[disabled] {
-	opacity: 0.5;
+.image-chip__remove:is(:hover, :focus-visible):not(:disabled) {
+	color: #ff9696;
+	background: #502f34;
+}
+
+.image-chip__remove:disabled {
 	cursor: not-allowed;
-	transform: none;
-	box-shadow: none;
+	opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.image-chip__remove:active:not(:disabled) {
+		transform: scale(0.88);
+		transition-duration: 0s;
+	}
+}
+
+@media (pointer: coarse) {
+	.image-chip .image-chip__remove {
+		width: 36px;
+		height: 36px;
+	}
 }
