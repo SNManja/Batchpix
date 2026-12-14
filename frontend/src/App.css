@@ -510,3 +510,44 @@ button {
 		justify-content: space-between;
 	}
 }
+
+.demo-badge {
+	border: 1px solid #4fc1ff55;
+	background: #4fc1ff12;
+	color: var(--accent);
+	border-radius: 4px;
+	padding: 3px 6px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .08em;
+	cursor: help;
+}
+
+.demo-lock {
+	width: 14px;
+	height: 14px;
+	margin-right: 4px;
+	vertical-align: -2px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+}
+
+button:has(.demo-lock) {
+	color: var(--text-muted);
+	cursor: help;
+}
+
+.demo-tip {
+	position: fixed;
+	z-index: 5000;
+	width: min(280px, calc(100vw - 16px));
+	padding: 10px 12px;
+	background: var(--bg);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	box-shadow: 0 4px 16px #0006;
+	font-size: 13px;
+	pointer-events: none;
+}

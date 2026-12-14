@@ -9,6 +9,7 @@ const PROCESSED_BASE = "/output"; // ajustar según convención del proyecto
 
 // Añadir firma mínima del FS usada en este archivo
 type FSLike = {
+	mkdir?: (path: string) => void;
 	readdir: (p: string) => string[];
 	readFile: (p: string) => Uint8Array | ArrayBuffer;
 	analyzePath?: (p: string) => { exists: boolean };
@@ -32,7 +33,7 @@ export class MemfsAccessor {
 
 		// Try to ensure /output exists if FS is already available.
 		try {
-			const maybeFS = (this.engine as any).FS;
+			const maybeFS = this.engine.FS;
 			if (maybeFS && typeof maybeFS.readdir === "function") {
 				try {
 					this.ensureDirExists(PROCESSED_BASE);
@@ -53,7 +54,7 @@ export class MemfsAccessor {
 					PROCESSED_BASE,
 				);
 			}
-		} catch (e) {
+		} catch {
 			/* ignore */
 		}
 	}
@@ -67,12 +68,13 @@ export class MemfsAccessor {
 		const names = new Set(FS.readdir(ORIGINAL_BASE));
 		const items: ImageItem[] = [];
 		const duplicates: string[] = [];
+		const unsupported: string[] = [];
 
 		for (const file of Array.from(files)) {
 			const dot = file.name.lastIndexOf(".");
 			const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
 			if (!imageExtensions.includes(ext)) {
-				console.warn("Skipped unsupported file:", file.name);
+				unsupported.push(file.name);
 				continue;
 			}
 
@@ -88,7 +90,7 @@ export class MemfsAccessor {
 			names.add(name);
 			items.push(await this.getImageItem(path));
 		}
-		return { items, duplicates };
+		return { items, duplicates, unsupported };
 	}
 
 	// Devuelve el FS tipado o lanza si no está disponible
@@ -106,7 +108,7 @@ export class MemfsAccessor {
 	// Ensure a directory exists in MEMFS, creating parent segments as needed.
 	private ensureDirExists(dirPath: string): void {
 		const FS = this.getFS();
-		const mkdir = (this.engine.FS as any).mkdir?.bind(this.engine.FS);
+		const mkdir = FS.mkdir?.bind(FS);
 		if (typeof mkdir !== "function") {
 			throw new Error("Emscripten FS.mkdir not available");
 		}
@@ -161,7 +163,7 @@ export class MemfsAccessor {
 		// ensure directory exists so readdir won't fail unexpectedly
 		try {
 			this.ensureDirExists(dir);
-		} catch (e) {
+		} catch {
 			// if ensure fails, still attempt to list (and propagate below)
 		}
 
@@ -369,7 +371,7 @@ export class MemfsAccessor {
 				entries = FS.readdir(dir)
 					.filter((e) => e !== "." && e !== "..")
 					.sort();
-			} catch (err) {
+			} catch {
 				console.warn(`Cannot read directory: ${dir}`);
 				return;
 			}
@@ -565,6 +567,7 @@ export class MemfsAccessor {
 
 		try {
 			addDir(root, "");
+			if (!Object.keys(zip.files).length) throw new Error("Process images before downloading.");
 			const blob = await zip.generateAsync({
 				type: "blob",
 				compression: "DEFLATE",
@@ -582,7 +585,7 @@ export class MemfsAccessor {
 			setTimeout(() => {
 				try {
 					URL.revokeObjectURL(url);
-				} catch (e) {
+				} catch {
 					/* ignore */
 				}
 			}, 1000);

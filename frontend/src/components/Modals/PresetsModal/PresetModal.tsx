@@ -1,3 +1,7 @@
+import { features } from "../../../config";
+import { FeatureButton } from "../../ui/FeatureButton";
+import { readBuiltIns } from "../../../memfs/builtInPresets";
+import type { EngineModule } from "../../../wasm";
 import type { ShowToast } from "../../../hooks/useToast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -12,13 +16,13 @@ import { PresetCard } from "./PresetCard";
 import { PresetMark } from "./PresetMark";
 import "./PresetModal.css";
 
+type Section = "builtin" | "mine" | "community";
+
 export type PresetListItem = {
 	id: string;
 	name: string;
 	description: string;
-	creator_id: string;
-	created_at: string;
-	votes: number;
+	localJson?: string;
 	creator_name?: string | null;
 };
 
@@ -65,17 +69,19 @@ function fetchPresets(
 }
 
 export function PresetModal({
+	engine,
 	open,
 	onClose,
 	showToast,
 	onApply,
 }: {
+	engine: EngineModule;
 	open: boolean;
 	onClose: () => void;
 	showToast: ShowToast;
 	onApply: (presetJson: string) => void;
 }) {
-	const [section, setSection] = useState<"mine" | "community">("community");
+	const [section, setSection] = useState<Section>("builtin");
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [toDelete, setToDelete] = useState<PresetListItem | null>(null);
 	const [deleting, setDeleting] = useState(false);
@@ -97,13 +103,27 @@ export function PresetModal({
 	const debouncedQuery = useDebounce(inputValue, 400, handleDebouncedQuery);
 
 	const key = JSON.stringify([section, debouncedQuery, sort, page, revision]);
-	const current = result?.key === key ? result : undefined;
+	const [builtIns] = useState(() => {
+		try {
+			return readBuiltIns(engine);
+		} catch (error) {
+			console.error(error);
+			return null;
+		}
+	});
+	const query = inputValue.trim().toLowerCase();
+	const current: typeof result = section === "builtin"
+		? { key, items: builtIns?.filter((item) =>
+			(item.name + " " + item.description).toLowerCase().includes(query),
+		) ?? [] }
+		: result?.key === key ? result : undefined;
 	const paginationInfo = current?.pagination;
 
 	const goToFirstPage = () => setPage(1);
 
-	const handleSectionChange = (nextSection: "mine" | "community") => {
+	const handleSectionChange = (nextSection: Section) => {
 		if (nextSection === section) return;
+		setInputValue("");
 		setSection(nextSection);
 		goToFirstPage();
 	};
@@ -115,12 +135,14 @@ export function PresetModal({
 	};
 
 	useEffect(() => {
+		if (section === "builtin" || !features.remotePresets) return;
+		const remoteSection = section;
 		const controller = new AbortController();
 
 		async function loadPresets() {
 			try {
 				const { items, pagination } = await fetchPresets(
-					section,
+					remoteSection,
 					debouncedQuery,
 					sort,
 					page,
@@ -188,7 +210,9 @@ export function PresetModal({
 			);
 		}
 
-		if (!current.error && debouncedQuery.trim()) {
+		if (section === "builtin" && !builtIns?.length) return <p>Built-in presets unavailable.</p>;
+
+		if (!current.error && (section === "builtin" ? query : debouncedQuery.trim())) {
 			return (
 				<>
 					<h3>No matching presets</h3>
@@ -239,20 +263,21 @@ export function PresetModal({
 					<h2 className="preset-modal__title">Presets</h2>
 
 					<div className="preset-modal__header-actions">
-						<button
-							type="button"
-							className={`preset-modal__tab ${section === "mine" ? "preset-modal__tab--active" : ""}`}
-							onClick={() => handleSectionChange("mine")}
-						>
-							My presets
-						</button>
-						<button
-							type="button"
-							className={`preset-modal__tab ${section === "community" ? "preset-modal__tab--active" : ""}`}
-							onClick={() => handleSectionChange("community")}
-						>
-							Community
-						</button>
+						{(["builtin", "community", "mine"] as const).map((tab) => (
+							<FeatureButton
+								key={tab}
+								type="button"
+								available={tab === "builtin" || features.remotePresets}
+								explanation={tab === "mine"
+									? "Your saved presets are available when you sign in to the full version of Batchpix."
+									: "Community presets are available in the full version of Batchpix."}
+								className={`preset-modal__tab ${section === tab ? "preset-modal__tab--active" : ""}`}
+								aria-pressed={section === tab}
+								onClick={() => handleSectionChange(tab)}
+							>
+								{tab === "builtin" ? "Built-in" : tab === "community" ? "Community" : "My presets"}
+							</FeatureButton>
+						))}
 
 						<button
 							type="button"
@@ -275,7 +300,7 @@ export function PresetModal({
 						onChange={(e) => setInputValue(e.target.value)}
 					/>
 
-					<select
+					{section !== "builtin" && <select
 						className="preset-modal__sort"
 						value={sort}
 						onChange={(e) =>
@@ -287,7 +312,7 @@ export function PresetModal({
 						<option value="newest">Newest</option>
 						<option value="oldest">Oldest</option>
 						<option value="az">A–Z</option>
-					</select>
+					</select>}
 				</div>
 
 				<section className="preset-modal__content">

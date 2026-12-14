@@ -108,7 +108,14 @@ export function useEngineController(
 		setTransferring(true);
 
 		try {
-			const { items, duplicates } = await memfs.uploadFiles(files);
+			const { items, duplicates, unsupported } = await memfs.uploadFiles(files);
+			if (unsupported.length) {
+				showToast({
+					type: "warning",
+					title: unsupported.length === 1 ? "Unsupported file skipped" : `${unsupported.length} unsupported files skipped`,
+					message: `${unsupported.slice(0, 3).join(", ")}${unsupported.length > 3 ? "…" : ""}. Use PNG, JPEG or PPM.`,
+				});
+			}
 			if (duplicates.length) {
 				showToast({
 					type: "warning",
@@ -152,6 +159,12 @@ export function useEngineController(
 		setTransferring(true);
 		try {
 			await memfs.zipOutputFolder(`output-${formattedTimestamp()}.zip`);
+		} catch (error) {
+			showToast({
+				type: "error",
+				title: "Download failed",
+				message: error instanceof Error ? error.message : "Try downloading again.",
+			});
 		} finally {
 			setTransferring(false);
 		}

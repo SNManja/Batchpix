@@ -2,6 +2,7 @@
 // These intentionally avoid `any` and use `unknown` / explicit shapes for safety.
 
 export interface EngineFS {
+	readdir?: (path: string) => string[];
 	readFile?: (path: string, opts?: { encoding?: "binary" }) => Uint8Array;
 	// Additional FS helpers may exist but are optional here.
 	[key: string]: unknown;

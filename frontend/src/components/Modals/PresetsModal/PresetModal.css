@@ -464,3 +464,7 @@
 	background: #c23b47;
 	border-color: #dc555d;
 }
+
+.preset-modal__search:only-child {
+	grid-column: 1 / -1;
+}

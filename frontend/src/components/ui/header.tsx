@@ -1,3 +1,5 @@
+import { features, isDemo } from "../../config";
+import { FeatureButton, DemoHint } from "../ui/FeatureButton";
 import { startGoogleLogin } from "../../api/auth";
 import "../../App.css"; // This is wrooong, really baddddddddd need to make a css for the header
 import type { AuthStatus, User } from "../../types";
@@ -30,8 +32,13 @@ export function Header({
 	return (
 		<header className="app-header">
 			<h1 className="app-title">
-				<img src="/batchpix-logo.svg" width="36" height="36" alt="" />
+				<img src={import.meta.env.BASE_URL + "batchpix-logo.svg"} width="36" height="36" alt="" />
 				Batchpix
+				{isDemo && (
+					<DemoHint className="demo-badge" message="Images are processed in your browser. Account and community features are available in the full version of Batchpix.">
+						DEMO
+					</DemoHint>
+				)}
 			</h1>
 
 			<div className="header-actions">
@@ -41,7 +48,9 @@ export function Header({
 					</span>
 				)}
 
-				<button
+				<FeatureButton
+					available={features.authentication}
+					explanation="Sign in to the full version of Batchpix to access your account."
 					className="btn btn-secondary"
 					onClick={handleAuthClick}
 					disabled={authStatus === "loading"}
@@ -51,7 +60,7 @@ export function Header({
 						: authStatus === "authenticated"
 							? "Logout"
 							: "Login"}
-				</button>
+				</FeatureButton>
 
 				<button className="btn btn-secondary" onClick={onOpenPresets}>
 					Presets

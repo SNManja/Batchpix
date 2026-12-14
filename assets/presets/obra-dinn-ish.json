@@ -1,6 +1,6 @@
 {
 	"name": "Obra Dinn-ish",
-	"description": "Inspired by the art style of Return of the Obra Dinn. As any other dithering preset, config stride and size in odd numbers to adjust to image size. Bigger images wont look retro without a bigger stride.",
+	"description": "Inspired by the art style of Return of the Obra Dinn. As any other dithering preset, config stride and size in odd numbers to adjust to image size. Bigger images won't look retro without a bigger stride.",
 	"pipeline": [
 		{ "filter": "bnw" },
 		{
@@ -17,7 +17,7 @@
 		},
 		{
 			"filter": "bayerDithering",
-			"params": { "depth": 2, "levels": 10, "perceptual": true }
+			"params": { "depth": 2, "levels": 8, "perceptual": true }
 		},
 		{
 			"filter": "linearAdjustment",

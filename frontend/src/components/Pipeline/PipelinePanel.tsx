@@ -1,3 +1,5 @@
+import { features } from "../../config";
+import { FeatureButton } from "../ui/FeatureButton";
 import { pipelineError } from "./pipelineValidation";
 import type React from "react";
 import type { EngineModule } from "../../wasm";
@@ -125,13 +127,15 @@ export default function PipelinePanel({
 							alignItems: "center",
 						}}
 					>
-						<button
+						<FeatureButton
+							available={features.publishing}
+							explanation="Publishing presets requires an account in the full version of Batchpix."
 							className="btn btn-secondary"
 							disabled={!!friendly && !friendly.steps.length}
 							onClick={onOpenPublish}
 						>
 							Publish
-						</button>
+						</FeatureButton>
 						<button
 							className="btn btn-white"
 							onClick={handleProcessClick}

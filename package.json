@@ -9,7 +9,11 @@
   "scripts": {
     "dev": "docker compose -f backend/docker-compose.yml up -d --build && npm --prefix frontend run dev -- --port 5173 --strictPort --open",
     "dev:down": "docker compose -f backend/docker-compose.yml down",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "demo": "npm --prefix frontend run dev:demo",
+    "build": "npm --prefix frontend run build",
+    "build:demo": "npm --prefix frontend run build:demo",
+    "preview:demo": "npm --prefix frontend run preview:demo"
   },
   "keywords": [],
   "author": "",

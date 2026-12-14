@@ -38,9 +38,6 @@ export default function ImagePanel({
 		try {
 			setDownloading(true);
 			await downloadOutputFolder();
-		} catch (err) {
-			console.error("Download failed", err);
-			alert("Error descargando la carpeta procesada");
 		} finally {
 			setDownloading(false);
 		}

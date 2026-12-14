@@ -1,3 +1,4 @@
+import { features, isDemo } from "./config";
 import { getFilterRegistry } from "./filterRegistry";
 import { ToastStack } from "./components/ui/Toast";
 import { useToast } from "./hooks/useToast";
@@ -34,7 +35,7 @@ function App({ engine }: { engine: EngineModule }) {
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
 
-	const [authStatus, setAuthStatus] = useState<AuthStatus>("loading");
+	const [authStatus, setAuthStatus] = useState<AuthStatus>(features.authentication ? "loading" : "unauthenticated");
 	const [user, setUser] = useState<User | null>(null);
 	const needsUsernameOnboarding =
 		authStatus === "authenticated" && !user?.username;
@@ -66,6 +67,7 @@ function App({ engine }: { engine: EngineModule }) {
 	}
 
 	useEffect(() => {
+		if (!features.authentication) return;
 		fetchMe()
 			.then((me) => {
 				setUser(me.user);
@@ -84,6 +86,7 @@ function App({ engine }: { engine: EngineModule }) {
 	};
 
 	useEffect(() => {
+		if (isDemo) return;
 		(async () => {
 			console.log(
 				"Checking backend health: ",
@@ -131,6 +134,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 			<ToastStack {...stack} />
 			<ModalsHost
+				engine={engine}
 				showToast={showToast}
 				activeModal={activeModal}
 				onClose={() => setActiveModal(null)}

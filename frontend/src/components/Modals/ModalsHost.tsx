@@ -1,3 +1,4 @@
+import type { EngineModule } from "../../wasm";
 import { HelpModal } from "./HelpModal/HelpModal";
 import type { ShowToast } from "../../hooks/useToast";
 import { useEffect } from "react";
@@ -8,6 +9,7 @@ import { PublishModal } from "./PublishModal/PublishModal";
 import type { ActiveModal } from "./types";
 
 type ModalsHostProps = {
+	engine: EngineModule;
 	activeModal: ActiveModal;
 	showToast: ShowToast;
 	onClose: () => void;
@@ -17,6 +19,7 @@ type ModalsHostProps = {
 };
 
 export function ModalsHost({
+	engine,
 	activeModal,
 	showToast,
 	onClose,
@@ -54,6 +57,7 @@ export function ModalsHost({
 		case "presets":
 			return (
 				<PresetModal
+					engine={engine}
 					open={true}
 					onClose={onClose}
 					onApply={onPresetApply}

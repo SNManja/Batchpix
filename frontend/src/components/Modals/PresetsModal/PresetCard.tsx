@@ -26,7 +26,7 @@ export function PresetCard({ preset, onApply, onDelete, showToast }: PresetCardP
 		if (pending) return;
 		setPending(action);
 		const copy = action === "copy";
-		let json = cachedJsonRef.current;
+		let json = preset.localJson ?? cachedJsonRef.current;
 		try {
 			if (!json) {
 				const pipeline = await fetchPresetPipeline(preset.id);
