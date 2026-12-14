@@ -16,6 +16,7 @@ export type PipelinePanelProps = {
 	engineError: string | null;
 	// optional ref from parent to read/set editor content on demand
 	editorRef?: React.RefObject<EditorHandle | null>;
+	onOpenHelp: () => void;
 	onOpenPublish: () => void;
 };
 
@@ -25,6 +26,7 @@ export default function PipelinePanel({
 	engineStatus,
 	engineError,
 	editorRef,
+	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
 	const [advanced, setAdvanced] = useState<boolean>(true);
@@ -89,6 +91,7 @@ export default function PipelinePanel({
 						<button
 							className="btn btn-secondary"
 							title="Help"
+							onClick={onOpenHelp}
 							aria-label="Help"
 						>
 							?

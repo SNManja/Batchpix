@@ -1,3 +1,4 @@
+import { getFilterRegistry } from "./filterRegistry";
 import { ToastStack } from "./components/ui/Toast";
 import { useToast } from "./hooks/useToast";
 import { useEffect, useRef, useState } from "react";
@@ -121,6 +122,7 @@ function App({ engine }: { engine: EngineModule }) {
 					engineStatus={engineStatus}
 					engineError={engineError}
 					editorRef={editorRef}
+					onOpenHelp={() => setActiveModal({ type: "help", filters: getFilterRegistry(engine) })}
 					onOpenPublish={() => setActiveModal({ type: "publish" })}
 				/>
 			</main>

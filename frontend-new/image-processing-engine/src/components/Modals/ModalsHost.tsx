@@ -1,3 +1,4 @@
+import { HelpModal } from "./HelpModal/HelpModal";
 import type { ShowToast } from "../../hooks/useToast";
 import { useEffect } from "react";
 import type { EditorHandle } from "../Pipeline/PipelineEditor";
@@ -39,6 +40,8 @@ export function ModalsHost({
 	if (!activeModal) return null;
 
 	switch (activeModal.type) {
+		case "help":
+			return <HelpModal filters={activeModal.filters} onClose={onClose} showToast={showToast} />;
 		case "clear-images":
 			return (
 				<ClearModal
