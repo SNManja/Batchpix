@@ -92,10 +92,3 @@
 		bottom: calc(14px + env(safe-area-inset-bottom));
 	}
 }
-
-/* Keep preset actions accessible while confirmations are visible. */
-.app-shell:has(.preset-modal__overlay) .toast-stack {
-	right: auto;
-	left: 14px;
-	bottom: calc(98px + env(safe-area-inset-bottom));
-}
