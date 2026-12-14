@@ -1,7 +1,7 @@
 import { HelpModal } from "./HelpModal/HelpModal";
 import type { ShowToast } from "../../hooks/useToast";
 import { useEffect } from "react";
-import type { EditorHandle } from "../Pipeline/PipelineEditor";
+import type { EditorHandle } from "../../hooks/usePipelineEditor";
 import { ClearModal } from "./ClearModal";
 import { PresetModal } from "./PresetsModal/PresetModal";
 import { PublishModal } from "./PublishModal/PublishModal";

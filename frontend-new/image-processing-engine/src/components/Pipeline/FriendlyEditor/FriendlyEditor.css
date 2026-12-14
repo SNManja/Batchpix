@@ -1,0 +1,73 @@
+.friendly-editor {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	font-size: 13px;
+}
+.friendly-list {
+	flex: 1;
+	overflow: auto;
+	padding: 6px;
+	overscroll-behavior: contain;
+}
+.friendly-empty {
+	height: 100%;
+	display: grid;
+	place-content: center;
+	text-align: center;
+}
+.friendly-empty strong { font-size: 16px; }
+.friendly-editor p { margin: 5px 0; color: var(--text-muted); }
+.friendly-add, .friendly-row, .friendly-card header, .friendly-title, .friendly-rgb {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+.friendly-add {
+	padding: 4px 6px 10px;
+	border-bottom: 1px solid var(--border);
+}
+.friendly-editor select, .friendly-editor input {
+	padding: 7px 9px;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	min-width: 0;
+	color-scheme: dark;
+}
+.friendly-add select { flex: 1; }
+.friendly-card {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--panel);
+	margin-bottom: 10px;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.friendly-card header { background: var(--panel-soft); padding: 0 8px; }
+.friendly-card button:not(.switch) {
+	background: transparent;
+	border: none;
+	color: var(--text-muted);
+	padding: 12px 6px;
+}
+.friendly-card header > button:last-child { font-size: 18px; padding: 4px 8px; }
+.friendly-card header > button:last-child:hover { color: var(--danger); }
+.friendly-title { flex: 1; min-width: 0; }
+.friendly-title strong { font: 600 14px monospace; color: var(--accent-hover); }
+.friendly-title small { margin-left: auto; }
+.friendly-fields { padding: 8px 14px; }
+.friendly-row, .friendly-fields .toggle-switch-wrapper {
+	width: 100%;
+	min-height: 42px;
+	justify-content: space-between;
+}
+.friendly-fields .toggle-label { font-weight: 400; }
+.friendly-fields input, .friendly-fields select { width: 42%; }
+.friendly-rgb { min-width: 0; }
+.friendly-rgb label { min-width: 0; color: var(--text-muted); }
+.friendly-rgb input { width: 100%; }
+.friendly-editor :focus-visible { outline: 1px solid var(--accent); }
+.friendly-editor input:invalid { border-color: var(--danger); }

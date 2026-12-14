@@ -1,8 +1,12 @@
 import { pipelineError } from "./pipelineValidation";
-import React, { useRef, useState } from "react";
+import type React from "react";
+import type { EngineModule } from "../../wasm";
+import type { ShowToast } from "../../hooks/useToast";
+import { usePipelineEditor, type EditorHandle } from "../../hooks/usePipelineEditor";
+import { FriendlyEditor } from "./FriendlyEditor/FriendlyEditor";
 import type { EngineStatus } from "../../types.ts";
 import ToggleSwitch from "../ui/ToggleSwitch";
-import type { EditorHandle } from "./PipelineEditor.tsx";
+
 import { PipelineEditor } from "./PipelineEditor.tsx";
 
 // Import CSS that enforces the dark theme for the editor container
@@ -14,8 +18,9 @@ export type PipelinePanelProps = {
 	busy: boolean;
 	engineStatus: EngineStatus;
 	engineError: string | null;
-	// optional ref from parent to read/set editor content on demand
-	editorRef?: React.RefObject<EditorHandle | null>;
+	engine: EngineModule;
+	showToast: ShowToast;
+	editorRef: React.RefObject<EditorHandle | null>;
 	onOpenHelp: () => void;
 	onOpenPublish: () => void;
 };
@@ -25,29 +30,23 @@ export default function PipelinePanel({
 	busy,
 	engineStatus,
 	engineError,
+	engine,
+	showToast,
 	editorRef,
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const [advanced, setAdvanced] = useState<boolean>(true);
-
-	// ref to access editor value on-demand (use parent ref if provided)
-	const internalEditorRef = useRef<EditorHandle | null>(null);
-	// ensure the union type is consistent
-	const refToUse: React.RefObject<EditorHandle | null> =
-		editorRef ?? internalEditorRef;
+	const { text, setText, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef);
+	const advanced = !friendly;
 
 	function handleProcessClick() {
-		// evitar dobles ejecuciones mientras el engine está procesando
 		if (busy) return;
-
-		// read editor content on-demand via ref
-		const pipelineText = refToUse.current?.getValue() ?? "";
-		if (pipelineError(pipelineText)) {
-			setAdvanced(true);
+		const error = pipelineError(text);
+		if (error) {
+			showToast({ type: "warning", title: "Check your pipeline", message: error });
 			return;
 		}
-		handleEngineStart(pipelineText);
+		handleEngineStart(text);
 	}
 
 	function setLog() {
@@ -109,18 +108,10 @@ export default function PipelinePanel({
 						{ "--image-max-height": "240px" } as React.CSSProperties
 					}
 				>
-					<PipelineEditor ref={refToUse} hidden={!advanced} />
-					{!advanced && (
-						<div className="friendly-editor-placeholder">
-							<p
-								style={{
-									margin: 0,
-									color: "var(--text-muted)",
-								}}
-							>
-								Visual editor in development. Switch to Advanced to edit the JSON.
-							</p>
-						</div>
+					{friendly ? (
+						<FriendlyEditor {...friendly} />
+					) : (
+						<PipelineEditor value={text} onChange={setText} />
 					)}
 				</div>
 
@@ -136,6 +127,7 @@ export default function PipelinePanel({
 					>
 						<button
 							className="btn btn-secondary"
+							disabled={!!friendly && !friendly.steps.length}
 							onClick={onOpenPublish}
 						>
 							Publish

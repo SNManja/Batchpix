@@ -50,7 +50,7 @@ export function getFilterRegistry(engine: EngineModule): Filter[] | null {
 	}
 }
 
-export function serializeFilterStep(filter: Filter) {
+export function createFilterStep(filter: Filter) {
 	const params = Object.fromEntries(filter.params.map(({ name, defaultValue }) => {
 		// The registry encodes the RGB vector as text, but the pipeline expects an array.
 		if (filter.name === "alphaBlending" && name === "alpha" && typeof defaultValue === "string") {
@@ -58,5 +58,5 @@ export function serializeFilterStep(filter: Filter) {
 		}
 		return [name, defaultValue];
 	}));
-	return JSON.stringify({ filter: filter.name, params }, null, 2);
+	return { filter: filter.name, params };
 }

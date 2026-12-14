@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ShowToast } from "../../../hooks/useToast";
-import { serializeFilterStep, type Filter, type Parameter } from "../../../filterRegistry";
+import { createFilterStep, type Filter, type Parameter } from "../../../filterRegistry";
 import "./HelpModal.css";
 
 function ParameterRow({ param }: { param: Parameter }) {
@@ -30,7 +30,7 @@ function ParameterRow({ param }: { param: Parameter }) {
 function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToast }) {
 	async function copy() {
 		try {
-			await navigator.clipboard.writeText(serializeFilterStep(filter));
+			await navigator.clipboard.writeText(JSON.stringify(createFilterStep(filter), null, 2));
 			showToast({ type: "success", title: "Filter copied", message: filter.name });
 		} catch {
 			showToast({ type: "error", title: "Could not copy filter", message: "Check clipboard permissions and try again." });

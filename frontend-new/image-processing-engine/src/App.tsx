@@ -9,7 +9,7 @@ import ImagePanel from "./components/Images/ImagePanel";
 import { ModalsHost } from "./components/Modals/ModalsHost";
 import type { ActiveModal } from "./components/Modals/types";
 import { UsernameOnboarding } from "./components/Onboarding/UsernameOnboarding";
-import type { EditorHandle } from "./components/Pipeline/PipelineEditor";
+import type { EditorHandle } from "./hooks/usePipelineEditor";
 import PipelinePanel from "./components/Pipeline/PipelinePanel";
 import { Header } from "./components/ui/header";
 import { useEngineController } from "./hooks/useEngineController";
@@ -117,6 +117,8 @@ function App({ engine }: { engine: EngineModule }) {
 				/>
 
 				<PipelinePanel
+					engine={engine}
+					showToast={showToast}
 					handleEngineStart={handleEngineStart}
 					busy={busy}
 					engineStatus={engineStatus}

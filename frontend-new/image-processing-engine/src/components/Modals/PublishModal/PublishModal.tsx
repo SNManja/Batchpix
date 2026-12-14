@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { publishPreset } from "../../../api/presets";
-import type { EditorHandle } from "../../Pipeline/PipelineEditor";
+import type { EditorHandle } from "../../../hooks/usePipelineEditor";
 import "./PublishModal.css";
 
 type PublishModalProps = {

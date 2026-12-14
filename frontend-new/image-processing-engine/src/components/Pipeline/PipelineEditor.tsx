@@ -1,7 +1,7 @@
 import { pipelineError } from "./pipelineValidation";
 import { json } from "@codemirror/lang-json";
 import CodeMirror from "@uiw/react-codemirror";
-import React, { forwardRef, useImperativeHandle, useState } from "react";
+import type React from "react";
 // CodeMirror extensions / theme imports
 import { history, redo, selectAll, undo } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -17,11 +17,6 @@ import { tags as t } from "@lezer/highlight";
 /* -------------------------
    Editor: themed CodeMirror
    ------------------------- */
-
-export type EditorHandle = {
-	getValue: () => string;
-	setValue: (v: string) => void;
-};
 
 const placeholderText = `{
   "pipeline": [
@@ -75,63 +70,51 @@ const plainTab = {
 	},
 };
 
-export const PipelineEditor = forwardRef<EditorHandle, { hidden: boolean }>(
-	function PipelineEditor({ hidden }, ref) {
-		// mantener el valor internamente; padre accede vía ref
-		const [editorValue, setEditorValue] = useState<string>(
-			() => placeholderText,
-		);
-		const jsonError = pipelineError(editorValue);
+export function PipelineEditor({ value, onChange }: {
+	value: string;
+	onChange: (text: string) => void;
+}) {
+	const jsonError = value.trim() ? pipelineError(value) : null;
 
-		useImperativeHandle(
-			ref,
-			() => ({
-				getValue: () => editorValue,
-				setValue: setEditorValue,
-			}),
-			[editorValue],
-		);
+	// Ensure the editor receives focus when the user clicks the outer container.
+	function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+		const root = e.currentTarget.querySelector(
+			".cm-editor",
+		) as HTMLElement | null;
+		if (root) setTimeout(() => root.focus(), 0);
+	}
 
-		// Ensure the editor receives focus when the user clicks the outer container.
-		function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-			const root = e.currentTarget.querySelector(
-				".cm-editor",
-			) as HTMLElement | null;
-			if (root) setTimeout(() => root.focus(), 0);
-		}
-
-		return (
-			<div hidden={hidden} className="pipeline-editor" onPointerDown={handlePointerDown}>
-				<CodeMirror
-					value={editorValue}
-					onChange={setEditorValue}
-					className="pipeline-codemirror-wrapper"
-					style={{ height: "100%" }}
-					extensions={[
-						lineNumbers(),
-						drawSelection(),
-						history(),
-						placeholder(placeholderText),
-						syntaxHighlighting(myHighlightStyle),
-						myTheme,
-						EditorView.lineWrapping,
-						json(),
-						keymap.of([
-							plainTab,
-							{ key: "Mod-z", run: undo },
-							{ key: "Mod-y", run: redo },
-							{ key: "Mod-a", run: selectAll },
-							{ key: "Ctrl-a", run: selectAll },
-						]),
-					]}
-					height="100%"
-				/>
-				{jsonError && (
-					<div role="alert" style={{ color: "var(--color-danger)", marginTop: 8 }}>
-						Pipeline error: {jsonError}
-					</div>
-				)}
-			</div>
-		);
-	},
-);
+	return (
+		<div className="pipeline-editor" onPointerDown={handlePointerDown}>
+			<CodeMirror
+				value={value}
+				onChange={onChange}
+				className="pipeline-codemirror-wrapper"
+				style={{ height: "100%" }}
+				extensions={[
+					lineNumbers(),
+					drawSelection(),
+					history(),
+					placeholder(placeholderText),
+					syntaxHighlighting(myHighlightStyle),
+					myTheme,
+					EditorView.lineWrapping,
+					json(),
+					keymap.of([
+						plainTab,
+						{ key: "Mod-z", run: undo },
+						{ key: "Mod-y", run: redo },
+						{ key: "Mod-a", run: selectAll },
+						{ key: "Ctrl-a", run: selectAll },
+					]),
+				]}
+				height="100%"
+			/>
+			{jsonError && (
+				<div role="alert" style={{ color: "var(--color-danger)", marginTop: 8 }}>
+					Pipeline error: {jsonError}
+				</div>
+			)}
+		</div>
+	);
+}
