@@ -23,6 +23,8 @@ function parseParams(query: string, sort: PresetSort) {
 	return params;
 }
 
+export class PresetSignInRequired extends Error {}
+
 export async function fetchUserPresets(
 	query: string,
 	sort: PresetSort,
@@ -37,7 +39,8 @@ export async function fetchUserPresets(
 		signal,
 	});
 
-	if (!res.ok) throw new Error("Failed");
+	if (res.status === 401) throw new PresetSignInRequired();
+	if (!res.ok) throw new Error("Failed to fetch personal presets");
 
 	return res.json();
 }

@@ -1,7 +1,13 @@
 import type { ShowToast } from "../../../hooks/useToast";
-import { useCallback, useEffect, useState } from "react";
-import { fetchCommunityPresets, fetchUserPresets, type PresetSort } from "../../../api/presets";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	fetchCommunityPresets,
+	fetchUserPresets,
+	PresetSignInRequired,
+	type PresetSort,
+} from "../../../api/presets";
 import { PresetCard } from "./PresetCard";
+import { PresetMark } from "./PresetMark";
 import "./PresetModal.css";
 
 export type PresetListItem = {
@@ -68,12 +74,16 @@ export function PresetModal({
 	onApply: (presetJson: string) => void;
 }) {
 	const [section, setSection] = useState<"mine" | "community">("community");
-	const [content, setContent] = useState<PresetListItem[]>([]);
+	const searchRef = useRef<HTMLInputElement>(null);
+	const [retry, setRetry] = useState(0);
 	const [inputValue, setInputValue] = useState("");
 	const [sort, setSort] = useState<PresetSort>("newest");
-	const [paginationInfo, setPaginationInfo] = useState<PaginationInfo | null>(
-		null,
-	);
+	const [result, setResult] = useState<{
+		key: string;
+		items: PresetListItem[];
+		pagination?: PaginationInfo;
+		error?: "session" | "network";
+	}>();
 	const [page, setPage] = useState(1);
 
 	const handleDebouncedQuery = useCallback(() => {
@@ -81,6 +91,10 @@ export function PresetModal({
 	}, []);
 
 	const debouncedQuery = useDebounce(inputValue, 400, handleDebouncedQuery);
+
+	const key = JSON.stringify([section, debouncedQuery, sort, page, retry]);
+	const current = result?.key === key ? result : undefined;
+	const paginationInfo = current?.pagination;
 
 	const goToFirstPage = () => setPage(1);
 
@@ -108,12 +122,14 @@ export function PresetModal({
 					page,
 					controller.signal,
 				);
-				console.log(items, pagination);
-				setContent(items);
-				setPaginationInfo(pagination);
+				if (!controller.signal.aborted) setResult({ key, items, pagination });
 			} catch (err) {
-				if (err instanceof Error && err.name === "AbortError") return;
-				console.error(err);
+				if (controller.signal.aborted) return;
+				setResult({
+					key,
+					items: [],
+					error: err instanceof PresetSignInRequired ? "session" : "network",
+				});
 			}
 		}
 
@@ -122,9 +138,63 @@ export function PresetModal({
 		return () => {
 			controller.abort();
 		};
-	}, [debouncedQuery, sort, section, page]);
+	}, [debouncedQuery, sort, section, page, key]);
 
 	if (!open) return null;
+
+	function emptyState() {
+		if (!current) return <p role="status">Loading presets…</p>;
+
+		if (current.error === "network") {
+			return (
+				<>
+					<h3>Couldn’t load presets</h3>
+					<p>Check your connection and try again.</p>
+					<button className="btn btn-secondary" onClick={() => setRetry(retry + 1)}>
+						Try again
+					</button>
+				</>
+			);
+		}
+
+		if (!current.error && debouncedQuery.trim()) {
+			return (
+				<>
+					<h3>No matching presets</h3>
+					<p>Try another name or keyword.</p>
+					<button className="btn btn-secondary" onClick={() => {
+						setInputValue("");
+						searchRef.current?.focus();
+					}}>
+						Clear search
+					</button>
+				</>
+			);
+		}
+
+		if (section === "community") {
+			return (
+				<>
+					<h3>No community presets yet</h3>
+					<p>Publish a pipeline to share it with the community.</p>
+				</>
+			);
+		}
+
+		return (
+			<>
+				<h3>{current.error ? "Sign in to see your presets" : "No presets yet"}</h3>
+				<p>{current.error ? "You can still explore community presets." : "Pipelines you publish will appear here."}</p>
+				<button className="btn btn-secondary" onClick={() => {
+					setInputValue("");
+					handleSectionChange("community");
+				}}>
+					Browse community
+				</button>
+			</>
+		);
+	}
+
 	return (
 		<div
 			className="preset-modal__overlay"
@@ -166,6 +236,7 @@ export function PresetModal({
 
 				<div className="preset-modal__toolbar">
 					<input
+						ref={searchRef}
 						type="text"
 						className="preset-modal__search"
 						placeholder="Search presets..."
@@ -189,22 +260,29 @@ export function PresetModal({
 				</div>
 
 				<section className="preset-modal__content">
-					<div className="preset-modal__list">
-						{content.length === 0 ? (
-							<p className="preset-modal__empty">
-								No presets found.
-							</p>
-						) : (
-							content.map((preset) => (
+					{current?.items.length ? (
+						<div className="preset-modal__list">
+							{current.items.map((preset) => (
 								<PresetCard
 									key={preset.id}
 									preset={preset}
 									onApply={onApply}
 									showToast={showToast}
 								/>
-							))
-						)}
-					</div>
+							))}
+						</div>
+					) : (
+						<div className="preset-modal__empty" aria-live="polite">
+							{current && (
+								<div className="preset-modal__art" aria-hidden="true">
+									<PresetMark id="10" />
+									<PresetMark id="6" />
+									<PresetMark id="9" />
+								</div>
+							)}
+							{emptyState()}
+						</div>
+					)}
 				</section>
 
 				{paginationInfo && paginationInfo.total > 0 && (

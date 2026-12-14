@@ -77,3 +77,10 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Prueba.** Simular una publicación correcta y otra rechazada. Mostrar el éxito solo en la primera.
 - [ ] **21 · Descargas y carga de formatos incompatibles.** Sustituir el alert de error del ZIP por un aviso y resumir los archivos de formato no admitido que hoy solo aparecen en consola.
   - **Prueba.** Simular un fallo de ZIP y una carga mixta. Confirmar que la interfaz sigue disponible y las imágenes válidas se conservan.
+
+## Gestión de presets publicados
+
+- [ ] **22 · Permitir que cada usuario elimine sus propios presets (prioridad alta).** Actualmente el autor puede publicar un preset, pero no retirarlo de My presets ni de Community.
+  - **Backend.** Agregar `DELETE /api/presets/:id`. Validar el ID y obtener el usuario desde la sesión. Ejecutar un único borrado condicionado por `id` y `creator_id`. Responder 204 si se eliminó, 401 sin sesión y 404 si el preset no existe o pertenece a otro usuario.
+  - **Frontend.** En My presets, ofrecer Eliminar en cada tarjeta. Pedir confirmación con el nombre y aclarar que se quitará también de Community. Evitar envíos repetidos, esperar la respuesta y mostrar un toast. Al completar, actualizar la lista y la paginación conservando búsqueda y orden. Mantener intacto el JSON del editor.
+  - **Prueba.** Publicar con A. Verificar que cancelar, intentar borrar con B y hacerlo sin sesión dejan el preset intacto. Borrar con A y comprobar que desaparece de ambas listas y que ya no se puede obtener por ID. Probar la última tarjeta de una página, la biblioteca vacía y el fallo de red.
