@@ -202,7 +202,10 @@ void initFilterRegistry(FilterRegistry& r) {
         d->addCategory(FilterCategory::ErrorDiffusion);
         d->addParam(std::make_shared<FilterParameter<int>>("depth", 2, "Number of quantization levels.", IntRestriction(RestrictionMode::Strict, 2)));
         d->addParam(std::make_shared<FilterParameter<bool>>("perceptual", true, "Use perceptual quantization.", BoolRestriction()));
-        d->addParam(std::make_shared<FilterParameter<int>>("levels", 4, "Size of the Bayer matrix (2^levels x 2^levels).", IntRestriction(RestrictionMode::Flex, 1)));
+        d->addParam(std::make_shared<FilterParameter<int>>(
+            "levels", 4, "Size of the Bayer matrix (2^levels x 2^levels).",
+            IntRestriction(RestrictionMode::Strict, kMinBayerLevels, kMaxBayerLevels)
+        ));
         d->addParam(std::make_shared<FilterParameter<std::string>>(
             "domain", "clamp",
             "'clamp' maps values to [0,1] before dithering; 'raw' applies on unbounded signal.",

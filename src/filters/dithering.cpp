@@ -138,11 +138,20 @@ std::vector<std::vector<float>> getBayerMatrix(int levels){
 
 
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
+	int levels = 2;
+	if (ctx.data.contains("params") && ctx.data.at("params").contains("levels")) {
+		const auto& value = ctx.data.at("params").at("levels");
+		if (!value.is_number_integer() || value < kMinBayerLevels || value > kMaxBayerLevels) {
+			throw std::invalid_argument("bayerDithering.levels must be an integer between " +
+				std::to_string(kMinBayerLevels) + " and " + std::to_string(kMaxBayerLevels));
+		}
+		levels = value.get<int>();
+	}
+
 	resizeToMatchSrc(src, dst);
 	image<float> original = src; // Not efficient. But this is not a filter i'll improve memory usage for the time being
 
 	const int depth = lookingForParamInCtx(ctx, "depth", 2);
-	const int levels = lookingForParamInCtx(ctx, "levels", 2);
 	bool perceptual = lookingForParamInCtx(ctx, "perceptual", true);
 	std::string domain = lookingForParamInCtx<std::string>(ctx, "domain", "clamp");
 

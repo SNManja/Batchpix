@@ -43,6 +43,10 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
 
 //
 void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
+// Each level quadruples matrix storage. Level 8 caps the final float matrix
+// at 256 KiB, while level 14 alone would require 1 GiB before recursive allocations.
+inline constexpr int kMinBayerLevels = 1;
+inline constexpr int kMaxBayerLevels = 8;
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
 
 
