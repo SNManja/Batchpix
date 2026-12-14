@@ -1,4 +1,4 @@
-# Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
+# <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
 Batchpix is a multithreaded C++17 engine for batch image processing. Build a pipeline with visual controls in the React app or write it in JSON. Apply it to a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
 
