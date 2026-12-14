@@ -11,6 +11,7 @@ import "./PipelinePanel.css";
 export type PipelinePanelProps = {
 	// ahora el pipeline es requerido (no opcional) para coincidir con la firma de App
 	handleEngineStart: (json_pipeline: string) => void;
+	busy: boolean;
 	engineStatus: EngineStatus;
 	engineError: string | null;
 	// optional ref from parent to read/set editor content on demand
@@ -20,6 +21,7 @@ export type PipelinePanelProps = {
 
 export default function PipelinePanel({
 	handleEngineStart,
+	busy,
 	engineStatus,
 	engineError,
 	editorRef,
@@ -35,7 +37,7 @@ export default function PipelinePanel({
 
 	function handleProcessClick() {
 		// evitar dobles ejecuciones mientras el engine está procesando
-		if (engineStatus === "processing") return;
+		if (busy) return;
 
 		// read editor content on-demand via ref
 		const pipelineText = refToUse.current?.getValue() ?? "";
@@ -138,15 +140,11 @@ export default function PipelinePanel({
 						<button
 							className="btn btn-white"
 							onClick={handleProcessClick}
-							disabled={engineStatus === "processing"}
-							aria-disabled={engineStatus === "processing"}
+							disabled={busy}
+							aria-disabled={busy}
 							style={{
-								opacity:
-									engineStatus === "processing" ? 0.5 : 1,
-								cursor:
-									engineStatus === "processing"
-										? "not-allowed"
-										: "pointer",
+								opacity: busy ? 0.5 : 1,
+								cursor: busy ? "not-allowed" : "pointer",
 							}}
 						>
 							Process

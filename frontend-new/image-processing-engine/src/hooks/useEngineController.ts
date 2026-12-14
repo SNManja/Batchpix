@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
+import { pipelineError } from "../components/Pipeline/pipelineValidation";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
@@ -16,7 +17,8 @@ type UseEngineControllerResult = {
 	engineError: string | null;
 	handleUploadFiles: (files: FileList | null) => Promise<void>;
 	downloadOutputFolder: () => Promise<void>;
-	deleteAllImages: () => void;
+	deleteAllImages: () => boolean;
+	busy: boolean;
 	handleEngineStart: (jsonPipeline: string) => void;
 };
 
@@ -27,6 +29,8 @@ export function useEngineController(
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);
 
+	const [transferring, setTransferring] = useState(true);
+	const busy = transferring || engineStatus === "processing";
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
 	const outputRef = useRef<OutputOptions>({});
 	const imagesRef = useRef<ImageItem[]>([]);
@@ -49,6 +53,8 @@ export function useEngineController(
 				}
 			} catch (err) {
 				console.error("Failed to build image items:", err);
+			} finally {
+				if (!cancelled) setTransferring(false);
 			}
 		})();
 
@@ -63,15 +69,15 @@ export function useEngineController(
 
 		async function onFinished() {
 			try {
-				setEngineStatus("idle");
-				memfs.printTree();
 				const updated: ImageItem[] = await memfs.refreshImageItems(
 					imagesRef.current,
 					outputRef.current,
 				);
 
 				setImages(updated);
+				setEngineStatus("idle");
 			} catch (err) {
+				onError("Failed to refresh processed images");
 				console.error(
 					"Failed to refresh images after engine finished:",
 					err,
@@ -95,7 +101,8 @@ export function useEngineController(
 	}, [engine, memfs]);
 
 	async function handleUploadFiles(files: FileList | null) {
-		if (!files || files.length === 0) return;
+		if (busy || !files || files.length === 0) return;
+		setTransferring(true);
 
 		try {
 			const newItems = await memfs.uploadFiles(files);
@@ -108,6 +115,8 @@ export function useEngineController(
 			alert(
 				`Upload failed: ${err instanceof Error ? err.message : String(err)}`,
 			);
+		} finally {
+			setTransferring(false);
 		}
 	}
 
@@ -122,68 +131,71 @@ export function useEngineController(
 		)}-${pad(d.getMilliseconds(), 3)}`;
 	}
 
-	function downloadOutputFolder() {
-		const filename = `output-${formattedTimestamp()}.zip`;
-		return memfs.zipOutputFolder(filename);
+	async function downloadOutputFolder() {
+		if (busy) return;
+		setTransferring(true);
+		try {
+			await memfs.zipOutputFolder(`output-${formattedTimestamp()}.zip`);
+		} finally {
+			setTransferring(false);
+		}
 	}
 
-	function deleteAllImages() {
+	function deleteAllImages(): boolean {
+		if (busy) return false;
 		try {
+			memfs.clearOutputFiles();
+			memfs.clearInputFiles();
 			memfs.revokeAll();
+			outputRef.current = {};
+			imagesRef.current = [];
 			setImages([]);
+			setEngineError(null);
+			setEngineStatus("idle");
+			return true;
 		} catch (err) {
 			console.error("Failed to delete all images:", err);
+			setEngineError("Failed to clear images");
+			setEngineStatus("error");
+			return false;
 		}
+	}
+
+	function clearPreviousResults() {
+		memfs.clearOutputFiles();
+		const originals = imagesRef.current.map((image) => {
+			memfs.revokeObjectURL(image.processedURL);
+			return { ...image, processedURL: null };
+		});
+		imagesRef.current = originals;
+		setImages(originals);
 	}
 
 	function handleEngineStart(jsonPipeline: string) {
-		setEngineStatus("processing");
-		setEngineError(null);
+		if (busy || pipelineError(jsonPipeline)) return;
 
-		if (!engine) {
-			setEngineStatus("error");
-			setEngineError("engine not initialized");
-			return;
-		}
-
-		// PipelinePanel ya validó este JSON. Conservar las opciones de esta ejecución.
-		const { output_suffix, output_extension } = JSON.parse(jsonPipeline);
-		outputRef.current = { output_suffix, output_extension };
-
-		type EngineLike = {
-			run_pipeline?: (json: string) => void;
-			cwrap?: (
-				ident: string,
-				returnType: string | null,
-				argTypes: string[],
-			) => (...args: unknown[]) => unknown;
-		};
-
-		const eng = engine as unknown as EngineLike;
-
-		if (typeof eng.run_pipeline === "function") {
-			eng.run_pipeline(jsonPipeline);
-			return;
-		}
-
-		if (typeof eng.cwrap === "function") {
-			const run = eng.cwrap("run_pipeline", null, ["string"]);
-
-			if (typeof run === "function") {
-				void run(jsonPipeline);
-				return;
+		try {
+			const run = engine?.run_pipeline?.bind(engine) ??
+				engine?.cwrap?.("run_pipeline", null, ["string"]);
+			if (typeof run !== "function") {
+				throw new Error("run_pipeline not available on engine");
 			}
 
+			const { output_suffix, output_extension } = JSON.parse(jsonPipeline);
+			outputRef.current = { output_suffix, output_extension };
+			setEngineStatus("processing");
+			setEngineError(null);
+			clearPreviousResults();
+			run(jsonPipeline);
+		} catch (err) {
+			console.error("Processing failed:", err);
 			setEngineStatus("error");
-			setEngineError("cwrap fallback failed");
-			return;
+			setEngineError(err instanceof Error ? err.message : "Processing failed");
 		}
-
-		setEngineStatus("error");
-		setEngineError("run_pipeline not available on engine");
 	}
 
 	return {
+		busy,
 		images,
 		engineStatus,
 		engineError,

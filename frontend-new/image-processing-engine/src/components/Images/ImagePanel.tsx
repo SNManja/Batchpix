@@ -7,6 +7,7 @@ type ImagePanelProps = {
 	images: ImageItem[];
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
+	busy: boolean;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
 	onOpenClearModal: () => void;
@@ -17,6 +18,7 @@ export default function ImagePanel({
 	images,
 	selectedImageId,
 	onSelectImage,
+	busy,
 	engineStatus,
 	downloadOutputFolder,
 	onOpenClearModal,
@@ -67,18 +69,21 @@ export default function ImagePanel({
 					<button
 						className="btn btn-secondary"
 						onClick={onOpenClearModal}
+						disabled={busy}
 					>
 						Clear
 					</button>
 					<button
 						className="btn btn-secondary"
 						onClick={onUploadClick}
+						disabled={busy}
 					>
 						Upload
 					</button>
 					<input
 						ref={fileInputRef}
 						type="file"
+						disabled={busy}
 						accept=".png,.jpg,.jpeg,.ppm"
 						style={{ display: "none" }}
 						onChange={onFilesSelected}
@@ -87,7 +92,7 @@ export default function ImagePanel({
 					<button
 						className="btn btn-secondary"
 						onClick={handleDownload}
-						disabled={downloading}
+						disabled={busy || downloading}
 					>
 						{downloading ? "Downloading..." : "Download"}
 					</button>

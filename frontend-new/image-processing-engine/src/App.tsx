@@ -15,6 +15,7 @@ import type { EngineModule } from "./wasm";
 
 function App({ engine }: { engine: EngineModule }) {
 	const {
+		busy,
 		images,
 		engineStatus,
 		engineError,
@@ -91,6 +92,7 @@ function App({ engine }: { engine: EngineModule }) {
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}
+					busy={busy}
 					engineStatus={engineStatus}
 					downloadOutputFolder={downloadOutputFolder}
 					onOpenClearModal={() =>
@@ -101,6 +103,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 				<PipelinePanel
 					handleEngineStart={handleEngineStart}
+					busy={busy}
 					engineStatus={engineStatus}
 					engineError={engineError}
 					editorRef={editorRef}
@@ -112,7 +115,7 @@ function App({ engine }: { engine: EngineModule }) {
 				activeModal={activeModal}
 				onClose={() => setActiveModal(null)}
 				onConfirmClearImages={() => {
-					deleteAllImages();
+					if (deleteAllImages()) setSelectedImageId(null);
 					setActiveModal(null);
 				}}
 				onPresetApply={handlePresetApply}

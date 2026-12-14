@@ -1,6 +1,6 @@
 # Batchpix · Pendientes del frontend React
 
-Revisión de código de `new-frontend` en `484eb76`. Las rutas de React parten de `frontend-new/image-processing-engine/src/`. Las referencias al frontend clásico parten de `frontend/`.
+Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `frontend-new/image-processing-engine/src/`. Las referencias al frontend clásico parten de `frontend/`.
 
 Marcar cada casilla solo después de implementar el cambio y pasar la prueba indicada. Al cerrarla, anotar debajo qué se probó, el resultado y la revisión o commit si existe. Revisar el código o compilar sin probar el comportamiento no alcanza. Los casos pendientes se basan en la lectura del código.
 
@@ -22,14 +22,14 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Integridad de los lotes y las vistas previas
 
-- [ ] **05 · Vaciar los archivos de MEMFS con Clear.** En `memfs/MemfsAccessor.ts` y `hooks/useEngineController.ts`, eliminar archivos de `/pics`, `/output` y `/output/stats`. Conservar directorios y presets. Liberar las URL y reiniciar la selección de `App.tsx`. Hoy se vacía el estado de React y se revocan URL, pero quedan archivos.
-  - **Prueba.** Procesar A, limpiar y comprobar MEMFS. Cargar B y verificar que solo B se procese y se descargue. Repetir Clear en vacío.
+- [x] **05 · Vaciar los archivos de MEMFS con Clear.** Se eliminan las entradas y salidas, se conservan los directorios y presets y se liberan las URL. La selección se reinicia cuando la limpieza termina correctamente.
+  - **Verificado.** Chromium con Playwright, WASM real y API simulada, sobre `new-frontend` base `0462886`. Se ejecutó Clear dos veces seguidas y se comprobó que no quedaran imágenes en MEMFS ni miniaturas en la interfaz. Los ocho presets se conservaron. Después de procesar A, limpiar y cargar B, solo B figuraba en `/pics` y en el ZIP.
 
-- [ ] **06 · Evitar resultados de ejecuciones anteriores.** Reutilizar la limpieza de 05 solo sobre las salidas, después de validar el pipeline y antes de iniciar un nuevo lote. Invalidar las vistas previas anteriores. Evitar cambios en los archivos y descargas mientras el motor escribe.
-  - **Prueba.** Ejecutar dos pipelines con sufijos distintos y estadísticas solo en el primero. Comprobar que el ZIP final no mezcle archivos y que un JSON inválido no borre resultados válidos.
+- [x] **06 · Evitar resultados de ejecuciones anteriores.** El controlador limpia las salidas e invalida las vistas previas después de validar la estructura del pipeline y comprobar que el motor está disponible. Clear, Upload, Download y Process quedan bloqueados durante la carga de archivos, la generación del ZIP y el procesamiento hasta que se actualizan las vistas previas. Si el motor falla después de iniciar una ejecución válida, las salidas anteriores ya se eliminaron.
+  - **Verificado.** En la misma prueba, la primera ejecución generó `a_one.jpg`, tres histogramas y un JSON de estadísticas. Un pipeline vacío conservó la salida. Tras la segunda ejecución, `/output/stats` estaba vacío y el ZIP solo contenía `a_two.png`. Se observó el bloqueo de los cuatro botones durante el procesamiento.
 
 - [x] **07 · Respetar el nombre de salida.** `useEngineController.ts` conserva las opciones del JSON ejecutado. Al refrescar, `MemfsAccessor.ts` recalcula la ruta siguiendo las reglas de C++. Si el sufijo falta o está vacío, no agrega ninguno.
-  - **Verificado.** Chromium con Playwright, WASM real y API simulada, sobre `new-frontend` base `1c6c25b`. Se procesó `foto.v1.jpg` con `invert` en cuatro ejecuciones consecutivas. La vista previa se decodificó y coincidió byte por byte con su archivo del ZIP en cada caso. Se obtuvo `foto.v1_soft.png` al editar el JSON tras iniciar, `foto.v1_processed.jpg` con `auto`, `foto.v1.jpg` sin opciones y `foto.v1.png` con sufijo vacío. La limpieza de salidas anteriores sigue pendiente en 06.
+  - **Verificado.** Chromium con Playwright, WASM real y API simulada, sobre `new-frontend` base `1c6c25b`. Se procesó `foto.v1.jpg` con `invert` en cuatro ejecuciones consecutivas. La vista previa se decodificó y coincidió byte por byte con su archivo del ZIP en cada caso. Se obtuvo `foto.v1_soft.png` al editar el JSON tras iniciar, `foto.v1_processed.jpg` con `auto`, `foto.v1.jpg` sin opciones y `foto.v1.png` con sufijo vacío. El cambio de nombres quedó en `0462886`. La limpieza entre ejecuciones se verificó en el punto 06.
 
 - [ ] **08 · Evitar imágenes duplicadas por nombre.** En `uploadFiles` y `handleUploadFiles`, detectar colisiones antes de escribir en MEMFS. Propuesta pendiente de aprobación: omitir duplicados con aviso. La ruta es también el ID de React.
   - **Prueba.** Cargar dos archivos distintos llamados `foto.jpg` juntos y por separado. Comprobar que el resultado coincida con la imagen visible y que no se repitan claves.

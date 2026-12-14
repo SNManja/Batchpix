@@ -8,6 +8,7 @@ export interface EngineFS {
 }
 
 export interface EngineModule {
+	run_pipeline?: (json: string) => void;
 	// cwrap/ccall are commonly exported by Emscripten builds. Keep them optional
 	// to match what the generated bundle exposes.
 	cwrap?: (

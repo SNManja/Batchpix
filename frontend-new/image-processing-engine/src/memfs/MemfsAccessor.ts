@@ -11,7 +11,8 @@ type FSLike = {
 	readdir: (p: string) => string[];
 	readFile: (p: string) => Uint8Array | ArrayBuffer;
 	analyzePath?: (p: string) => { exists: boolean };
-	stat?: (p: string) => { size?: number } | undefined;
+	stat: (p: string) => { size: number; mode: number };
+	isDir: (mode: number) => boolean;
 	unlink?: (p: string) => void;
 	writeFile?: (p: string, data: Uint8Array | ArrayBuffer) => void;
 };
@@ -289,6 +290,32 @@ export class MemfsAccessor {
 			}
 		}
 		this.generatedUrls.clear();
+	}
+
+	private clearDirectory(dir: string): void {
+		const FS = this.getFS();
+		if (!FS.unlink || !FS.analyzePath) {
+			throw new Error("MEMFS cleanup unavailable");
+		}
+		if (!FS.analyzePath(dir).exists) return;
+
+		for (const entry of FS.readdir(dir)) {
+			if (entry === "." || entry === "..") continue;
+			const path = `${dir}/${entry}`;
+			if (FS.isDir(FS.stat(path).mode)) {
+				this.clearDirectory(path);
+			} else {
+				FS.unlink(path);
+			}
+		}
+	}
+
+	clearInputFiles(): void {
+		this.clearDirectory(ORIGINAL_BASE);
+	}
+
+	clearOutputFiles(): void {
+		this.clearDirectory(PROCESSED_BASE);
 	}
 
 	exists(path: string): boolean {
