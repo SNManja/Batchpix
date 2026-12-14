@@ -29,7 +29,10 @@ export function Header({
 
 	return (
 		<header className="app-header">
-			<h1 className="app-title">Batchpix</h1>
+			<h1 className="app-title">
+				<img src="/batchpix-logo.svg" width="36" height="36" alt="" />
+				Batchpix
+			</h1>
 
 			<div className="header-actions">
 				{authStatus === "authenticated" && (
