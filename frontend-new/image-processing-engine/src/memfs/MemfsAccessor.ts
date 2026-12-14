@@ -71,7 +71,7 @@ export class MemfsAccessor {
 		const names = new Set(FS.readdir(ORIGINAL_BASE));
 		const allowed = this.allowedExtensions();
 		const items: ImageItem[] = [];
-		let duplicates = 0;
+		const duplicates: string[] = [];
 
 		for (const file of Array.from(files)) {
 			const dot = file.name.lastIndexOf(".");
@@ -83,7 +83,7 @@ export class MemfsAccessor {
 
 			const name = file.name.slice(0, dot) + ext;
 			if (names.has(name)) {
-				duplicates++;
+				duplicates.push(file.name);
 				continue;
 			}
 

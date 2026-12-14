@@ -8,7 +8,6 @@ type ImagePanelProps = {
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
 	busy: boolean;
-	duplicateCount: number;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
 	onOpenClearModal: () => void;
@@ -20,7 +19,6 @@ export default function ImagePanel({
 	selectedImageId,
 	onSelectImage,
 	busy,
-	duplicateCount,
 	engineStatus,
 	downloadOutputFolder,
 	onOpenClearModal,
@@ -63,12 +61,7 @@ export default function ImagePanel({
 				<div className="panel-title-block">
 					<h2>Images</h2>
 					<p className="panel-subtitle">
-						Total: {images.length} ·{" "}
-						<span role="status" className="upload-notice">
-							{duplicateCount > 0 &&
-								`${duplicateCount} duplicate${duplicateCount === 1 ? "" : "s"} skipped`}
-						</span>
-						{!duplicateCount && `Status: ${engineStatus}`}
+						Total: {images.length} · Status: {engineStatus}
 					</p>
 				</div>
 

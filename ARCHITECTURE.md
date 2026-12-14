@@ -42,6 +42,14 @@ flowchart TB
 | [ModalsHost](frontend-new/image-processing-engine/src/components/Modals/ModalsHost.tsx) | Abre la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
 | [Clientes HTTP](frontend-new/image-processing-engine/src/api/) | Construyen las solicitudes de autenticación, perfil, presets y estado de los servicios. |
 
+### Avisos temporales
+
+`App` crea una sola cola con [useToast](frontend-new/image-processing-engine/src/hooks/useToast.ts) y monta [ToastStack](frontend-new/image-processing-engine/src/components/ui/Toast.tsx) fuera de los paneles. Las acciones reciben `showToast({ type, title, message })`. Los tipos `success`, `info`, `warning` y `error` usan los colores de la aplicación. Por ejemplo, `useEngineController` resume los duplicados de cada carga en un aviso y comunica los errores de lectura.
+
+La cola muestra hasta tres mensajes en orden de llegada. Cada uno tiene un ID propio. [Toast.css](frontend-new/image-processing-engine/src/components/ui/Toast.css) controla los cinco segundos de visibilidad y pausa la animación con el puntero encima o el foco dentro. El cierre manual o el fin de la animación libera el lugar para el siguiente. La región `aria-live="polite"` permite anunciar las novedades sin tomar el foco.
+
+Usar avisos para confirmar acciones breves cuando el resultado no sea evidente. Esperar la resolución de la operación antes de confirmar éxito. Conservar junto al campo o panel los errores que requieren corrección y mantener las confirmaciones destructivas en un diálogo.
+
 ### Del editor a la imagen procesada
 
 1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea las vistas previas. Al iniciar también lee los ejemplos que ya están en MEMFS.

@@ -31,7 +31,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **07 · Respetar el nombre de salida.** `useEngineController.ts` conserva las opciones del JSON ejecutado. Al refrescar, `MemfsAccessor.ts` recalcula la ruta siguiendo las reglas de C++. Si el sufijo falta o está vacío, no agrega ninguno.
   - **Verificado.** Chromium con Playwright, WASM real y API simulada, sobre `new-frontend` base `1c6c25b`. Se procesó `foto.v1.jpg` con `invert` en cuatro ejecuciones consecutivas. La vista previa se decodificó y coincidió byte por byte con su archivo del ZIP en cada caso. Se obtuvo `foto.v1_soft.png` al editar el JSON tras iniciar, `foto.v1_processed.jpg` con `auto`, `foto.v1.jpg` sin opciones y `foto.v1.png` con sufijo vacío. El cambio de nombres quedó en `0462886`. La limpieza entre ejecuciones se verificó en el punto 06.
 
-- [x] **08 · Evitar imágenes duplicadas por nombre.** Se conserva la primera imagen con cada nombre y se omiten las siguientes antes de escribir en MEMFS. El contador de duplicados aparece cinco segundos junto al total.
+- [x] **08 · Evitar imágenes duplicadas por nombre.** Se conserva la primera imagen con cada nombre y se omiten las siguientes antes de escribir en MEMFS. El aviso flotante de 18 identifica el archivo omitido o resume la cantidad de duplicados.
   - **Verificado.** Chromium con Playwright, WASM real y API simulada sobre la base `1c4d5eb`. Se cargaron imágenes distintas con el mismo nombre juntas y en cargas sucesivas. Se comprobaron los bytes originales en MEMFS, una única miniatura por nombre, el aviso en singular y plural, su desaparición y la posibilidad de volver a usar el nombre después de Clear.
 
 - [ ] **09 · Eliminar una imagen individual.** Agregar una acción en `components/Images/ImagePanel.tsx` y eliminar la entrada, su salida y sus URL. Actualizar la selección si correspondía.
@@ -65,6 +65,15 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **17 · Corregir los 8 errores restantes de ESLint en `memfs/MemfsAccessor.ts`.** Tipar las operaciones de MEMFS que usan `any` y quitar las variables de captura sin uso manteniendo el manejo de errores.
   - **Prueba.** Desde `frontend-new/image-processing-engine`, ejecutar `npx eslint src/memfs/MemfsAccessor.ts` y `npm run build`. Verificar carga, procesamiento, descarga y Clear con WASM real.
 
-- [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** El aviso de 08 reemplaza el estado junto al total durante cinco segundos y puede pasar desapercibido. Se reportó que al repetir una sola imagen no se percibió el aviso. Reproducir ese caso antes de cambiar la presentación.
-  - **Propuesta.** Mostrar un aviso flotante debajo de Upload en el panel Images. Identificar el archivo si se omite uno y mostrar la cantidad si se omiten varios. Conservar el total y el estado visibles.
-  - **Prueba.** Repetir el mismo archivo en dos selecciones y luego cargar otro con igual nombre. Comprobar en escritorio y móvil que el aviso se vea en cada intento, se anuncie sin mover el foco y se cierre sin desplazar la interfaz. Verificar también el resumen de varios duplicados.
+- [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** Se implementó una pila de hasta tres avisos en la esquina inferior derecha. Cada carga indica el archivo omitido o el total de duplicados. Se conservan el contador y el estado del panel.
+  - **Verificado.** En Chromium con Playwright sobre la base `26d175a`, se repitieron archivos en cargas sucesivas. Se comprobó el resumen de varios duplicados, la espera del cuarto aviso, el cierre individual, la pausa al pasar el mouse y el cierre automático. Se revisaron capturas a 1280 × 720 y 390 × 844.
+  - **Pendiente.** Aprobación visual y comprobación del anuncio con lector de pantalla.
+
+## Avisos temporales en acciones del usuario
+
+- [ ] **19 · Copiar y aplicar presets.** Confirmar el nombre del preset al completar la escritura en el portapapeles o actualizar el editor. Distinguir los fallos de red, portapapeles y editor. Reutilizar este flujo en los presets incorporados de 12.
+  - **Prueba.** Copiar y aplicar con Presets abierto, comprobar el JSON de destino y confirmar que el aviso se ve sobre el modal. Simular errores y verificar que no aparezca una confirmación falsa.
+- [ ] **20 · Publicar presets.** Confirmar la publicación tras la respuesta del servidor. Conservar los errores de validación en el formulario.
+  - **Prueba.** Simular una publicación correcta y otra rechazada. Mostrar el éxito solo en la primera.
+- [ ] **21 · Descargas y carga de formatos incompatibles.** Sustituir el alert de error del ZIP por un aviso y resumir los archivos de formato no admitido que hoy solo aparecen en consola.
+  - **Prueba.** Simular un fallo de ZIP y una carga mixta. Confirmar que la interfaz sigue disponible y las imágenes válidas se conservan.

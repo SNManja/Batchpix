@@ -1,3 +1,5 @@
+import { ToastStack } from "./components/ui/Toast";
+import { useToast } from "./hooks/useToast";
 import { useEffect, useRef, useState } from "react";
 import { fetchMe, logout } from "./api/auth";
 import { checkBackendHealth, checkDatabaseHealth } from "./api/health";
@@ -14,9 +16,9 @@ import type { AuthStatus, User } from "./types";
 import type { EngineModule } from "./wasm";
 
 function App({ engine }: { engine: EngineModule }) {
+	const { showToast, ...stack } = useToast();
 	const {
 		busy,
-		duplicateCount,
 		images,
 		engineStatus,
 		engineError,
@@ -24,7 +26,7 @@ function App({ engine }: { engine: EngineModule }) {
 		handleEngineStart,
 		downloadOutputFolder,
 		deleteAllImages,
-	} = useEngineController(engine);
+	} = useEngineController(engine, showToast);
 
 	const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
@@ -90,7 +92,6 @@ function App({ engine }: { engine: EngineModule }) {
 			/>
 			<main className="workspace">
 				<ImagePanel
-					duplicateCount={duplicateCount}
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}
@@ -113,6 +114,7 @@ function App({ engine }: { engine: EngineModule }) {
 				/>
 			</main>
 
+			<ToastStack {...stack} />
 			<ModalsHost
 				activeModal={activeModal}
 				onClose={() => setActiveModal(null)}
