@@ -55,7 +55,7 @@ jobs:
                   ls -la native-build || true
                   test -f ./native-build/imgengine_tests
                   chmod +x ./native-build/imgengine_tests
-                  mkdir -p tests/test_output
+                  mkdir -p build/test_output
                   ./native-build/imgengine_tests -r junit -o native-build/test-results.xml
 
             - name: Publish test report
@@ -74,7 +74,7 @@ jobs:
                   name: test-artifacts
                   path: |
                       native-build/test-results.xml
-                      tests/test_output/
+                      build/test_output/
 
     build_wasm:
         name: "WASM Build"

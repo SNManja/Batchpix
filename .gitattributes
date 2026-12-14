@@ -1,6 +1,6 @@
-src/include/json.hpp linguist-vendored
+engine/include/json.hpp linguist-vendored
 out_web/vendor/jszip.min.js linguist-vendored
-src/include/stb_image.h linguist-vendored
-src/include/stb_image_write.h linguist-vendored
+engine/include/stb_image.h linguist-vendored
+engine/include/stb_image_write.h linguist-vendored
 out_web/coi-serviceworker.js linguist-vendored
 external/ linguist-vendored

@@ -5,6 +5,7 @@
 #include <string>
 #include "test_utils.h"
 #include <fstream>
+#include <filesystem>
 
 
 bool compareImageInAndOut(const std::string& in_path, const std::string& out_path, std::function<bool(const image<float>&,const image<float>&)> compareFunc) {
@@ -69,6 +70,7 @@ std::string getImageOutPath(const std::string& img_path, const std::string& suff
 }
 
 void testBatchWithAnOperation(const std::string& in_path, const std::string& out_path, const std::string& json_path, std::function<bool(const image<float>&, const image<float>&)> compareFunc){
+	std::filesystem::create_directories(out_path);
 	batchPipelineViaJson(in_path, out_path, json_path);
 	std::ifstream f(json_path);
 	

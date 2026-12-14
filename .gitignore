@@ -2,7 +2,7 @@ output/
 # --- Specific Wasm artifacts (Don't ignore the whole folder!) ---
 backend/dist/
 
-tests/test_output
+engine/tests/test_output/
 # --- System & Misc ---
 .DS_Store
 *.o
@@ -22,3 +22,4 @@ Thumbs.db
 npm-debug.log*
 
 build/
+/compile_commands.json

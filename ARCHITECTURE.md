@@ -29,6 +29,19 @@ flowchart TB
     API <-->|Intercambio de código por tokens| Google["Google OAuth"]
 ```
 
+## Motor y puntos de entrada
+
+El motor está en `engine/`. El código de los filtros, la ejecución del pipeline y el registro se comparten entre la CLI y WebAssembly. Los comandos se ejecutan desde la raíz del repositorio.
+
+| Comando | Fuentes y destino |
+|---|---|
+| `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/` salvo `main.cpp`, que aporta el punto de entrada de `build/imgengine`. |
+| `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Escribe en `build/test_output/`, separado de los resultados históricos versionados. |
+| `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
+| `make dist` | Empaqueta esos mismos artefactos y la interfaz clásica de `frontend/` en `backend/dist/`. |
+
+React carga su propia copia compilada en `frontend-new/image-processing-engine/wasm/`. Puede iniciar sin la interfaz clásica y sin un compilador. GitHub Pages conserva su flujo independiente sobre la revisión histórica fijada en [pages.yml](.github/workflows/pages.yml).
+
 ## Frontend
 
 [main.tsx](frontend-new/image-processing-engine/src/main.tsx) espera a que [initEngine](frontend-new/image-processing-engine/src/engineInitializers/initEngine.ts) cargue el módulo de Emscripten antes de montar React. El inicializador busca la fábrica `createEngine` y resuelve los archivos del motor bajo `/wasm/`. Si la aplicación no llega a montar, conviene revisar la carga de `engine.js`, `engine.wasm` y `engine.data`.
@@ -45,7 +58,7 @@ flowchart TB
 
 ### Del registro C++ a los controles de React
 
-[initFilterRegistry](src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](frontend/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend-new/image-processing-engine/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 5 categorías y 52 parámetros.
+[initFilterRegistry](engine/src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](engine/wasm/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend-new/image-processing-engine/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 5 categorías y 52 parámetros.
 
 [HelpModal](frontend-new/image-processing-engine/src/components/Modals/HelpModal/HelpModal.tsx) permite buscar por nombre y filtrar por categoría. Muestra los tipos, valores iniciales, modos de restricción, rangos, pasos y opciones que proporciona el registro. Escape cierra la ayuda y devuelve el foco al control anterior. **Copy JSON** usa `createFilterStep`, igual que **+ Add filter**, y copia un objeto `{ filter, params }`. La biblioteca de presets copia un documento con el array `pipeline` completo.
 
@@ -77,7 +90,7 @@ El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flec
 
 Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El ejecutor busca la función por nombre y le entrega el paso JSON. La validación general de restricciones en ejecución sigue pendiente.
 
-En [Bayer](src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El registro propone 4 para pasos nuevos y el motor conserva 2 al omitir el parámetro.
+En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](engine/include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El registro propone 4 para pasos nuevos y el motor conserva 2 al omitir el parámetro.
 
 Al cambiar C++ en `new-frontend`, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend-new/image-processing-engine/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
@@ -99,7 +112,7 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea vistas previas para PNG y JPEG. Al iniciar también lee los ejemplos que ya están en MEMFS.
 2. El editor y el botón Process comparten [pipelineError](frontend-new/image-processing-engine/src/components/Pipeline/pipelineValidation.ts). Verifican que el JSON sea un objeto con un array `pipeline` no vacío. El motor resuelve los filtros durante la ejecución.
-3. El controlador pasa a `processing` y llama a `run_pipeline` directamente o mediante `cwrap`. El [bridge C++](frontend/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](src/cli/pipeline_via_JSON.cpp) en otro hilo. Que vuelva la llamada inicial solo indica que se despachó el trabajo.
+3. El controlador pasa a `processing` y llama a `run_pipeline` directamente o mediante `cwrap`. El [bridge C++](engine/wasm/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo. Que vuelva la llamada inicial solo indica que se despachó el trabajo.
 4. El motor lee las imágenes y el JSON, escribe en `/output` y guarda las estadísticas solicitadas en `/output/stats`. El bridge usa `MAIN_THREAD_EM_ASM` para invocar `window.onEngineFinished()` o `window.onEngineError(message)` en el hilo principal.
 5. Al recibir el aviso de éxito, React comprueba las salidas en MEMFS, actualiza las vistas y vuelve a `idle`. El callback no transporta píxeles. Ante un error, el controlador guarda el mensaje y pasa a `error`.
 

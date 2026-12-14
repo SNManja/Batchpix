@@ -4,7 +4,7 @@
             "name": "Wasm",
             "includePath": [
                 "${workspaceFolder}/**",
-                "${workspaceFolder}/include",
+                "${workspaceFolder}/engine/include",
                 "/usr/share/emscripten/cache/sysroot/include"
             ],
             "defines": [],
@@ -16,7 +16,7 @@
         {
             "name": "Linux",
             "includePath": [
-                "${workspaceFolder}/include**"
+                "${workspaceFolder}/engine/include/**"
             ],
             "defines": [],
             "compilerPath": "/usr/bin/gcc",
