@@ -1,6 +1,6 @@
 # Batchpix · Arquitectura de la aplicación React
 
-Esta guía describe la rama `new-frontend`. El [README](README.md) cubre el motor, la demo pública y la instalación. [toFix.md](toFix.md) registra las tareas de la migración a React.
+Esta guía describe la aplicación React y el motor de Batchpix. El [README](README.md) cubre el motor, la demo pública y la instalación. [toFix.md](toFix.md) registra las tareas de la migración a React.
 
 **Las imágenes se procesan en el navegador.** El navegador ejecuta el motor C++ compilado a WebAssembly y conserva los archivos en memoria. Fastify gestiona cuentas, sesiones y presets. Al compartir un preset se publica la secuencia de filtros. Cada usuario la aplica a sus propias imágenes.
 
@@ -38,13 +38,13 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 | `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/` salvo `main.cpp`, que aporta el punto de entrada de `build/imgengine`. |
 | `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Escribe en `build/test_output/`, separado de los resultados históricos versionados. |
 | `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
-| `make dist` | Empaqueta esos mismos artefactos y la interfaz clásica de `legacy-frontend/` en `backend/dist/`. |
+| `make dist` | Recompila WASM y empaqueta la aplicación React completa en `backend/dist/`. |
 
-React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin la interfaz clásica y sin un compilador. En `new-frontend`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
+React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un compilador. En `main`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
 
 ## Frontend
 
-[main.tsx](frontend/src/main.tsx) espera a que [initEngine](frontend/src/engineInitializers/initEngine.ts) cargue el módulo de Emscripten antes de montar React. El inicializador busca la fábrica `createEngine` y resuelve los archivos del motor bajo `/wasm/`. En producción, el plugin `batchpix-wasm` de [Vite](frontend/vite.config.ts) incluye los tres archivos en `frontend/dist/wasm/`. Los hilos reciben la URL explícita `/wasm/engine.js` mediante `mainScriptUrlOrBlob`. Si la aplicación no llega a montar, conviene revisar la carga de `engine.js`, `engine.wasm` y `engine.data`.
+[main.tsx](frontend/src/main.tsx) espera a que [initEngine](frontend/src/engineInitializers/initEngine.ts) cargue el módulo de Emscripten antes de montar React. El inicializador busca la fábrica `createEngine` y resuelve los archivos del motor en `wasm/` desde la URL base de Vite. En producción, el plugin `batchpix-wasm` de [Vite](frontend/vite.config.ts) incluye los tres archivos en `frontend/dist/wasm/`. Los hilos reciben la URL de `wasm/engine.js` mediante `mainScriptUrlOrBlob`. Si la aplicación no llega a montar, conviene revisar la carga de `engine.js`, `engine.wasm` y `engine.data`.
 
 | Componente | Responsabilidad |
 |---|---|
@@ -92,7 +92,7 @@ Los controles consumen los límites declarados, incluidos los sugeridos en modo 
 
 En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](engine/include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El registro propone 4 para pasos nuevos y el motor conserva 2 al omitir el parámetro.
 
-Al cambiar C++ en `new-frontend`, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
+Al cambiar C++, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
 ### Avisos temporales
 

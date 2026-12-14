@@ -1,6 +1,6 @@
 # Batchpix · Pendientes del frontend React
 
-Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `frontend/src/`. Las referencias al frontend clásico parten de `legacy-frontend/`.
+Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `frontend/src/`. Las referencias al frontend clásico parten de [frontend/ en la rama legacy-frontend](https://github.com/SNManja/Batchpix/tree/legacy-frontend/frontend).
 
 Marcar cada casilla solo después de implementar el cambio y pasar la prueba indicada. Al cerrarla, anotar debajo qué se probó, el resultado y la revisión o commit si existe. Revisar el código o compilar sin probar el comportamiento no alcanza. Los casos pendientes se basan en la lectura del código.
 

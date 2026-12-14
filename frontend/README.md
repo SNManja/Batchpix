@@ -1,6 +1,6 @@
 # Batchpix React app
 
-This directory contains the React, TypeScript and Vite application on the `new-frontend` branch. The [classic UI](../legacy-frontend/) is a separate build.
+The demo and full application share this React, TypeScript and Vite frontend. For the standalone demo, run `npm ci --prefix frontend` and `npm run demo` from the repository root.
 
 ## Local development
 
@@ -22,7 +22,7 @@ Open [Batchpix](http://localhost:5173). The root script starts PostgreSQL and Fa
 From the repository root, compile TypeScript and bundle the app. Vite serves the engine files directly in development. The production build includes the original worker script, WebAssembly module and data bundle in `dist/wasm/`.
 
 ```sh
-npm run build --prefix frontend
+npm run build
 npm run preview --prefix frontend
 ```
 
