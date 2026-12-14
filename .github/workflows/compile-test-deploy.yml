@@ -1,108 +1,89 @@
-name: Compile, run test and deploy
+name: Batchpix CI and demo
+
+on:
+  pull_request:
+  push:
+    branches: [new-frontend]
+  workflow_dispatch:
 
 permissions:
-    contents: read
-    checks: write
-on:
-    pull_request:
-        paths-ignore:
-            - "**/*.md"
-            - "docs/**"
-    push:
-        branches: ["main"]
-        paths-ignore:
-            - "**/*.md"
-            - "docs/**"
+  contents: read
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+  group: batchpix-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/new-frontend' }}
 
 jobs:
-    build_native:
-        name: "Native Build"
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  submodules: recursive
+  native:
+    name: Native build and Catch2 tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - run: make build
+      - name: Run Catch2
+        run: |
+          mkdir -p build/test_output
+          ./build/imgengine_tests -r junit -o build/test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-artifacts
+          path: |
+            build/test-results.xml
+            build/test_output/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-build
+          path: |
+            build/imgengine
+            build/imgengine_tests
 
-            - run: make build
+  web:
+    name: WASM and React builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm --prefix frontend run lint
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.23
+      - name: Compile the engine and bundle current presets
+        run: |
+          make wasm
+          cp build/web/engine.{js,wasm,data} frontend/wasm/
+      - run: npm run build
+      - run: npm run build:demo
+      - name: Check standalone files
+        working-directory: frontend/dist-demo
+        run: |
+          for file in index.html coi-serviceworker.js wasm/engine.{js,wasm,data}; do
+            test -s "$file"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-binaries
+          path: build/web/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/new-frontend' && github.event_name != 'pull_request'
+        with:
+          path: frontend/dist-demo
 
-            - name: Upload native build
-              uses: actions/upload-artifact@v4
-              with:
-                  name: native-build
-                  path: build/
-
-    run-test:
-        name: "Test suite"
-        runs-on: ubuntu-latest
-        needs: build_native
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  submodules: recursive
-
-            - name: Download native build
-              uses: actions/download-artifact@v4
-              with:
-                  name: native-build
-                  path: native-build/
-
-            - name: Run Tests (JUnit)
-              run: |
-                  ls -la native-build || true
-                  test -f ./native-build/imgengine_tests
-                  chmod +x ./native-build/imgengine_tests
-                  mkdir -p build/test_output
-                  ./native-build/imgengine_tests -r junit -o native-build/test-results.xml
-
-            - name: Publish test report
-              uses: dorny/test-reporter@v1
-              if: always()
-              with:
-                  name: Catch2 Tests
-                  path: native-build/test-results.xml
-                  reporter: java-junit
-                  fail-on-error: true
-
-            - name: Upload test artifacts
-              uses: actions/upload-artifact@v4
-              if: always()
-              with:
-                  name: test-artifacts
-                  path: |
-                      native-build/test-results.xml
-                      build/test_output/
-
-    build_wasm:
-        name: "WASM Build"
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  submodules: recursive
-
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: 20
-                  cache: "npm"
-            - run: npm ci
-            - name: Verify npm install
-              run: |
-                  echo "PWD=$(pwd)"
-                  ls -la
-                  test -f package-lock.json && echo "FOUND package-lock.json" || (echo "MISSING package-lock.json" && exit 1)
-                  node -p "require('./package-lock.json').name"
-                  node -p "require('./package-lock.json').packages[''].devDependencies"
-                  ls -la node_modules/tailwindcss node_modules/@tailwindcss/cli
-                  npx --no-install @tailwindcss/cli --help >/dev/null
-            - uses: mymindstorm/setup-emsdk@v14
-            - run: make dist
-
-            - name: Upload WASM artifact
-              uses: actions/upload-artifact@v4
-              with:
-                  name: wasm-binaries
-                  path: backend/dist/
+  deploy:
+    needs: [native, web]
+    if: github.ref == 'refs/heads/new-frontend' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

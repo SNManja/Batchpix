@@ -1,4 +1,4 @@
-# <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
+# <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Engine CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=new-frontend)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
 Batchpix is a multithreaded C++17 engine for batch image processing. Build a pipeline with visual controls in the React app or write it in JSON. Apply it to a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
 
@@ -9,24 +9,22 @@ Batchpix is a multithreaded C++17 engine for batch image processing. Build a pip
 > [!TIP]
 > **[Try the Batchpix demo](https://snmanja.github.io/Batchpix/)**
 >
-> GitHub Pages hosts an **earlier, standalone version** of Batchpix. Try the built-in presets, edit a pipeline and download your results. Images stay in your browser. No account is required.
->
-> The [React application](https://github.com/SNManja/Batchpix/tree/new-frontend) is under active development. It adds a visual pipeline editor, a searchable filter reference, Google sign-in and personal and community presets.
+> GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
 ## Project versions
 
-| | [Live demo](https://snmanja.github.io/Batchpix/) | [React app · new-frontend](https://github.com/SNManja/Batchpix/tree/new-frontend) |
-|---|---|---|
-| Status | Public, standalone snapshot | Active development |
-| Interface | Vanilla JavaScript, Tailwind CSS | React 19, TypeScript, CSS, Vite |
-| Pipeline editor | CodeMirror 6 | User friendly (visual, default) and Advanced (JSON with CodeMirror) |
-| Processing | C++17, Emscripten, WebAssembly | C++17, Emscripten, WebAssembly |
-| Accounts | No sign-in | Google OAuth and username onboarding |
-| Presets | Built-in examples | Personal and community libraries with search, sorting, copying and owner-only deletion |
-| API | None | Node.js, Fastify |
-| Account and preset storage | No database | PostgreSQL, Knex.js |
+Both versions use the same React frontend and WebAssembly engine. The full app adds Google sign-in, personal presets and the community library through Fastify and PostgreSQL.
 
-The [Pages workflow](https://github.com/SNManja/Batchpix/blob/main/.github/workflows/pages.yml) builds the [standalone snapshot](https://github.com/SNManja/Batchpix/tree/f5e38f2) with updated Batchpix branding. It applies [demo/branding.patch](https://github.com/SNManja/Batchpix/blob/main/demo/branding.patch) from `main` to that snapshot. Neither local frontend reads this patch.
+To run the standalone demo from the repository root with Node.js 22, install the frontend dependencies once.
+
+```sh
+npm ci --prefix frontend
+npm run demo
+```
+
+Use `npm run build:demo` and `npm run preview:demo` to test the static build in `frontend/dist-demo/`. Serve it over HTTPS or localhost for WebAssembly threads. Static hosting without isolation headers requires service workers and a first-load refresh.
+
+The [CI workflow](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `new-frontend`. It tests the native engine, recompiles WASM with the bundled assets, lints React and builds both modes. Only successful runs on `new-frontend` can call the [Pages deployment](.github/workflows/pages.yml) to publish the demo. Pull requests never deploy.
 
 ## Try a batch in the React app
 
@@ -315,7 +313,7 @@ cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm
 - **Engine I/O** — nlohmann/json parses pipeline definitions. stb_image and stb_image_write handle PNG and JPEG files.
 - **Browser tools** — CodeMirror provides JSON editing and JSZip packages batch downloads.
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
-- **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. A separate workflow publishes the standalone demo.
+- **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. The deployment job publishes the demo after both jobs pass.
 
 On `new-frontend`, run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
 

@@ -40,7 +40,7 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 | `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
 | `make dist` | Empaqueta esos mismos artefactos y la interfaz clásica de `legacy-frontend/` en `backend/dist/`. |
 
-React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin la interfaz clásica y sin un compilador. GitHub Pages usa la revisión histórica fijada en [pages.yml](.github/workflows/pages.yml) y aplica `demo/branding.patch` de `main`. La copia del parche en `new-frontend` forma parte del historial compartido. Ni React ni `make dist` la consumen.
+React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin la interfaz clásica y sin un compilador. En `new-frontend`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
 
 ## Frontend
 
