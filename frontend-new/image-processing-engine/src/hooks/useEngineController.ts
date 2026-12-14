@@ -19,6 +19,7 @@ type UseEngineControllerResult = {
 	downloadOutputFolder: () => Promise<void>;
 	deleteAllImages: () => boolean;
 	busy: boolean;
+	duplicateCount: number;
 	handleEngineStart: (jsonPipeline: string) => void;
 };
 
@@ -30,6 +31,14 @@ export function useEngineController(
 	const [engineError, setEngineError] = useState<string | null>(null);
 
 	const [transferring, setTransferring] = useState(true);
+	const [notice, setNotice] = useState<{ duplicates: number } | null>(null);
+
+	useEffect(() => {
+		if (!notice) return;
+		const timer = window.setTimeout(() => setNotice(null), 5000);
+		return () => window.clearTimeout(timer);
+	}, [notice]);
+
 	const busy = transferring || engineStatus === "processing";
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
 	const outputRef = useRef<OutputOptions>({});
@@ -102,13 +111,15 @@ export function useEngineController(
 
 	async function handleUploadFiles(files: FileList | null) {
 		if (busy || !files || files.length === 0) return;
+		setNotice(null);
 		setTransferring(true);
 
 		try {
-			const newItems = await memfs.uploadFiles(files);
+			const { items, duplicates } = await memfs.uploadFiles(files);
+			if (duplicates) setNotice({ duplicates });
 
-			if (newItems.length > 0) {
-				setImages((prev) => [...prev, ...newItems]);
+			if (items.length > 0) {
+				setImages((prev) => [...prev, ...items]);
 			}
 		} catch (err) {
 			console.error("Upload failed:", err);
@@ -147,6 +158,7 @@ export function useEngineController(
 			memfs.clearOutputFiles();
 			memfs.clearInputFiles();
 			memfs.revokeAll();
+			setNotice(null);
 			outputRef.current = {};
 			imagesRef.current = [];
 			setImages([]);
@@ -185,6 +197,7 @@ export function useEngineController(
 			outputRef.current = { output_suffix, output_extension };
 			setEngineStatus("processing");
 			setEngineError(null);
+			setNotice(null);
 			clearPreviousResults();
 			run(jsonPipeline);
 		} catch (err) {
@@ -196,6 +209,7 @@ export function useEngineController(
 
 	return {
 		busy,
+		duplicateCount: notice?.duplicates ?? 0,
 		images,
 		engineStatus,
 		engineError,

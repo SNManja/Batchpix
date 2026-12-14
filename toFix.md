@@ -31,8 +31,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **07 · Respetar el nombre de salida.** `useEngineController.ts` conserva las opciones del JSON ejecutado. Al refrescar, `MemfsAccessor.ts` recalcula la ruta siguiendo las reglas de C++. Si el sufijo falta o está vacío, no agrega ninguno.
   - **Verificado.** Chromium con Playwright, WASM real y API simulada, sobre `new-frontend` base `1c6c25b`. Se procesó `foto.v1.jpg` con `invert` en cuatro ejecuciones consecutivas. La vista previa se decodificó y coincidió byte por byte con su archivo del ZIP en cada caso. Se obtuvo `foto.v1_soft.png` al editar el JSON tras iniciar, `foto.v1_processed.jpg` con `auto`, `foto.v1.jpg` sin opciones y `foto.v1.png` con sufijo vacío. El cambio de nombres quedó en `0462886`. La limpieza entre ejecuciones se verificó en el punto 06.
 
-- [ ] **08 · Evitar imágenes duplicadas por nombre.** En `uploadFiles` y `handleUploadFiles`, detectar colisiones antes de escribir en MEMFS. Propuesta pendiente de aprobación: omitir duplicados con aviso. La ruta es también el ID de React.
-  - **Prueba.** Cargar dos archivos distintos llamados `foto.jpg` juntos y por separado. Comprobar que el resultado coincida con la imagen visible y que no se repitan claves.
+- [x] **08 · Evitar imágenes duplicadas por nombre.** Se conserva la primera imagen con cada nombre y se omiten las siguientes antes de escribir en MEMFS. El contador de duplicados aparece cinco segundos junto al total.
+  - **Verificado.** Chromium con Playwright, WASM real y API simulada sobre la base `1c4d5eb`. Se cargaron imágenes distintas con el mismo nombre juntas y en cargas sucesivas. Se comprobaron los bytes originales en MEMFS, una única miniatura por nombre, el aviso en singular y plural, su desaparición y la posibilidad de volver a usar el nombre después de Clear.
 
 - [ ] **09 · Eliminar una imagen individual.** Agregar una acción en `components/Images/ImagePanel.tsx` y eliminar la entrada, su salida y sus URL. Actualizar la selección si correspondía.
   - **Prueba.** Quitar la imagen seleccionada de un lote de tres. Verificar las otras dos en la interfaz, MEMFS y el ZIP.
@@ -53,3 +53,18 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 - [ ] **14 · Soporte PPM P6.** Alinear el selector de archivos con `allowedExtensions()` y convertir P6 a una vista que el navegador pueda mostrar. Conservar los bytes originales para el motor y el ZIP. Referencia en `file-processing/image-classes/PPMImage.js`.
   - **Prueba.** Cargar y visualizar un P6, procesarlo, descargarlo y probar conversión PNG ↔ PPM. Rechazar un archivo inválido con un mensaje visible.
+
+## Problemas adicionales a revisar
+
+- [x] **15 · Procesar extensiones en mayúsculas y mixtas.** Solo se normaliza la extensión antes de detectar duplicados y guardar en MEMFS.
+  - **Verificado.** En la prueba de 08, `foto.v1.JPG`, `retrato.JpEg` y `mapa.PNG` se procesaron con `invert`. Chromium mostró las tres vistas previas y el ZIP contenía únicamente `foto.v1.jpg`, `retrato.jpeg` y `mapa.png`. La carga de otra `foto.v1.jpg` se omitió sin sobrescribir la original.
+
+- [ ] **16 · Investigar el agotamiento del pool de hilos de WASM.** Emscripten emitió advertencias en Chromium aunque las ejecuciones terminaron. El Makefile configura `PTHREAD_POOL_SIZE=5`. Comparar esa configuración con la cantidad de hilos solicitados por el motor y confirmar qué configuración usa el binario distribuido.
+  - **Prueba.** Repetir ejecuciones con una imagen y con lotes de distintos tamaños. Registrar advertencias, duración, finalización y cantidad de salidas antes y después de cualquier ajuste. Comprobar si se producen bloqueos.
+
+- [ ] **17 · Corregir los 8 errores restantes de ESLint en `memfs/MemfsAccessor.ts`.** Tipar las operaciones de MEMFS que usan `any` y quitar las variables de captura sin uso manteniendo el manejo de errores.
+  - **Prueba.** Desde `frontend-new/image-processing-engine`, ejecutar `npx eslint src/memfs/MemfsAccessor.ts` y `npm run build`. Verificar carga, procesamiento, descarga y Clear con WASM real.
+
+- [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** El aviso de 08 reemplaza el estado junto al total durante cinco segundos y puede pasar desapercibido. Se reportó que al repetir una sola imagen no se percibió el aviso. Reproducir ese caso antes de cambiar la presentación.
+  - **Propuesta.** Mostrar un aviso flotante debajo de Upload en el panel Images. Identificar el archivo si se omite uno y mostrar la cantidad si se omiten varios. Conservar el total y el estado visibles.
+  - **Prueba.** Repetir el mismo archivo en dos selecciones y luego cargar otro con igual nombre. Comprobar en escritorio y móvil que el aviso se vea en cada intento, se anuncie sin mover el foco y se cierre sin desplazar la interfaz. Verificar también el resumen de varios duplicados.

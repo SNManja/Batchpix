@@ -16,6 +16,7 @@ import type { EngineModule } from "./wasm";
 function App({ engine }: { engine: EngineModule }) {
 	const {
 		busy,
+		duplicateCount,
 		images,
 		engineStatus,
 		engineError,
@@ -89,6 +90,7 @@ function App({ engine }: { engine: EngineModule }) {
 			/>
 			<main className="workspace">
 				<ImagePanel
+					duplicateCount={duplicateCount}
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}

@@ -62,100 +62,40 @@ export class MemfsAccessor {
 		return [".jpg", ".jpeg", ".png"];
 	}
 
-	// Sube un File del browser a MEMFS bajo ORIGINAL_BASE y devuelve el ImageItem creado.
-	// Si el archivo no tiene extensión permitida, se rechaza con Error.
-	async uploadFile(
-		file: File,
-		allowedFormats?: string[],
-	): Promise<ImageItem> {
-		const allowed = (allowedFormats ?? this.allowedExtensions()).map((e) =>
-			e.toLowerCase(),
-		);
-
-		const parts = file.name.split(".");
-		const ext = parts.length > 1 ? `.${parts.pop()!.toLowerCase()}` : "";
-		if (!allowed.includes(ext)) {
-			throw new Error(`Unsupported file extension: ${file.name}`);
-		}
-
+	async uploadFiles(files: FileList | File[]) {
 		const FS = this.getFS();
-		const base = ORIGINAL_BASE.replace(/\/$/, "");
-		const dest = `${base}/${file.name}`;
+		if (!FS.writeFile) throw new Error("MEMFS write unavailable");
+		this.ensureDirExists(ORIGINAL_BASE);
 
-		// intentar crear directorio si no existe (Emscripten FS)
-		try {
-			const exists = !!FS.analyzePath?.(base)?.exists;
-			if (!exists) {
-				try {
-					(this.engine.FS as any).mkdir(base);
-				} catch (e) {
-					// ignore mkdir errors (may already exist)
-				}
+		// Incluir tanto las imágenes ya cargadas como las de esta selección.
+		const names = new Set(FS.readdir(ORIGINAL_BASE));
+		const allowed = this.allowedExtensions();
+		const items: ImageItem[] = [];
+		let duplicates = 0;
+
+		for (const file of Array.from(files)) {
+			const dot = file.name.lastIndexOf(".");
+			const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+			if (!allowed.includes(ext)) {
+				console.warn("Skipped unsupported file:", file.name);
+				continue;
 			}
-		} catch {
-			/* ignore */
+
+			const name = file.name.slice(0, dot) + ext;
+			if (names.has(name)) {
+				duplicates++;
+				continue;
+			}
+
+			const path = `${ORIGINAL_BASE}/${name}`;
+			const bytes = new Uint8Array(await file.arrayBuffer());
+			FS.writeFile(path, bytes);
+			names.add(name);
+			items.push(await this.getImageItem(path));
 		}
-
-		// leer File a ArrayBuffer y escribir como Uint8Array
-		const buffer = await file.arrayBuffer();
-		const data = new Uint8Array(buffer);
-
-		try {
-			(this.engine.FS as any).writeFile(dest, data);
-		} catch (err) {
-			console.error("Failed to write file to MEMFS:", err);
-			throw err;
-		}
-
-		// devolver item ya construido
-		return this.getImageItem(dest);
+		return { items, duplicates };
 	}
 
-	// Sube varios archivos; filtra por allowedFormats internamente.
-	// Acepta FileList o Array<File>. Devuelve sólo los ImageItem creados (skipa no válidos).
-	async uploadFiles(
-		files: FileList | File[],
-		allowedFormats?: string[],
-	): Promise<ImageItem[]> {
-		const arr: File[] = Array.isArray(files) ? files : Array.from(files);
-		const allowed = (allowedFormats ?? this.allowedExtensions()).map((e) =>
-			e.toLowerCase(),
-		);
-
-		const toUpload: File[] = [];
-		const skipped: string[] = [];
-
-		for (const f of arr) {
-			const parts = f.name.split(".");
-			const ext =
-				parts.length > 1 ? `.${parts.pop()!.toLowerCase()}` : "";
-			if (allowed.includes(ext)) {
-				toUpload.push(f);
-			} else {
-				skipped.push(f.name);
-			}
-		}
-
-		if (skipped.length > 0) {
-			console.warn("Skipped files (unsupported format):", skipped);
-		}
-
-		const out: ImageItem[] = [];
-		for (const f of toUpload) {
-			try {
-				const item = await this.uploadFile(f, allowed);
-				out.push(item);
-			} catch (err) {
-				console.warn(
-					"Skipping upload of file due to error:",
-					f.name,
-					err,
-				);
-				throw err;
-			}
-		}
-		return out;
-	}
 	// Devuelve el FS tipado o lanza si no está disponible
 	private getFS(): FSLike {
 		if (

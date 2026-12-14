@@ -73,3 +73,7 @@
 	transform: none;
 	box-shadow: none;
 }
+
+.upload-notice {
+	color: var(--text);
+}
