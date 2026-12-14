@@ -10,10 +10,11 @@ type Action = "apply" | "copy";
 type PresetCardProps = {
 	preset: PresetListItem;
 	showToast: ShowToast;
+	onDelete?: (preset: PresetListItem) => void;
 	onApply: (presetJson: string) => void;
 };
 
-export function PresetCard({ preset, onApply, showToast }: PresetCardProps) {
+export function PresetCard({ preset, onApply, onDelete, showToast }: PresetCardProps) {
 	const cachedJsonRef = useRef<string | null>(null);
 	const [pending, setPending] = useState<Action | null>(null);
 	const [completed, setCompleted] = useState<Action | null>(null);
@@ -84,6 +85,20 @@ export function PresetCard({ preset, onApply, showToast }: PresetCardProps) {
 						{action === "copy" && "Copy JSON"}
 					</button>
 				))}
+				{onDelete && (
+					<button
+						type="button"
+						className="btn preset-card__delete"
+						aria-label={`Delete ${preset.name}`}
+						title="Delete preset"
+						disabled={pending !== null}
+						onClick={() => onDelete(preset)}
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
+						</svg>
+					</button>
+				)}
 			</div>
 		</article>
 	);

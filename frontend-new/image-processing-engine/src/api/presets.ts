@@ -154,3 +154,12 @@ export async function publishPreset(
 
 	return parsedBody as PublishedPresetResponse;
 }
+
+export async function deletePreset(id: string): Promise<void> {
+	const response = await fetch(`/api/presets/${encodeURIComponent(id)}`, {
+		method: "DELETE",
+		credentials: "include",
+	});
+	if (response.status === 401) throw new PresetSignInRequired();
+	if (response.status !== 204) throw new Error("Failed to delete preset");
+}

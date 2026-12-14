@@ -80,10 +80,9 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Gestión de presets publicados
 
-- [ ] **22 · Permitir que cada usuario elimine sus propios presets (prioridad alta).** Actualmente el autor puede publicar un preset, pero no retirarlo de My presets ni de Community.
-  - **Backend.** Agregar `DELETE /api/presets/:id`. Validar el ID y obtener el usuario desde la sesión. Ejecutar un único borrado condicionado por `id` y `creator_id`. Responder 204 si se eliminó, 401 sin sesión y 404 si el preset no existe o pertenece a otro usuario.
-  - **Frontend.** En My presets, ofrecer Eliminar en cada tarjeta. Pedir confirmación con el nombre y aclarar que se quitará también de Community. Evitar envíos repetidos, esperar la respuesta y mostrar un toast. Al completar, actualizar la lista y la paginación conservando búsqueda y orden. Mantener intacto el JSON del editor.
-  - **Prueba.** Publicar con A. Verificar que cancelar, intentar borrar con B y hacerlo sin sesión dejan el preset intacto. Borrar con A y comprobar que desaparece de ambas listas y que ya no se puede obtener por ID. Probar la última tarjeta de una página, la biblioteca vacía y el fallo de red.
+- [x] **22 · Permitir que cada usuario elimine sus propios presets.** My presets pide confirmación antes de eliminar el preset de ambas listas. La API valida la sesión y comprueba la autoría en la misma sentencia de borrado.
+  - **Verificado sobre la base `5d4c1a2`.** Fastify con PostgreSQL 16 temporal y dos cuentas. Se probaron UUID inválido, sesiones inválidas, intento ajeno, borrado del propietario y borrado repetido. Se comprobó que el preset desaparece de ambas listas y deja de recuperarse por ID.
+  - **Interfaz.** Chromium con API simulada. Se probaron cancelar, Escape, bloqueo durante la solicitud, fallo de red, avisos, última tarjeta de una página y biblioteca vacía. Se conservaron la búsqueda, el orden y el JSON del editor.
 
 ## Sesiones y vinculación de cuentas
 
@@ -91,6 +90,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado.** Sobre la base `e1df08b`, `node --test test/auth-logging.test.js` desde `backend` con Fastify y datos simulados de Google y PostgreSQL. Comprobados login, lectura de perfil, logout, ausencia de los valores de prueba en logs y continuidad de los logs de otras rutas. La corrección no borra registros históricos.
 - [x] **24 · Evitar asociar identidades nuevas por coincidencia de correo.** El proveedor y el identificador estable determinan la cuenta. Las altas exigen correo verificado. Un correo ya registrado con otra identidad devuelve 403. No se ofrece vinculación manual de cuentas.
   - **Verificado.** Fastify con PostgreSQL 16 aislado y Google simulado, base `e1df08b`. Identidad conocida con correo cambiado, alta nueva, correo sin verificar, dos identidades distintas con igual correo y altas concurrentes. La coincidencia de correo no emitió cookie ni creó sesión.
-- [x] **25 · Centralizar autenticación de rutas privadas.** El preHandler `requireAuth` obtiene `request.user.id` desde la sesión. El borrado de 22 deberá comprobar además la propiedad del preset.
+- [x] **25 · Centralizar autenticación de rutas privadas.** El preHandler `requireAuth` obtiene `request.user.id` desde la sesión. El borrado de 22 comprueba además la propiedad del preset.
   - **Verificado.** Las cuatro rutas privadas rechazaron cookies ausentes, malformadas, desconocidas, expiradas y revocadas. Con sesión válida, el perfil, el cambio de nombre y la publicación usaron el usuario autenticado. Se comprobó el aislamiento de My presets y el acceso público a Community y al pipeline.
 - [ ] **26 · Validar el tipo de pipeline al publicar.** En las pruebas de 25, un array enviado directamente a `POST /api/publishPreset` produjo un 500. React lo serializa como texto JSON y ese formato pasó la prueba. Definir el contrato y devolver 400 ante formatos no admitidos.

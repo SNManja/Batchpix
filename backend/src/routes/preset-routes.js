@@ -1,5 +1,6 @@
 import {
 	createPreset,
+	deletePreset,
 	getPipelineFromPresetID,
 	getPresets,
 	getUserPresets,
@@ -20,6 +21,22 @@ export default async function presetRoutes(app) {
 			},
 		},
 		createPreset,
+	);
+	app.delete(
+		"/api/presets/:id",
+		{
+			preHandler: app.requireAuth,
+			schema: {
+				params: {
+					type: "object",
+					required: ["id"],
+					properties: {
+						id: { type: "string", format: "uuid", maxLength: 36 },
+					},
+				},
+			},
+		},
+		deletePreset,
 	);
 	app.get("/api/pipeline/:id", getPipelineFromPresetID);
 }

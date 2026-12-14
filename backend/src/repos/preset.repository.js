@@ -139,3 +139,7 @@ export async function fetchPresetPipelineById(db, id) {
 	const row = await db("presets").select(["pipeline"]).where({ id }).first();
 	return row?.pipeline ?? null;
 }
+
+export async function deletePresetByOwner(db, presetId, userId) {
+	return db("presets").where({ id: presetId, creator_id: userId }).del();
+}

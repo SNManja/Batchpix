@@ -389,3 +389,78 @@
 .preset-modal__empty button {
 	margin-top: 20px;
 }
+
+.preset-card__actions .preset-card__delete {
+	flex: 0 0 34px;
+	padding: 0;
+	background: transparent;
+	border-color: transparent;
+	color: var(--text-muted);
+}
+
+.preset-card__delete:is(:hover, :focus-visible) {
+	color: #ff9696;
+	border-color: #703f40;
+	background: #402b2c;
+}
+
+.preset-delete {
+	width: min(420px, calc(100% - 32px));
+	padding: 22px;
+	background: var(--panel);
+	color: var(--text);
+	border: 1px solid #454546;
+	border-radius: 12px;
+	box-shadow: 0 16px 60px #0008;
+}
+
+.preset-delete::backdrop {
+	background: #0009;
+}
+
+.preset-delete h3 {
+	margin: 0;
+	font-size: 18px;
+}
+
+.preset-delete__item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px;
+	margin-top: 16px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--panel-strong);
+	overflow-wrap: anywhere;
+}
+
+.preset-delete__item svg {
+	width: 36px;
+	flex: none;
+	border-radius: var(--radius-control);
+}
+
+.preset-delete p {
+	margin: 14px 0 22px;
+	color: #c2c2c6;
+	line-height: 1.55;
+}
+
+.preset-delete__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.preset-delete__confirm {
+	background: #b63540;
+	color: white;
+	border-color: #cd4851;
+}
+
+.preset-delete__confirm:hover:not(:disabled) {
+	background: #c23b47;
+	border-color: #dc555d;
+}

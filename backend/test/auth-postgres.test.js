@@ -116,6 +116,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 				["PATCH", "/api/me/updateUsername"],
 				["GET", "/api/userPresets"],
 				["POST", "/api/publishPreset"],
+				["DELETE", "/api/presets/" + randomUUID()],
 			]) {
 				const res = await app.inject({ method, url, cookies: session_id ? { session_id } : {} });
 				assert.equal(res.statusCode, 401, url);
@@ -148,5 +149,36 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal(community.json().items.length, 1);
 		const pipeline = await app.inject({ url: "/api/pipeline/" + publish.json().id });
 		assert.equal(pipeline.statusCode, 200);
+	});
+
+	await t.test("only the owner can delete a preset from both libraries", async () => {
+		const cookies = { session_id: await createSession(db, id) };
+		const otherId = await login({ provider_user_id: "other", email: "other@example.test" });
+		const other = { session_id: await createSession(db, otherId) };
+		const publish = await app.inject({
+			method: "POST", url: "/api/publishPreset", cookies,
+			payload: { name: "Delete me", pipeline: JSON.stringify([{ filter: "invert" }]) },
+		});
+		assert.equal(publish.statusCode, 201);
+		const presetId = publish.json().id;
+		const url = "/api/presets/" + presetId;
+		const invalid = await app.inject({ method: "DELETE", url: "/api/presets/bad-id", cookies });
+		assert.equal(invalid.statusCode, 400);
+		const denied = await app.inject({
+			method: "DELETE", url, cookies: other, payload: { creator_id: id },
+		});
+		assert.equal(denied.statusCode, 404);
+		const pipeline = "/api/pipeline/" + presetId;
+		assert.equal((await app.inject({ url: pipeline })).statusCode, 200);
+		const success = await app.inject({ method: "DELETE", url, cookies });
+		assert.equal(success.statusCode, 204);
+		assert.equal(success.body, "");
+		assert.equal((await app.inject({ method: "DELETE", url, cookies })).statusCode, 404);
+		assert.equal((await app.inject({ url: pipeline })).statusCode, 404);
+		for (const list of ["/api/communityPresets", "/api/userPresets"]) {
+			const res = await app.inject({ url: list, cookies });
+			assert.equal(res.statusCode, 200);
+			assert.equal(res.json().items.some(item => item.id === presetId), false);
+		}
 	});
 });

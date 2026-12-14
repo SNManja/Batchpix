@@ -78,7 +78,7 @@ El botón de acceso navega a `/api/auth/google/start`. Fastify guarda el estado 
 
 Fastify crea una sesión de 30 días, envía su identificador en la cookie HttpOnly `session_id` y redirige a `PUBLIC_BASE_URL`. React consulta `GET /api/me` y solicita un nombre de usuario si falta. El servidor comprueba expiración y revocación al recuperar la sesión. Cerrar sesión revoca el registro y elimina la cookie.
 
-[El plugin de autenticación](backend/src/plugins/auth.js) registra `requireAuth` como preHandler para el perfil, la edición del nombre, los presets personales y la publicación. Valida el formato de la cookie, la expiración y la revocación. Las rutas privadas reciben `request.user.id` desde la sesión o responden 401. Cada operación debe verificar además la propiedad del recurso cuando corresponda. Community y la lectura de pipelines siguen siendo públicas.
+[El plugin de autenticación](backend/src/plugins/auth.js) registra `requireAuth` como preHandler para el perfil, la edición del nombre, los presets personales, la publicación y el borrado. Valida el formato de la cookie, la expiración y la revocación. Las rutas privadas reciben `request.user.id` desde la sesión o responden 401. Cada operación debe verificar además la propiedad del recurso cuando corresponda. Community y la lectura de pipelines siguen siendo públicas.
 
 Desde `backend`, `npm test` comprueba los logs con proveedores simulados. Para incluir las pruebas de sesiones, concurrencia y autoría, definir `BATCHPIX_TEST_DATABASE_URL` con una base aislada de PostgreSQL 16. Las pruebas crean y eliminan un esquema temporal y simulan Google.
 
@@ -93,6 +93,7 @@ Desde `backend`, `npm test` comprueba los logs con proveedores simulados. Para i
 | `GET /api/communityPresets` · `GET /api/userPresets` | Listar los presets de la comunidad o los del usuario autenticado. |
 | `GET /api/pipeline/:id` | Recuperar los pasos de un preset por ID. |
 | `POST /api/publishPreset` | Publicar con sesión válida y nombre de usuario. Devuelve el ID creado. |
+| `DELETE /api/presets/:id` | Valida el UUID y elimina el preset si el autor coincide con la sesión. Devuelve 204 al borrar, 400 por ID inválido, 401 sin sesión y 404 si no existe o es ajeno. |
 
 El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `sessions` con `users.id`. Cada preset tiene un autor en `presets.creator_id`, pasos en una columna JSONB y un [hash único](backend/src/utils/presetHash.js) calculado sobre el nombre y el pipeline. **My presets** filtra por autor. Los presets publicados también aparecen en **Community**.
 
@@ -101,6 +102,7 @@ El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `
 - **Buscar.** [PresetModal](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetModal.tsx) espera 400 ms tras editar la búsqueda y cancela solicitudes anteriores. La API recibe `q`, `sort`, `order`, `page` y `limit`. Devuelve metadatos en `items` y paginación en `pagination`. A–Z usa `sort=name&order=ASC`.
 - **Aplicar o copiar.** [PresetCard](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar. `App` pasa `showToast` por `ModalsHost` y `PresetModal` hasta la tarjeta. La confirmación identifica el preset después de escribir en el portapapeles o enviar el texto al editor. La pila mantiene su posición en la esquina inferior derecha al abrir o cerrar Presets y se muestra por encima del modal.
 - **Publicar.** [PublishModal](frontend-new/image-processing-engine/src/components/Modals/PublishModal/PublishModal.tsx) extrae el array de pasos. El [cliente](frontend-new/image-processing-engine/src/api/presets.ts) lo serializa como texto JSON en el campo `pipeline` junto con `name` y `description`. El servidor obtiene el autor de la sesión. Las opciones de salida y las estadísticas del documento original quedan fuera del preset.
+- **Eliminar.** My presets abre [DeletePresetDialog](frontend-new/image-processing-engine/src/components/Modals/PresetsModal/DeletePresetDialog.tsx). Al confirmar, el cliente envía solo el ID del preset. El repositorio condiciona la eliminación por `id` y `creator_id` en una sola sentencia. Ambas listas consultan la misma tabla. Tras la respuesta, la biblioteca vuelve a consultar la página conservando búsqueda y orden, y retrocede si la página dejó de existir. El editor conserva su copia del pipeline.
 
 ## Entorno local
 

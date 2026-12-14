@@ -1,4 +1,5 @@
 import {
+	deletePresetByOwner,
 	fetchPresetPipelineById,
 	fetchPresets,
 	fetchPresetsByCreator,
@@ -132,4 +133,14 @@ export async function getPipelineFromPresetID(request, reply) {
 	} catch (error) {
 		return reply.code(500).send({ error: "Failed to fetch pipeline" });
 	}
+}
+
+export async function deletePreset(request, reply) {
+	const deleted = await deletePresetByOwner(
+		request.server.db,
+		request.params.id,
+		request.user.id,
+	);
+	if (!deleted) return reply.code(404).send({ error: "Preset not found" });
+	return reply.code(204).send();
 }

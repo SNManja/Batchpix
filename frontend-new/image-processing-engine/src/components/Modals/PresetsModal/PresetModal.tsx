@@ -1,11 +1,13 @@
 import type { ShowToast } from "../../../hooks/useToast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+	deletePreset,
 	fetchCommunityPresets,
 	fetchUserPresets,
 	PresetSignInRequired,
 	type PresetSort,
 } from "../../../api/presets";
+import { DeletePresetDialog } from "./DeletePresetDialog";
 import { PresetCard } from "./PresetCard";
 import { PresetMark } from "./PresetMark";
 import "./PresetModal.css";
@@ -75,7 +77,9 @@ export function PresetModal({
 }) {
 	const [section, setSection] = useState<"mine" | "community">("community");
 	const searchRef = useRef<HTMLInputElement>(null);
-	const [retry, setRetry] = useState(0);
+	const [toDelete, setToDelete] = useState<PresetListItem | null>(null);
+	const [deleting, setDeleting] = useState(false);
+	const [revision, setRevision] = useState(0);
 	const [inputValue, setInputValue] = useState("");
 	const [sort, setSort] = useState<PresetSort>("newest");
 	const [result, setResult] = useState<{
@@ -92,7 +96,7 @@ export function PresetModal({
 
 	const debouncedQuery = useDebounce(inputValue, 400, handleDebouncedQuery);
 
-	const key = JSON.stringify([section, debouncedQuery, sort, page, retry]);
+	const key = JSON.stringify([section, debouncedQuery, sort, page, revision]);
 	const current = result?.key === key ? result : undefined;
 	const paginationInfo = current?.pagination;
 
@@ -122,7 +126,13 @@ export function PresetModal({
 					page,
 					controller.signal,
 				);
-				if (!controller.signal.aborted) setResult({ key, items, pagination });
+				if (controller.signal.aborted) return;
+				const lastPage = Math.max(1, pagination.totalPages);
+				if (page > lastPage) {
+					setPage(lastPage);
+					return;
+				}
+				setResult({ key, items, pagination });
 			} catch (err) {
 				if (controller.signal.aborted) return;
 				setResult({
@@ -140,6 +150,27 @@ export function PresetModal({
 		};
 	}, [debouncedQuery, sort, section, page, key]);
 
+	async function confirmDelete() {
+		if (!toDelete || deleting) return;
+		setDeleting(true);
+		try {
+			await deletePreset(toDelete.id);
+			setRevision((v) => v + 1);
+			showToast({ type: "success", title: "Preset deleted", message: toDelete.name });
+		} catch (error) {
+			showToast({
+				type: "error",
+				title: "Couldn’t delete preset",
+				message: error instanceof PresetSignInRequired
+					? "Sign in again to delete this preset."
+					: "Check your connection and try again.",
+			});
+		} finally {
+			setDeleting(false);
+			setToDelete(null);
+		}
+	}
+
 	if (!open) return null;
 
 	function emptyState() {
@@ -150,7 +181,7 @@ export function PresetModal({
 				<>
 					<h3>Couldn’t load presets</h3>
 					<p>Check your connection and try again.</p>
-					<button className="btn btn-secondary" onClick={() => setRetry(retry + 1)}>
+					<button className="btn btn-secondary" onClick={() => setRevision((v) => v + 1)}>
 						Try again
 					</button>
 				</>
@@ -267,6 +298,7 @@ export function PresetModal({
 									key={preset.id}
 									preset={preset}
 									onApply={onApply}
+									onDelete={section === "mine" ? setToDelete : undefined}
 									showToast={showToast}
 								/>
 							))}
@@ -310,6 +342,14 @@ export function PresetModal({
 							Next
 						</button>
 					</footer>
+				)}
+				{toDelete && (
+					<DeletePresetDialog
+						preset={toDelete}
+						deleting={deleting}
+						onCancel={() => setToDelete(null)}
+						onConfirm={confirmDelete}
+					/>
 				)}
 			</div>
 		</div>
