@@ -7,6 +7,16 @@ type ImageViewerProps = {
 	engineStatus: EngineStatus;
 };
 
+function PreviewTitle({ label, path }: { label: string; path?: string | null }) {
+	const format = path?.split(".").pop()?.toUpperCase();
+	return (
+		<h3 className="viewer-card-title">
+			{label}
+			{format && <span>{format}</span>}
+		</h3>
+	);
+}
+
 export function ImageViewer({
 	imagePresentation,
 	engineStatus,
@@ -27,7 +37,7 @@ export function ImageViewer({
 		<div className="image-viewer">
 			<div className="viewer-stage">
 				<div className="viewer-card">
-					<h3 className="viewer-card-title">Original</h3>
+					<PreviewTitle label="Original" path={name} />
 					<ImageSlot
 						src={originalSrc}
 						alt={`${name} original`}
@@ -38,18 +48,16 @@ export function ImageViewer({
 				</div>
 
 				<div className="viewer-card">
-					<h3 className="viewer-card-title">Processed</h3>
+					<PreviewTitle label="Processed" path={hasProcessedFile ? processedPath : null} />
 					<ImageSlot
 						src={processedSrc}
 						alt={`${name} processed`}
 						engineStatus={engineStatus}
-						missingLabel={hasProcessedFile ? "Processed preview unavailable" : processedPath ? "Processed not found" : "Run the pipeline to generate output."}
+						missingLabel={hasProcessedFile ? "Processed preview unavailable" : processedPath ? "Processed not found" : "Click Process to see the result."}
 						isOriginal={false}
 					/>
 				</div>
 			</div>
-
-			{/* Engine status shown as simple indicator; errors are handled by parent */}
 		</div>
 	);
 }

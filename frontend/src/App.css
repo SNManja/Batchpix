@@ -129,7 +129,7 @@ button {
 
 .panel-header {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
 	padding: 16px 18px 14px;
@@ -168,7 +168,7 @@ button {
 }
 
 .panel-subtitle {
-	margin: 4px 0 0;
+	margin: 0;
 	color: var(--text-muted);
 	font-size: 0.92rem;
 }
@@ -239,14 +239,6 @@ button {
 
 /* IMAGE PANEL */
 
-.image-viewer {
-	display: flex;
-	flex-direction: column;
-	flex: 1;
-	min-height: 0;
-	background: var(--panel);
-}
-
 .viewer-mode-switch {
 	display: inline-flex;
 	align-self: flex-start;
@@ -275,31 +267,6 @@ button {
 .viewer-mode-switch button.active {
 	background: #3a3a3c;
 	color: var(--text);
-}
-
-.viewer-stage {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 16px;
-	flex: 1;
-	min-height: 0;
-}
-
-.viewer-card {
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	background: var(--panel-soft);
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	padding: 14px;
-}
-
-.viewer-card-title {
-	margin: 0 0 12px;
-	font-size: 0.94rem;
-	font-weight: 600;
-	color: var(--text-muted);
 }
 
 .viewer-placeholder {
