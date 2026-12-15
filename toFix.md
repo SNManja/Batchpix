@@ -14,8 +14,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **02 · Validar la estructura antes de procesar.** `pipelineValidation.ts` centraliza los errores que muestra el editor y usa el botón Process para bloquear entradas inválidas.
   - **Verificado.** Texto vacío, JSON roto, `null`, `[]`, `{}`, `{"pipeline":{}}` y `{"pipeline":[]}` mostraron un error y mantuvieron el motor en reposo. Al corregir a `{"pipeline":[{"filter":"invert"}]}`, desapareció el aviso y el WASM completó el lote de ejemplo. Emscripten avisó que se agotaron los hilos disponibles en el pool durante la prueba.
 
-- [x] **03 · Conservar el JSON al cambiar de modo.** El editor sigue montado mientras está oculto en el modo visual.
-  - **Verificado.** Se conservó el texto al volver a Advanced. El editor aceptó foco y deshacer. Un preset aplicado con el editor oculto apareció al volver a mostrarlo.
+- [x] **03 · Conservar el JSON al cambiar de modo.** El hook conserva el texto del documento al desmontar CodeMirror. El historial de deshacer se trata en 31.
+  - **Verificado.** Se conservó el texto al volver a Advanced y se mostró el preset aplicado en modo visual. La prueba histórica de deshacer corresponde al editor anterior.
 
 - [x] **04 · Corregir la paginación vacía.** `PresetModal.tsx` muestra el pie solo cuando el total es positivo.
   - **Verificado.** En ambas pestañas, una búsqueda sin coincidencias mostró el mensaje de lista vacía sin paginación. Los controles volvieron al quitar la búsqueda.
@@ -45,14 +45,14 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **11 · Referencia del esquema JSON.** Añadir una pestaña al modal de 10 con la estructura del pipeline, opciones de salida, estadísticas y un ejemplo válido. Ver `index.html` del frontend clásico.
   - **Prueba.** Alternar ambas pestañas y procesar el ejemplo en el editor.
 
-- [ ] **12 · Presets incorporados.** Añadir Built-in a `PresetModal`, leer `/presets/*.json` desde MEMFS y permitir aplicar o copiar sin pedir un ID al backend. Ver `ui/init/presetsSetup.js`.
-  - **Prueba.** Con la API desconectada, listar los archivos disponibles, aplicar uno y copiar su JSON. Verificar que Mine y Community sigan funcionando con la API.
+- [x] **12 · Presets incorporados.** Built-in lee ocho documentos completos de MEMFS y permite copiarlos o aplicarlos en la demo y la aplicación completa (`2a0e552`).
+  - **Verificado en `27c57df`.** En Chromium con la API desconectada se listaron los ocho presets, se copió el JSON de uno y se aplicaron sus pasos en Friendly. Con la API simulada se comprobó la navegación entre Community, My presets y Built-in. El fallo de salud al desconectar la API se registra en 39.
 
 - [ ] **13 · Vista ampliada.** Abrir el original o el resultado desde `components/Images/ImageSlot.tsx` en un modal accesible. Referencia en [`ui/init/imageDisplaySetup.js`](https://github.com/SNManja/Batchpix/blob/legacy-frontend/frontend/ui/init/imageDisplaySetup.js).
   - **Prueba.** Abrir ambas imágenes con clic y teclado, comprobar proporciones y cerrar con Escape conservando la selección.
 
 - [x] **14 · Vista previa y validación de PPM P6.** Se validan las cargas antes de escribir en MEMFS. El visor muestra originales y resultados mediante un PNG temporal sin modificar los archivos del lote.
-  - **Verificado sobre `bad0204` con los cambios locales.** Chromium y WASM real en la demo compilada. Se comprobó el primer píxel de `gato.ppm`, la carga de un `.PPM` junto a un archivo truncado con aviso, la inversión de un P6, ambas conversiones PNG ↔ PPM, el contenido del ZIP, Clear y el borrado individual.
+  - **Verificado en `27c57df`.** Chromium y WASM real en la demo compilada. Se comprobó la vista de un original de 16 bits, el límite de 2048 píxeles para una vista de 4096, el primer píxel de `gato.ppm`, la carga de un `.PPM` junto a un archivo truncado con aviso, la inversión de un P6, ambas conversiones PNG ↔ PPM, el contenido del ZIP, Clear y el borrado individual.
 
 ## Problemas adicionales a revisar
 
@@ -62,8 +62,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **16 · Investigar el agotamiento del pool de hilos de WASM.** Emscripten emitió advertencias en Chromium aunque las ejecuciones terminaron. El Makefile configura `PTHREAD_POOL_SIZE=5`. Comparar esa configuración con la cantidad de hilos solicitados por el motor y confirmar qué configuración usa el binario distribuido.
   - **Prueba.** Repetir ejecuciones con una imagen y con lotes de distintos tamaños. Registrar advertencias, duración, finalización y cantidad de salidas antes y después de cualquier ajuste. Comprobar si se producen bloqueos.
 
-- [ ] **17 · Corregir los 6 errores restantes de ESLint en `memfs/MemfsAccessor.ts`.** Tipar las operaciones de MEMFS que usan `any` y quitar las variables de captura sin uso manteniendo el manejo de errores.
-  - **Prueba.** Desde `frontend`, ejecutar `npx eslint src/memfs/MemfsAccessor.ts` y `npm run build`. Verificar carga, procesamiento, descarga y Clear con WASM real.
+- [x] **17 · Corregir los errores de ESLint en `memfs/MemfsAccessor.ts`.** Las operaciones de MEMFS usan tipos explícitos.
+  - **Verificado en `27c57df`.** Pasaron ESLint sobre el archivo y la compilación de producción. En Chromium con WASM real se probó Clear, carga, procesamiento y descarga de un ZIP.
 
 - [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** Se implementó una pila de hasta tres avisos en la esquina inferior derecha. Cada carga indica el archivo omitido o el total de duplicados. Se conservan el contador y el estado del panel.
   - **Verificado.** En Chromium con Playwright sobre la base `26d175a`, se repitieron archivos en cargas sucesivas. Se comprobó el resumen de varios duplicados, la espera del cuarto aviso, el cierre individual, la pausa al pasar el mouse y el cierre automático. Se revisaron capturas a 1280 × 720 y 390 × 844.
@@ -71,12 +71,12 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Avisos temporales en acciones del usuario
 
-- [x] **19 · Copiar y aplicar presets.** La tarjeta confirma el nombre del preset al copiar o aplicar el pipeline y distingue los fallos de carga, portapapeles y editor. Reutilizar este flujo en los presets incorporados de 12.
+- [x] **19 · Copiar y aplicar presets.** La tarjeta confirma el nombre del preset al copiar o aplicar el pipeline y distingue los fallos de carga, portapapeles y editor. Los presets incorporados de 12 usan el mismo flujo.
   - **Verificado.** Chromium con Playwright y API simulada sobre la base `a2e75e2`. Se comprobó el JSON del portapapeles, el filtro aplicado en CodeMirror y los avisos apilados sobre el modal. Un HTTP 500 y una escritura rechazada mostraron errores sin confirmar éxito. Se probó Apply en My presets a 390 × 844 sin desbordamiento horizontal.
 - [ ] **20 · Publicar presets.** Confirmar la publicación tras la respuesta del servidor. Conservar los errores de validación en el formulario.
   - **Prueba.** Simular una publicación correcta y otra rechazada. Mostrar el éxito solo en la primera.
-- [ ] **21 · Descargas y carga de formatos incompatibles.** Sustituir el alert de error del ZIP por un aviso y resumir los archivos de formato no admitido que hoy solo aparecen en consola.
-  - **Prueba.** Simular un fallo de ZIP y una carga mixta. Confirmar que la interfaz sigue disponible y las imágenes válidas se conservan.
+- [x] **21 · Descargas y carga de formatos incompatibles.** El controlador usa avisos para los fallos de descarga y los archivos omitidos.
+  - **Verificado en `27c57df`.** En Chromium se intentó descargar con la carpeta de salida vacía y apareció **Download failed**. Al cargar un GIF y un PNG juntos, se avisó del GIF omitido y se pudo procesar y descargar el PNG.
 
 ## Gestión de presets publicados
 
@@ -121,14 +121,23 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **35 · Evaluar cómo ampliar el catálogo y mejorar las categorías de filtros.** Revisar el [registro del motor](engine/src/registry/init_filter_registry.cpp), identificar efectos que faltan y comparar posibles agrupaciones para Friendly y Help. Priorizar los candidatos según su utilidad, el costo de implementación y el rendimiento en WASM.
   - **Resultado esperado.** Documentar una selección de filtros con ejemplos de uso y un mapa de categorías. Comprobar que todos los filtros actuales se puedan encontrar en ambos paneles y que los presets conserven sus identificadores.
 
-- [ ] **36 · Elegir el formato de salida desde Friendly.** Ofrecer `auto` (conservar el formato de cada entrada), `.png`, `.jpg` y `.ppm`. Conservar la selección y el sufijo existente al alternar con Advanced.
-  - **Motor.** El [código de salida](engine/src/cli/pipeline_via_JSON.cpp) ya interpreta `output_extension` sin punto y admite también `jpeg`. Exponer los formatos válidos desde el motor vía WASM para construir el selector y validar la salida con la misma lista. Conservar la compatibilidad con JSON que use `jpeg`.
-  - **Colisiones.** Permitir entradas con el mismo nombre base y distinta extensión. Comparar las rutas de salida calculadas por `processedPathFor()`. Si el formato elegido genera duplicados, conservar la selección anterior y mostrar un toast de advertencia que identifique las entradas y la salida en conflicto. Si la colisión aparece al agregar imágenes, volver a `auto` y avisar del cambio.
-  - **Antes de procesar.** Repetir la validación con el JSON que se va a ejecutar, incluidos cambios desde Advanced o presets. Si hay colisiones, mostrar el aviso y bloquear la ejecución antes de limpiar las salidas anteriores.
-  - **Prueba de colisiones.** Cargar `foto.jpg` y `foto.png` en `auto` y comprobar que se conservan ambas salidas. Intentar elegir PNG, JPG y PPM y verificar el aviso y la selección intacta. Repetir agregando la segunda imagen con PNG ya seleccionado y comprobar el regreso a `auto`. Forzar PNG desde Advanced y desde un preset y verificar que Process conserve los resultados previos.
-  - **Prueba.** Procesar un lote mixto con WASM real en los cuatro modos, con y sin sufijo. Cambiar de formato entre ejecuciones y verificar que el original, las miniaturas y la vista del resultado correspondan a la imagen seleccionada. Comparar nombres, formatos y píxeles con el ZIP. Para PPM P6, comprobar las vistas previas de 14.
+## Formatos de salida y conversión por lotes
 
-### Propuestas para evaluar
+- [x] **36 · Elegir el formato de salida desde Friendly.** El selector usa los formatos expuestos por WASM y conserva los campos del documento. Al detectar nombres base repetidos, Friendly bloquea el selector en Auto. Advanced, la CLI y WASM rechazan las rutas de imagen duplicadas antes de procesar.
+  - **Verificado en `afa5509` y `b9bbafc`.** Con `foto.jpg` y `foto.png`, Auto conservó ambas salidas. La CLI rechazó conversiones a PNG, JPG, JPEG y PPM. React y WASM conservaron las salidas anteriores al rechazar una conversión. En Chromium se probaron los cuatro modos de Friendly, el sufijo, la extensión `jpeg` desde Advanced, el regreso a Auto con aviso al agregar una imagen, el candado con mouse y teclado y el desbloqueo al quitarla. Ver también 07 y 14.
+
+- [x] **37 · Convertir sin filtros.** El array `pipeline` sigue siendo obligatorio. Se acepta vacío si `output_extension` es `png`, `jpg`, `jpeg` o `ppm`.
+  - **Verificado en `bad0204`.** La CLI produjo archivos idénticos al ajuste lineal neutro para las cuatro extensiones y rechazó Auto, formatos inválidos y colisiones sin filtros. En la demo se comprobó el JSON de Friendly en Advanced y el ZIP con `mountain.png` y `gato.png`.
+
+- [ ] **38 · Evitar colisiones de estadísticas con Auto.** `calcStatistics` quita la extensión al formar el nombre del JSON. Dar a cada salida un nombre de estadísticas único y actualizar la limpieza individual en `MemfsAccessor.deleteImage`.
+  - **Prueba.** Procesar `foto.jpg` y `foto.png` con Auto, un filtro y estadísticas. Comprobar que el ZIP contiene dos JSON con los valores correctos y que al borrar una entrada se conservan los archivos de la otra.
+
+## Conectividad de la aplicación completa
+
+- [ ] **39 · Manejar fallos de las consultas de salud al iniciar.** El efecto de `App.tsx` que consulta Fastify y PostgreSQL deja una promesa rechazada si el servicio no responde. En Chromium sobre `27c57df`, con la API desconectada, se observó `Failed to fetch` aunque la biblioteca local siguió funcionando.
+  - **Prueba.** Simular fallos de red y respuestas HTTP de error en `/api/health` y `/api/db-health`. Verificar que no haya rechazos sin manejar, que se pueda aplicar un preset local y que la demo siga sin consultar la API.
+
+## Propuestas para evaluar
 
 - **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
 

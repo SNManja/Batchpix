@@ -15,7 +15,7 @@ flowchart TB
         Engine["Motor C++ en WASM"]
         FS[("MEMFS")]
         UI <-->|Acciones y estado| Hook
-        UI <-->|Metadatos de filtros| Bridge
+        UI <-->|Filtros y formatos de salida| Bridge
         Hook <-->|JSON y callbacks| Bridge
         Bridge <-->|Ejecución del lote| Engine
         Hook <-->|MemfsAccessor| FS
@@ -56,6 +56,8 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 | [ModalsHost](frontend/src/components/Modals/ModalsHost.tsx) | Abre la referencia de filtros, la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
 | [Clientes HTTP](frontend/src/api/) | Construyen las solicitudes de autenticación, perfil, presets y estado de los servicios. |
 
+[config.ts](frontend/src/config.ts) distingue dos modos. La demo (`npm run demo`, compilada en `frontend/dist-demo/`) procesa imágenes y carga presets locales sin consultar la API. La aplicación completa añade autenticación, presets remotos y publicación. Solo en este modo se consulta el estado de Fastify y PostgreSQL al iniciar.
+
 ### Del registro C++ a los controles de React
 
 [initFilterRegistry](engine/src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](engine/wasm/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 5 categorías y 52 parámetros.
@@ -64,12 +66,33 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 
 ### Un documento para dos modos
 
-[usePipelineEditor](frontend/src/hooks/usePipelineEditor.ts) conserva el texto JSON. Al iniciar, un registro disponible activa **User friendly**. Un texto en blanco representa una lista vacía en esta vista. Se puede armar un lote de filtros desde cero, pero Process requiere al menos un paso.
+[usePipelineEditor](frontend/src/hooks/usePipelineEditor.ts) conserva el texto JSON. Al iniciar, un registro disponible activa **User friendly**. Un texto en blanco representa una lista vacía en esta vista. Elegir un formato de salida desde ese estado crea un documento con `pipeline: []` y permite convertir sin agregar filtros.
 
 1. **Advanced → User friendly.** El hook comprueba el array `pipeline`, el nombre de cada filtro y la forma de `params` si existe. Si falla, conserva el texto en Advanced y muestra un aviso. Un filtro desconocido sigue visible y se puede editar desde Advanced.
 2. **Edición visual.** [FriendlyEditor](frontend/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) recibe los pasos y el catálogo. Cuando falta un parámetro conocido, muestra su valor de registro. Al editar, reemplaza el dato correspondiente y serializa el documento con dos espacios de sangría. Conserva los campos adicionales del paso y del documento, incluidos `statistics`, `output_suffix` y `output_extension`.
-3. **User friendly → Advanced.** [PipelineEditor](frontend/src/components/Pipeline/PipelineEditor.tsx) monta CodeMirror con el texto vigente. Alternar sin editar conserva el formato. El historial de deshacer de CodeMirror se reinicia al desmontar el componente.
+3. **User friendly → Advanced.** [PipelineEditor](frontend/src/components/Pipeline/PipelineEditor.tsx) monta CodeMirror con el texto vigente. Alternar conserva el texto original hasta una edición visual o un cambio automático a `auto` por conflicto de nombres. El historial de deshacer de CodeMirror se reinicia al desmontar el componente.
 4. **Presets.** `editorRef.getValue()` devuelve el documento actual. `setValue()` reemplaza el documento y vuelve a comprobar si se puede representar visualmente. El cambio de revisión vuelve a montar las tarjetas para que un preset nuevo tenga su propio estado de interfaz.
+
+### Formato de salida y conversión sin filtros
+
+La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector, la validación de React y `MemfsAccessor.processedPathFor()` consultan esa misma lista.
+
+**Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. El sufijo opcional `output_suffix` se inserta entre el nombre base y la extensión.
+
+| Documento | Resultado de Process |
+|---|---|
+| Falta `pipeline` o su valor no es un array | Se rechaza el documento. |
+| `pipeline: []` con formato explícito admitido | El motor lee y vuelve a codificar cada imagen. El bucle de filtros ejecuta cero pasos. |
+| `pipeline: []` con `auto`, sin formato o con un valor desconocido | Se solicita un filtro o un formato válido. |
+| Uno o más filtros | Se usa el formato indicado si está admitido. En otro caso, cada imagen conserva su extensión. |
+
+La conversión usa la misma lectura RGB en coma flotante y la misma escritura que los filtros. Una recodificación puede cambiar los píxeles y el motor descarta el canal alfa.
+
+### Prevención de colisiones
+
+- **Al cambiar el lote.** [useEngineController](frontend/src/hooks/useEngineController.ts) calcula `potentialNameConflict` a partir de los nombres originales sin la última extensión. Si coinciden, Friendly bloquea el selector en **Auto** y explica el motivo con un candado y un mensaje accesible. Si había un formato fijo, actualiza el JSON y muestra un aviso. Al resolver el conflicto vuelve a habilitar el selector y conserva **Auto**.
+- **Al procesar.** Advanced permite editar el JSON libremente. Si hay nombres base repetidos, el controlador compara las rutas de salida del documento que se va a ejecutar. Si coinciden, identifica las dos entradas y el destino en un aviso y conserva los resultados anteriores.
+- **En C++ (CLI y WASM).** [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) valida las rutas de todo el lote con `validateOutputNames` antes de limpiar estadísticas o procesar imágenes. La comprobación y la escritura comparten `buildOutputFileName`. La CLI devuelve un código de error y el bridge comunica la excepción a React.
 
 ### Parámetros y tarjetas
 
@@ -110,13 +133,13 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 ### Del editor a la imagen procesada
 
-1. El usuario carga imágenes. `MemfsAccessor` escribe los bytes en `/pics` y crea vistas previas para PNG y JPEG. Al iniciar también lee los ejemplos que ya están en MEMFS.
-2. El editor y el botón Process comparten [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Verifican que el JSON sea un objeto con un array `pipeline` no vacío. El motor resuelve los filtros durante la ejecución.
-3. El controlador pasa a `processing` y llama a `run_pipeline` directamente o mediante `cwrap`. El [bridge C++](engine/wasm/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo. Que vuelva la llamada inicial solo indica que se despachó el trabajo.
+1. El usuario carga imágenes. `MemfsAccessor` escribe las entradas aceptadas en `/pics` y crea vistas previas para PNG, JPEG y PPM P6. Al iniciar también lee los ejemplos que ya están en MEMFS.
+2. El editor y el botón Process comparten [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Validan la estructura y la combinación de pasos y formato descrita arriba. El motor resuelve los filtros durante la ejecución.
+3. Una vez validadas las rutas, el controlador guarda las opciones de salida de esa ejecución, pasa a `processing`, limpia los resultados anteriores y llama a `run_pipeline` directamente o mediante `cwrap`. El [bridge C++](engine/wasm/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo. Que vuelva la llamada inicial solo indica que se despachó el trabajo.
 4. El motor lee las imágenes y el JSON, escribe en `/output` y guarda las estadísticas solicitadas en `/output/stats`. El bridge usa `MAIN_THREAD_EM_ASM` para invocar `window.onEngineFinished()` o `window.onEngineError(message)` en el hilo principal.
 5. Al recibir el aviso de éxito, React comprueba las salidas en MEMFS, actualiza las vistas y vuelve a `idle`. El callback no transporta píxeles. Ante un error, el controlador guarda el mensaje y pasa a `error`.
 
-**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. Si dos entradas generan la misma ruta, el motor solo guarda un archivo en ella.
+**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. La protección contra colisiones cubre las imágenes. Con `auto`, `foto.jpg` y `foto.png` generan imágenes distintas, pero ambas escriben `foto_stats.json` si se solicitan estadísticas. El segundo JSON sobrescribe el primero (punto 38 de [toFix.md](toFix.md)).
 
 ### Archivos PPM y vistas previas
 
@@ -157,8 +180,9 @@ El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `
 
 ### Cómo viaja un preset
 
-- **Buscar.** [PresetModal](frontend/src/components/Modals/PresetsModal/PresetModal.tsx) espera 400 ms tras editar la búsqueda y cancela solicitudes anteriores. La API recibe `q`, `sort`, `order`, `page` y `limit`. Devuelve metadatos en `items` y paginación en `pagination`. A–Z usa `sort=name&order=ASC`.
-- **Aplicar o copiar.** [PresetCard](frontend/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar. `App` pasa `showToast` por `ModalsHost` y `PresetModal` hasta la tarjeta. La confirmación identifica el preset después de escribir en el portapapeles o enviar el texto al editor. La pila mantiene su posición en la esquina inferior derecha al abrir o cerrar Presets y se muestra por encima del modal.
+- **Built-in.** [readBuiltIns](frontend/src/memfs/builtInPresets.ts) lee los ocho documentos de `/presets/*.json` en MEMFS y los ordena por nombre. En ambos modos la biblioteca abre esta pestaña, busca localmente y usa `localJson` para copiar o aplicar el documento completo, incluidas las opciones de salida.
+- **Buscar en Community y My presets.** [PresetModal](frontend/src/components/Modals/PresetsModal/PresetModal.tsx) espera 400 ms tras editar la búsqueda y cancela solicitudes anteriores. La API recibe `q`, `sort`, `order`, `page` y `limit`. Devuelve metadatos en `items` y paginación en `pagination`. A–Z usa `sort=name&order=ASC`.
+- **Aplicar o copiar un preset remoto.** [PresetCard](frontend/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar. `App` pasa `showToast` por `ModalsHost` y `PresetModal` hasta la tarjeta. La confirmación identifica el preset después de escribir en el portapapeles o enviar el texto al editor. La pila mantiene su posición en la esquina inferior derecha al abrir o cerrar Presets y se muestra por encima del modal.
 - **Publicar.** [PublishModal](frontend/src/components/Modals/PublishModal/PublishModal.tsx) extrae el array de pasos. El [cliente](frontend/src/api/presets.ts) lo serializa como texto JSON en el campo `pipeline` junto con `name` y `description`. El servidor obtiene el autor de la sesión. Las opciones de salida y las estadísticas del documento original quedan fuera del preset.
 - **Eliminar.** My presets abre [DeletePresetDialog](frontend/src/components/Modals/PresetsModal/DeletePresetDialog.tsx). Al confirmar, el cliente envía solo el ID del preset. El repositorio condiciona la eliminación por `id` y `creator_id` en una sola sentencia. Ambas listas consultan la misma tabla. Tras la respuesta, la biblioteca vuelve a consultar la página conservando búsqueda y orden, y retrocede si la página dejó de existir. El editor conserva su copia del pipeline.
 
