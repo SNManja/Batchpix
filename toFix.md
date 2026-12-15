@@ -117,7 +117,21 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Pendiente antes de 32.** Decidir si se explicita 11 en el preset para conservar el resultado actual o si se admite un kernel real de 10 × 10 definiendo su centrado. Alinear preset, registro, ayuda y editor sin perder compatibilidad con pipelines guardados.
   - **Prueba.** Comparar el paso de blur con tamaños 9, 10 y 11, stride 10 y `splitKernelEnabled` activado y desactivado. Verificar dimensiones, alineación y píxeles en CLI y WASM, y comprobar el valor al alternar entre Friendly y Advanced.
 
+### Propuestas de prioridad alta
+
+- [ ] **35 · Evaluar cómo ampliar el catálogo y mejorar las categorías de filtros.** Revisar el [registro del motor](engine/src/registry/init_filter_registry.cpp), identificar efectos que faltan y comparar posibles agrupaciones para Friendly y Help. Priorizar los candidatos según su utilidad, el costo de implementación y el rendimiento en WASM.
+  - **Resultado esperado.** Documentar una selección de filtros con ejemplos de uso y un mapa de categorías. Comprobar que todos los filtros actuales se puedan encontrar en ambos paneles y que los presets conserven sus identificadores.
+
+- [ ] **36 · Elegir el formato de salida desde Friendly.** Ofrecer `auto` (conservar el formato de cada entrada), `.png`, `.jpg` y `.ppm`. Conservar la selección y el sufijo existente al alternar con Advanced.
+  - **Motor.** El [código de salida](engine/src/cli/pipeline_via_JSON.cpp) ya interpreta `output_extension` sin punto y admite también `jpeg`. Exponer los formatos válidos desde el motor vía WASM para construir el selector y validar la salida con la misma lista. Conservar la compatibilidad con JSON que use `jpeg`.
+  - **Colisiones.** Permitir entradas con el mismo nombre base y distinta extensión. Comparar las rutas de salida calculadas por `processedPathFor()`. Si el formato elegido genera duplicados, conservar la selección anterior y mostrar un toast de advertencia que identifique las entradas y la salida en conflicto. Si la colisión aparece al agregar imágenes, volver a `auto` y avisar del cambio.
+  - **Antes de procesar.** Repetir la validación con el JSON que se va a ejecutar, incluidos cambios desde Advanced o presets. Si hay colisiones, mostrar el aviso y bloquear la ejecución antes de limpiar las salidas anteriores.
+  - **Prueba de colisiones.** Cargar `foto.jpg` y `foto.png` en `auto` y comprobar que se conservan ambas salidas. Intentar elegir PNG, JPG y PPM y verificar el aviso y la selección intacta. Repetir agregando la segunda imagen con PNG ya seleccionado y comprobar el regreso a `auto`. Forzar PNG desde Advanced y desde un preset y verificar que Process conserve los resultados previos.
+  - **Prueba.** Procesar un lote mixto con WASM real en los cuatro modos, con y sin sufijo. Cambiar de formato entre ejecuciones y verificar que el original, las miniaturas y la vista del resultado correspondan a la imagen seleccionada. Comparar nombres, formatos y píxeles con el ZIP. Para PPM P6, comprobar el aviso actual y repetir la prueba visual al resolver 14.
+
 ### Propuestas para evaluar
+
+- **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
 - **Agregar desde Help.** Insertar un paso con sus valores predeterminados sin modificar el resto del documento ni el portapapeles.

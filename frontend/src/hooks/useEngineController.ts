@@ -1,4 +1,5 @@
 import type { ShowToast } from "./useToast";
+import { hasPotentialNameConflict } from "../imageFormats";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
 import { pipelineError } from "../components/Pipeline/pipelineValidation";
@@ -14,6 +15,7 @@ declare global {
 
 type UseEngineControllerResult = {
 	images: ImageItem[];
+	potentialNameConflict: boolean;
 	engineStatus: EngineStatus;
 	engineError: string | null;
 	handleUploadFiles: (files: FileList | null) => Promise<void>;
@@ -29,6 +31,7 @@ export function useEngineController(
 	showToast: ShowToast,
 ): UseEngineControllerResult {
 	const [images, setImages] = useState<ImageItem[]>([]);
+	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);
 
@@ -238,7 +241,25 @@ export function useEngineController(
 			}
 
 			const { output_suffix, output_extension } = JSON.parse(jsonPipeline);
-			outputRef.current = { output_suffix, output_extension };
+			const options = { output_suffix, output_extension };
+			if (potentialNameConflict) {
+				const owners = new Map<string, string>();
+				for (const { originalPath, name } of images) {
+					const path = memfs.processedPathFor(originalPath, options);
+					const previous = owners.get(path);
+					if (previous !== undefined) {
+						const output = path.slice(path.lastIndexOf("/") + 1);
+						showToast({
+							type: "warning",
+							title: "Output filename conflict",
+							message: `${previous} and ${name} would both generate ${output}. Use Auto or rename one of the files.`,
+						});
+						return;
+					}
+					owners.set(path, name);
+				}
+			}
+			outputRef.current = options;
 			setEngineStatus("processing");
 			setEngineError(null);
 			clearPreviousResults();
@@ -253,6 +274,7 @@ export function useEngineController(
 	return {
 		busy,
 		images,
+		potentialNameConflict,
 		engineStatus,
 		engineError,
 		handleUploadFiles,

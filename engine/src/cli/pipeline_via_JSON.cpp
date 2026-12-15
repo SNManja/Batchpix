@@ -8,6 +8,7 @@
 #include <iostream>
 #include <filesystem>
 #include <chrono>
+#include <unordered_map>
 #include "registry/filter_registry.hpp"
 
 
@@ -45,6 +46,32 @@ void ensureFolder(const std::string& ruta) {
     }
 }
 
+static std::string buildOutputFileName(const std::string& fileName, const json& data) {
+    std::string base = fileName.substr(0, fileName.find_last_of("."));
+    std::string chosenExt = fileName.substr(fileName.find_last_of(".") + 1);
+    if (data.contains("output_extension") && data["output_extension"].is_string()) {
+        std::string v = data["output_extension"];
+        if (v == "jpg" || v == "jpeg" || v == "png" || v == "ppm") chosenExt = v;
+    }
+    std::string suffix = "";
+    if (data.contains("output_suffix") && data["output_suffix"].is_string()) {
+        suffix = data["output_suffix"];
+    }
+    return base + suffix + "." + chosenExt;
+}
+
+static void validateOutputNames(const std::vector<std::string>& inputs, const json& data) {
+    std::unordered_map<std::string, std::string> owners;
+    for (const auto& input : inputs) {
+        const auto output = buildOutputFileName(input, data);
+        const auto [it, inserted] = owners.emplace(output, input);
+        if (!inserted) {
+            throw std::invalid_argument("Output filename conflict: " + it->second + " and " +
+                                        input + " would both generate " + output);
+        }
+    }
+}
+
 void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH) {
     
     auto time_init = std::chrono::high_resolution_clock::now();
@@ -66,7 +93,6 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
     
 
     struct dirent* dirEntry;
-    clearFolder(OUTPUT_DIR + "/stats/");
     while ((dirEntry = readdir(directory)) != NULL) {
         if (dirEntry->d_type == DT_REG) {
             std::string fileName = dirEntry->d_name;
@@ -77,6 +103,9 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
         }
     }
     closedir(directory);
+
+    validateOutputNames(imgQueue, data);
+    clearFolder(OUTPUT_DIR + "/stats/");
 
     for (const auto& step : imgQueue){
         printf("%s, ", step.c_str());
@@ -127,18 +156,7 @@ void processSingleImage(std::string fileName, std::string PICS_DIR, std::string 
                 std::swap(src, dst);
             }
         }
-        // Build output filename safely: base + optional suffix + '.' + chosen extension
-        std::string base = fileName.substr(0, fileName.find_last_of("."));
-        std::string chosenExt = ext;
-        if (data.contains("output_extension") && data["output_extension"].is_string()) {
-            std::string v = data["output_extension"];
-            if (v == "jpg" || v == "jpeg" || v == "png" || v == "ppm") chosenExt = v;
-        }
-        std::string suffix = "";
-        if (data.contains("output_suffix") && data["output_suffix"].is_string()) {
-            suffix = data["output_suffix"];
-        }
-        fileName = base + suffix + "." + chosenExt;
+        fileName = buildOutputFileName(fileName, data);
 
         json statsConfig = json::object();
         if (data.contains("statistics")) {

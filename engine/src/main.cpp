@@ -24,7 +24,12 @@ int main(const int argc, const char* argv[])
 
     if(argc == 1){
         // Defaults to json config
-        batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
+        try {
+            batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
+        } catch (const std::exception& error) {
+            fprintf(stderr, "%s\n", error.what());
+            return 1;
+        }
         return 0;
     }
 
