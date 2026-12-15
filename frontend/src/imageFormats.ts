@@ -1,3 +1,19 @@
+import type { EngineModule } from "./wasm";
+
+const outputFormats = new WeakMap<EngineModule, readonly string[]>();
+
+export function getOutputFormats(engine: EngineModule): readonly string[] {
+	const cached = outputFormats.get(engine);
+	if (cached) return cached;
+	const raw = engine.ccall?.("get_output_formats_json", "string", [], []);
+	const formats: unknown = typeof raw === "string" ? JSON.parse(raw) : null;
+	if (!Array.isArray(formats) || !formats.length || !formats.every(format => typeof format === "string")) {
+		throw new Error("Output formats unavailable.");
+	}
+	outputFormats.set(engine, formats);
+	return formats;
+}
+
 export const imageExtensions = [".jpg", ".jpeg", ".png", ".ppm"];
 
 // A fixed output format replaces only the last extension, preserving case.

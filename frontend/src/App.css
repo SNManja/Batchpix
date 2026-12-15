@@ -523,7 +523,7 @@ button {
 	cursor: help;
 }
 
-.demo-lock {
+.lock-icon {
 	width: 14px;
 	height: 14px;
 	margin-right: 4px;
@@ -533,7 +533,7 @@ button {
 	stroke-width: 1.5;
 }
 
-button:has(.demo-lock) {
+button:has(.lock-icon) {
 	color: var(--text-muted);
 	cursor: help;
 }

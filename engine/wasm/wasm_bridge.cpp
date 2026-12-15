@@ -56,6 +56,12 @@ extern "C" {
         }).detach();
     }
     EMSCRIPTEN_KEEPALIVE
+    const char* get_output_formats_json() {
+        static const std::string formats = nlohmann::json(outputFormats).dump();
+        return formats.c_str();
+    }
+
+    EMSCRIPTEN_KEEPALIVE
     const char* get_filter_registry_json() {
     // Use the new singleton registry and its JSON serializer
     FilterRegistry& registry = getFilterRegistry();

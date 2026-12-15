@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { imageExtensions, isPpm } from "../imageFormats";
+import { getOutputFormats, imageExtensions, isPpm } from "../imageFormats";
 import guessMimeType from "../components/Images/guessMimeType";
 import type { ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
@@ -322,7 +322,7 @@ export class MemfsAccessor {
 		const originalExt = dot >= 0 ? name.slice(dot) : "";
 		const ext =
 			typeof output_extension === "string" &&
-			["jpg", "jpeg", "png", "ppm"].includes(output_extension)
+			getOutputFormats(this.engine).includes(output_extension)
 				? "." + output_extension
 				: originalExt;
 

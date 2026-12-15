@@ -1,4 +1,5 @@
-import { useImperativeHandle, useState, type Ref } from "react";
+import { getOutputFormats } from "../imageFormats";
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getFilterRegistry, type Filter } from "../filterRegistry";
 import type { EngineModule } from "../wasm";
 import type { ShowToast } from "./useToast";
@@ -9,7 +10,7 @@ export type EditorHandle = {
 };
 
 export type Step = { filter: string; params?: Record<string, unknown> };
-type Document = { pipeline: Step[] };
+type Document = { pipeline: Step[]; output_extension?: unknown };
 
 function parseDocument(text: string): Document {
 	if (!text.trim()) return { pipeline: [] };
@@ -24,7 +25,7 @@ function parseDocument(text: string): Document {
 	return doc;
 }
 
-export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>) {
+export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>, potentialNameConflict: boolean) {
 	const [revision, setRevision] = useState(0);
 	const [text, setText] = useState("");
 	const [filters, setFilters] = useState<Filter[] | null>(() => getFilterRegistry(engine));
@@ -56,12 +57,30 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 
 	// Keep the original text (including formatting) until a visual edit is made.
 	const doc = filters ? parseDocument(text) : null;
+	const formats = getOutputFormats(engine);
+	const extension = doc?.output_extension;
+	const format = typeof extension === "string" && formats.includes(extension) ? extension : "auto";
+	const resetFormat = potentialNameConflict && format !== "auto";
+
+	useEffect(() => {
+		if (!resetFormat) return;
+		setText(JSON.stringify({ ...doc, output_extension: "auto" }, null, 2));
+		showToast({
+			type: "warning",
+			title: "Output format changed to Auto",
+			message: "Some images share a filename. Auto keeps their original extensions to prevent overwrites.",
+		});
+	}, [resetFormat, doc, showToast]);
 	return {
 		text, setText, revision,
 		setAdvanced: (advanced: boolean) => advanced ? setFilters(null) : openFriendly(text),
 		friendly: filters && doc ? {
 			filters,
 			steps: doc.pipeline,
+			formats,
+			format: potentialNameConflict ? "auto" : format,
+			potentialNameConflict,
+			onFormatChange: (output_extension: string) => setText(JSON.stringify({ ...doc, output_extension }, null, 2)),
 			onChange: (pipeline: Step[]) => setText(JSON.stringify({ ...doc, pipeline }, null, 2)),
 		} : null,
 	};

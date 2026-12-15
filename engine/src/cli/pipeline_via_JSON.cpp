@@ -7,6 +7,7 @@
 #include "histogram.h"
 #include <iostream>
 #include <filesystem>
+#include <algorithm>
 #include <chrono>
 #include <unordered_map>
 #include "registry/filter_registry.hpp"
@@ -51,7 +52,9 @@ static std::string buildOutputFileName(const std::string& fileName, const json& 
     std::string chosenExt = fileName.substr(fileName.find_last_of(".") + 1);
     if (data.contains("output_extension") && data["output_extension"].is_string()) {
         std::string v = data["output_extension"];
-        if (v == "jpg" || v == "jpeg" || v == "png" || v == "ppm") chosenExt = v;
+        if (std::find(outputFormats.begin(), outputFormats.end(), v) != outputFormats.end()) {
+            chosenExt = v;
+        }
     }
     std::string suffix = "";
     if (data.contains("output_suffix") && data["output_suffix"].is_string()) {

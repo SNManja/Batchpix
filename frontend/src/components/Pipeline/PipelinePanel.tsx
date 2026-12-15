@@ -18,6 +18,7 @@ export type PipelinePanelProps = {
 	// ahora el pipeline es requerido (no opcional) para coincidir con la firma de App
 	handleEngineStart: (json_pipeline: string) => void;
 	busy: boolean;
+	potentialNameConflict: boolean;
 	engineStatus: EngineStatus;
 	engineError: string | null;
 	engine: EngineModule;
@@ -30,6 +31,7 @@ export type PipelinePanelProps = {
 export default function PipelinePanel({
 	handleEngineStart,
 	busy,
+	potentialNameConflict,
 	engineStatus,
 	engineError,
 	engine,
@@ -38,7 +40,7 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef);
+	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict);
 	const advanced = !friendly;
 
 	function handleProcessClick() {

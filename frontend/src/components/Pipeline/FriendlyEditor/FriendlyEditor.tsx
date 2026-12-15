@@ -1,3 +1,4 @@
+import { LockIcon } from "../../ui/LockIcon";
 import { useRef, useState } from "react";
 import { createFilterStep, type Filter } from "../../../filterRegistry";
 import type { Step } from "../../../hooks/usePipelineEditor";
@@ -8,6 +9,10 @@ import "./FriendlyEditor.css";
 type Props = {
 	filters: Filter[];
 	steps: Step[];
+	formats: readonly string[];
+	format: string;
+	potentialNameConflict: boolean;
+	onFormatChange: (format: string) => void;
 	onChange: (steps: Step[]) => void;
 };
 
@@ -81,7 +86,9 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	);
 }
 
-export function FriendlyEditor({ steps, filters, onChange }: Props) {
+export function FriendlyEditor({
+	steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
+}: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
 	// UI-only identities keep expansion and focus attached to each card, even for identical filters.
 	const [ids, setIds] = useState(() => steps.map((_, i) => i));
@@ -146,6 +153,27 @@ export function FriendlyEditor({ steps, filters, onChange }: Props) {
 				))}
 			</div>
 
+			<div className="friendly-output"
+				tabIndex={potentialNameConflict ? 0 : undefined}
+				role={potentialNameConflict ? "group" : undefined}
+				aria-label={potentialNameConflict ? "Output format" : undefined}
+				aria-describedby={potentialNameConflict ? "format-conflict" : undefined}>
+				<label>
+					<span>{potentialNameConflict && <LockIcon />}Output format</span>
+					<select value={format} disabled={potentialNameConflict}
+						aria-describedby={potentialNameConflict ? "format-conflict" : undefined}
+						onChange={event => onFormatChange(event.target.value)}>
+						<option value="auto">Auto (original format)</option>
+						{formats.map(ext => ext === "jpeg" && formats.includes("jpg") && format !== "jpeg"
+							? null : <option key={ext} value={ext}>.{ext}</option>)}
+					</select>
+				</label>
+				{potentialNameConflict && (
+					<span role="tooltip" id="format-conflict">
+						Two images have the same name but different extensions. Auto keeps both files.
+					</span>
+				)}
+			</div>
 		</div>
 	);
 }

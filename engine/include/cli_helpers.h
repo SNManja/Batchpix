@@ -2,6 +2,7 @@
 #define CLI_HELPERS_H
 
 #include <map>
+#include <vector>
 #include <string>
 #include <memory>
 
@@ -20,6 +21,8 @@ std::shared_ptr<FilterDescriptor> getFilterDescriptor(const std::string& name);
 void filterList();
 void printHelp();
 void printHistograms();
+
+inline const std::vector<std::string> outputFormats{"png", "jpg", "jpeg", "ppm"};
 
 void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH);
 void processSingleImage(std::string fileName, std::string PICS_DIR, std::string OUTPUT_DIR, const json& data);

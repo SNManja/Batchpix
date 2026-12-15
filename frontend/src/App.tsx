@@ -22,6 +22,7 @@ function App({ engine }: { engine: EngineModule }) {
 	const {
 		busy,
 		images,
+		potentialNameConflict,
 		engineStatus,
 		engineError,
 		handleUploadFiles,
@@ -120,6 +121,7 @@ function App({ engine }: { engine: EngineModule }) {
 				/>
 
 				<PipelinePanel
+					potentialNameConflict={potentialNameConflict}
 					engine={engine}
 					showToast={showToast}
 					handleEngineStart={handleEngineStart}
