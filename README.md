@@ -3,11 +3,13 @@
 Batchpix is a multithreaded C++17 engine for batch image processing. Convert entire batches between PNG, JPEG and PPM, apply filters or do both in one pass. Build a pipeline with visual controls in the React app or write it in JSON. The same engine runs on the command line and in your browser through WebAssembly.
 
 <p align="center">
-  <img src="preview.png" alt="Batchpix image processing preview" width="100%">
+  <img src="preview.png" alt="Batchpix compares the original color PNG of a capuchin with its grayscale JPG output" width="100%">
 </p>
 
 > [!TIP]
 > **[Try the Batchpix demo](https://snmanja.github.io/Batchpix/)**
+>
+> To reproduce the preview above, select `capuchin.png`, add the `bnw` filter, choose `.jpg` under **Output format** and click **Process**.
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
@@ -45,14 +47,16 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 
 ## Try a batch in the React app
 
-[Run the React app locally](#react-application). It opens in **User friendly** mode. Start with the included images or choose **Upload**. To [convert a batch without filters](#batch-format-conversion), skip straight to **Output format**. To reproduce the four-tone portrait below, follow these steps.
+Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **User friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
 1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
 2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
-3. Under **Output format**, keep **Auto (original format)** or choose `.png`, `.jpg` or `.ppm` for the entire batch.
-4. Click **Process** and select a filename to compare the original and the result. **Download** saves the latest batch and any requested histograms as a ZIP. Download before running again to keep that version.
+3. Choose `.ppm` under **Output format** and click **Process**.
+4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 
-![A color capuchin portrait beside its four-tone Bayer result, with both filter cards visible in the React editor](docs/images/react-batch.png)
+To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). Use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
+
+![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
 
 ### Fine-tune the pipeline
 
