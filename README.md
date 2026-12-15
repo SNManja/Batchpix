@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-Batchpix is a multithreaded C++17 engine for batch image processing. Build a pipeline with visual controls in the React app or write it in JSON. Apply it to a batch of images and compare each result with its original. The same engine runs on the command line and in your browser through WebAssembly.
+Batchpix is a multithreaded C++17 engine for batch image processing. Convert entire batches between PNG, JPEG and PPM, apply filters or do both in one pass. Build a pipeline with visual controls in the React app or write it in JSON. The same engine runs on the command line and in your browser through WebAssembly.
 
 <p align="center">
   <img src="preview.png" alt="Batchpix image processing preview" width="100%">
@@ -48,7 +48,8 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 
 1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
 2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
-3. Click **Process** and select a filename to compare the original and the result. **Download** saves the latest batch and any requested histograms as a ZIP. Download before running again to keep that version.
+3. Under **Output format**, keep **Auto (original format)** or choose `.png`, `.jpg` or `.ppm` for the entire batch.
+4. Click **Process** and select a filename to compare the original and the result. **Download** saves the latest batch and any requested histograms as a ZIP. Download before running again to keep that version.
 
 ![A color capuchin portrait beside its four-tone Bayer result, with both filter cards visible in the React editor](docs/images/react-batch.png)
 
@@ -104,6 +105,25 @@ Sign in with Google to manage your published pipelines in **My presets**. Deleti
 ## Engine capabilities
 
 Batchpix implements its filters and processing stages in C++17, without OpenCV. The native CLI and WebAssembly builds share the same processing code.
+
+### Batch format conversion
+
+The CLI and browser can convert a mixed batch of PNG, JPEG and binary PPM (P6) images to a single format. For example, choose `.png` to export `mountain.jpg` and `gato.ppm` as `mountain.png` and `gato.png`.
+
+For format conversion alone, use this pipeline in **Advanced** or save it as `pipeline.json` for the CLI. The engine requires at least one step, so this example uses a neutral linear adjustment.
+
+```json
+{
+  "pipeline": [
+    { "filter": "linearAdjustment", "params": { "scale": 1, "offset": 0 } }
+  ],
+  "output_extension": "png"
+}
+```
+
+Set `output_extension` to `png`, `jpg`, `jpeg` or `ppm` without a leading dot. Omit it or use `auto` to keep each input format. The optional `output_suffix` goes before the extension.
+
+If two inputs such as `photo.jpg` and `photo.png` would produce the same output filename, the engine rejects the batch before processing. **User friendly** locks **Output format** to **Auto** until you remove or rename one of the conflicting files.
 
 ### Filter registry
 
@@ -165,7 +185,6 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 ### Additional features
 
-- **Batch output.** Process PNG, JPEG and PPM files. Preserve each input format or set `output_extension` for the entire batch. Use `output_suffix` to label a particular processing pass.
 - **Histogram analysis.** Request grayscale, red, green, blue, intensity, value or chroma histograms. The engine exports 256-bin counts and plots for each selected histogram.
 - **Progress and timing.** The CLI reports each file as it runs and prints the total elapsed time for the batch.
 
