@@ -1,3 +1,4 @@
+import { parsePpm, ppmPreview, type Ppm } from "../ppmDecoder";
 import JSZip from "jszip";
 import { getOutputFormats, imageExtensions, isPpm } from "../imageFormats";
 import guessMimeType from "../components/Images/guessMimeType";
@@ -69,6 +70,7 @@ export class MemfsAccessor {
 		const items: ImageItem[] = [];
 		const duplicates: string[] = [];
 		const unsupported: string[] = [];
+		const invalidPpm: string[] = [];
 
 		for (const file of Array.from(files)) {
 			const dot = file.name.lastIndexOf(".");
@@ -86,11 +88,21 @@ export class MemfsAccessor {
 
 			const path = `${ORIGINAL_BASE}/${name}`;
 			const bytes = new Uint8Array(await file.arrayBuffer());
+			let ppm: Ppm | undefined;
+			if (isPpm(name)) {
+				try {
+					ppm = parsePpm(bytes);
+				} catch (error) {
+					invalidPpm.push(file.name);
+					console.warn("Invalid PPM:", file.name, error);
+					continue;
+				}
+			}
 			FS.writeFile(path, bytes);
 			names.add(name);
-			items.push(await this.getImageItem(path));
+			items.push(await this.getImageItem(path, ppm));
 		}
-		return { items, duplicates, unsupported };
+		return { items, duplicates, unsupported, invalidPpm };
 	}
 
 	// Devuelve el FS tipado o lanza si no está disponible
@@ -199,10 +211,10 @@ export class MemfsAccessor {
 		return new Blob([copy], { type });
 	}
 
-	private async previewURL(path: string): Promise<string | null> {
-		// PPM stays in MEMFS for processing and download without a browser blob.
-		if (isPpm(path)) return null;
-		const blob = await this.readFileAsBlob(path);
+	private async previewURL(path: string, ppm?: Ppm): Promise<string> {
+		const blob = isPpm(path)
+			? await ppmPreview(ppm ?? parsePpm(await this.readFile(path)))
+			: await this.readFileAsBlob(path);
 		const url = URL.createObjectURL(blob);
 		this.generatedUrls.add(url);
 		return url;
@@ -331,7 +343,7 @@ export class MemfsAccessor {
 
 	// Devuelve un ImageItem utilizable por el frontend: metadata + srcs (objectURLs)
 	// El ImageItem debe ajustarse al shape que uses; se rellena con campos comunes.
-	async getImageItem(originalPath: string): Promise<ImageItem> {
+	async getImageItem(originalPath: string, ppm?: Ppm): Promise<ImageItem> {
 		const name = originalPath.split("/").pop() ?? originalPath;
 
 		// A new input does not own any files from a previous run.
@@ -346,7 +358,7 @@ export class MemfsAccessor {
 		};
 
 		try {
-			item.originalURL = await this.previewURL(originalPath);
+			item.originalURL = await this.previewURL(originalPath, ppm);
 		} catch {
 			item.originalURL = null;
 		}
@@ -446,11 +458,10 @@ export class MemfsAccessor {
 					originalURL = await this.previewURL(originalPath);
 				} catch (err: unknown) {
 					console.warn(
-						"Failed to read original from MEMFS, removing from list:",
+						"Failed to preview original:",
 						originalPath,
 						err,
 					);
-					continue; // descartar si no podemos leer el original
 				}
 			}
 			const hasProcessedFile = this.exists(processedPath);

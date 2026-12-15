@@ -122,7 +122,7 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
 
-Para PPM, `previewURL` devuelve `null` sin crear un Blob. Al terminar el lote, `hasProcessedFile` indica si existe el archivo de salida, independientemente de la URL de vista previa. [ImageViewer](frontend/src/components/Images/ImageViewer.tsx) comprueba el formato de cada lado por separado. [ImageSlot](frontend/src/components/Images/ImageSlot.tsx) explica que el original PPM se procesa y, si la salida PPM existe, indica que se puede descargar. Con `"output_extension": "png"` se ve el resultado aunque el original sea PPM. La vista directa de P6 y la validación de archivos inválidos siguen pendientes en [el punto 14](toFix.md).
+[ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Para originales y resultados PPM, `previewURL` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP toma los archivos de salida directamente de MEMFS.
 
 ## Backend
 

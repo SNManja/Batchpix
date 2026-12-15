@@ -111,7 +111,14 @@ export function useEngineController(
 		setTransferring(true);
 
 		try {
-			const { items, duplicates, unsupported } = await memfs.uploadFiles(files);
+			const { items, duplicates, unsupported, invalidPpm } = await memfs.uploadFiles(files);
+			if (invalidPpm.length) {
+				showToast({
+					type: "warning",
+					title: invalidPpm.length === 1 ? "Invalid PPM skipped" : `${invalidPpm.length} invalid PPM files skipped`,
+					message: `${invalidPpm.slice(0, 3).join(", ")}${invalidPpm.length > 3 ? "…" : ""}. Use a complete binary P6 image.`,
+				});
+			}
 			if (unsupported.length) {
 				showToast({
 					type: "warning",

@@ -51,9 +51,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **13 · Vista ampliada.** Abrir el original o el resultado desde `components/Images/ImageSlot.tsx` en un modal accesible. Referencia en [`ui/init/imageDisplaySetup.js`](https://github.com/SNManja/Batchpix/blob/legacy-frontend/frontend/ui/init/imageDisplaySetup.js).
   - **Prueba.** Abrir ambas imágenes con clic y teclado, comprobar proporciones y cerrar con Escape conservando la selección.
 
-- [ ] **14 · Vista previa y validación de PPM P6.** La carga, el procesamiento y la descarga ya funcionan. Queda mostrar los píxeles P6 en el navegador y rechazar entradas inválidas con un mensaje visible. Conservar los bytes originales para el motor y el ZIP. Referencia en [`file-processing/image-classes/PPMImage.js`](https://github.com/SNManja/Batchpix/blob/legacy-frontend/frontend/file-processing/image-classes/PPMImage.js).
-  - **Avance verificado sobre `01199f1`.** El selector y MEMFS comparten la lista de formatos. En Chromium con WASM real se comprobaron los PPM de ejemplo, la carga de un archivo `.PPM`, los avisos de original y salida, el borrado individual y Clear. Se validaron los píxeles de un P6 invertido dentro del ZIP, la vista PNG al convertir desde PPM y el aviso al convertir de PNG a PPM.
-  - **Prueba pendiente.** Cargar y visualizar un P6, procesarlo, descargarlo y probar conversión PNG ↔ PPM. Rechazar un archivo inválido con un mensaje visible.
+- [x] **14 · Vista previa y validación de PPM P6.** Se validan las cargas antes de escribir en MEMFS. El visor muestra originales y resultados mediante un PNG temporal sin modificar los archivos del lote.
+  - **Verificado sobre `bad0204` con los cambios locales.** Chromium y WASM real en la demo compilada. Se comprobó el primer píxel de `gato.ppm`, la carga de un `.PPM` junto a un archivo truncado con aviso, la inversión de un P6, ambas conversiones PNG ↔ PPM, el contenido del ZIP, Clear y el borrado individual.
 
 ## Problemas adicionales a revisar
 
@@ -127,7 +126,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Colisiones.** Permitir entradas con el mismo nombre base y distinta extensión. Comparar las rutas de salida calculadas por `processedPathFor()`. Si el formato elegido genera duplicados, conservar la selección anterior y mostrar un toast de advertencia que identifique las entradas y la salida en conflicto. Si la colisión aparece al agregar imágenes, volver a `auto` y avisar del cambio.
   - **Antes de procesar.** Repetir la validación con el JSON que se va a ejecutar, incluidos cambios desde Advanced o presets. Si hay colisiones, mostrar el aviso y bloquear la ejecución antes de limpiar las salidas anteriores.
   - **Prueba de colisiones.** Cargar `foto.jpg` y `foto.png` en `auto` y comprobar que se conservan ambas salidas. Intentar elegir PNG, JPG y PPM y verificar el aviso y la selección intacta. Repetir agregando la segunda imagen con PNG ya seleccionado y comprobar el regreso a `auto`. Forzar PNG desde Advanced y desde un preset y verificar que Process conserve los resultados previos.
-  - **Prueba.** Procesar un lote mixto con WASM real en los cuatro modos, con y sin sufijo. Cambiar de formato entre ejecuciones y verificar que el original, las miniaturas y la vista del resultado correspondan a la imagen seleccionada. Comparar nombres, formatos y píxeles con el ZIP. Para PPM P6, comprobar el aviso actual y repetir la prueba visual al resolver 14.
+  - **Prueba.** Procesar un lote mixto con WASM real en los cuatro modos, con y sin sufijo. Cambiar de formato entre ejecuciones y verificar que el original, las miniaturas y la vista del resultado correspondan a la imagen seleccionada. Comparar nombres, formatos y píxeles con el ZIP. Para PPM P6, comprobar las vistas previas de 14.
 
 ### Propuestas para evaluar
 

@@ -7,7 +7,6 @@ type ImageSlotProps = {
 	engineStatus: EngineStatus;
 	missingLabel?: string;
 	isOriginal: boolean;
-	ppm: boolean;
 };
 
 export default function ImageSlot({
@@ -16,7 +15,6 @@ export default function ImageSlot({
 	engineStatus,
 	missingLabel = "Not available",
 	isOriginal,
-	ppm,
 }: ImageSlotProps) {
 	// Priority: if engine is processing, show loading; if error, show error; else show image if present, otherwise placeholder
 	if (engineStatus === "processing" && !isOriginal) {
@@ -29,20 +27,6 @@ export default function ImageSlot({
 
 	if (engineStatus === "error" && !isOriginal) {
 		return <div className="viewer-placeholder viewer-error">Error</div>;
-	}
-
-	if (ppm) {
-		return (
-			<div className="image-slot image-slot--ppm">
-				<span aria-hidden="true">PPM</span>
-				<strong>PPM preview unavailable</strong>
-				<p>
-					{isOriginal
-						? "Batchpix still processes this image with the rest of the batch."
-						: "The processed PPM is available in the ZIP."}
-				</p>
-			</div>
-		);
 	}
 
 	return (

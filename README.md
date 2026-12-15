@@ -19,6 +19,7 @@ The [live demo](https://snmanja.github.io/Batchpix/) and the full application sh
 |---|---|---|
 | Start locally | `npm run demo` | `npm run dev` |
 | Visual editor, JSON, batch processing and ZIP downloads | Yes | Yes |
+| PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
 | Local requirements | Node.js 22.12+ and npm | Node.js 22.12+, npm and Docker Compose |
@@ -40,7 +41,7 @@ Run `npm run build:demo` followed by `npm run preview:demo` to test `frontend/di
 
 [GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main`. It runs Catch2, rebuilds WebAssembly with the bundled assets, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
 
-The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface, including its enlarged image viewer and PPM P6 previews.
+The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface, including its enlarged image viewer.
 
 ## Try a batch in the React app
 
@@ -87,7 +88,7 @@ For example, paste this complete document into Advanced to export grayscale PNGs
 
 - **Edit the batch.** Click **×** beside a filename to remove that image and its results, or **Clear** to start over. Files on your device stay untouched. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
 - **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
-- **Work with PPM.** The React app processes binary PPM (P6) inputs and can export PPM files in the ZIP. Direct PPM previews are still pending. With the Advanced example above, processing `gato.ppm` produces a viewable `gato_mono.png`.
+- **Work with PPM.** The browser previews binary PPM (P6) originals and results. Invalid PPM uploads are skipped with a warning. Only PPM previews are limited to 2048 pixels on the longest side. This limit does not affect processing or ZIP downloads.
 
 ### Reuse a pipeline
 
@@ -243,7 +244,7 @@ sequenceDiagram
     FS-->>UI: Image bytes
 ```
 
-On completion, React checks which outputs exist and creates preview URLs for PNG and JPEG files. For PPM outputs, the viewer points to the ZIP download. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
+On completion, React creates preview URLs for available outputs. The viewer uses temporary PNG previews for PPM files and leaves the P6 bytes in MEMFS intact. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
 
 Follow the code in the [React controller](frontend/src/hooks/useEngineController.ts), [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](engine/wasm/wasm_bridge.cpp) and [C++ batch pipeline](engine/src/cli/pipeline_via_JSON.cpp).
 
@@ -373,7 +374,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Match previews to custom output suffixes and extensions.
 - [x] Remove individual images and keep ZIP downloads limited to the current batch.
 - [x] Let authors delete their own presets.
-- [ ] Preview PPM files directly and validate P6 inputs.
+- [x] Preview PPM files directly and validate P6 inputs.
 - [ ] Investigate JPEG examples that fail to load.
 - [ ] Add batch size limits based on available browser memory.
 
