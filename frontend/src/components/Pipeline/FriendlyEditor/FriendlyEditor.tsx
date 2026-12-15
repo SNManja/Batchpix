@@ -135,8 +135,12 @@ export function FriendlyEditor({
 			<div className="friendly-list" ref={list}>
 				{!steps.length && (
 					<div className="friendly-empty">
-						<strong>Build your pipeline</strong>
-						<p>Choose a filter above to get started.</p>
+						<strong>{format === "auto" ? "Build your pipeline" : "Convert without filters"}</strong>
+						<p>{potentialNameConflict
+							? "Add a filter to process these images in their original formats."
+							: format === "auto"
+								? "Add a filter or choose an output format below to convert your images."
+								: `Click Process to convert the batch to .${format}, or add a filter above.`}</p>
 					</div>
 				)}
 				{steps.map((step, index) => (

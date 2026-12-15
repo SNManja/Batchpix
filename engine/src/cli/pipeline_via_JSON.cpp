@@ -47,15 +47,19 @@ void ensureFolder(const std::string& ruta) {
     }
 }
 
+static std::string explicitOutputFormat(const json& data) {
+    const auto it = data.find("output_extension");
+    if (it == data.end() || !it->is_string()) return "";
+
+    const auto format = it->get<std::string>();
+    return std::find(outputFormats.begin(), outputFormats.end(), format) != outputFormats.end()
+        ? format : "";
+}
+
 static std::string buildOutputFileName(const std::string& fileName, const json& data) {
     std::string base = fileName.substr(0, fileName.find_last_of("."));
-    std::string chosenExt = fileName.substr(fileName.find_last_of(".") + 1);
-    if (data.contains("output_extension") && data["output_extension"].is_string()) {
-        std::string v = data["output_extension"];
-        if (std::find(outputFormats.begin(), outputFormats.end(), v) != outputFormats.end()) {
-            chosenExt = v;
-        }
-    }
+    std::string chosenExt = explicitOutputFormat(data);
+    if (chosenExt.empty()) chosenExt = fileName.substr(fileName.find_last_of(".") + 1);
     std::string suffix = "";
     if (data.contains("output_suffix") && data["output_suffix"].is_string()) {
         suffix = data["output_suffix"];
@@ -87,7 +91,9 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
     
     if(!(data.contains("pipeline"))) throw std::invalid_argument("Invalid JSON: pipeline not found");   
     if(!data["pipeline"].is_array()) throw std::invalid_argument("Invalid JSON: pipeline is not an array");
-    if(data["pipeline"].empty()) throw std::invalid_argument("Invalid JSON: pipeline is empty");
+    if (data["pipeline"].empty() && explicitOutputFormat(data).empty()) {
+        throw std::invalid_argument("An empty pipeline requires a supported output_extension other than auto.");
+    }
 
     DIR* directory = opendir(PICS_DIR.c_str());
     if(!directory) throw std::runtime_error("Could not open directory: " + PICS_DIR);  // Directory opened successfully

@@ -44,7 +44,7 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 
 ## Try a batch in the React app
 
-[Run the React app locally](#react-application). It opens in **User friendly** mode. Start with the included images or choose **Upload**. To reproduce the four-tone portrait below, follow these steps.
+[Run the React app locally](#react-application). It opens in **User friendly** mode. Start with the included images or choose **Upload**. To [convert a batch without filters](#batch-format-conversion), skip straight to **Output format**. To reproduce the four-tone portrait below, follow these steps.
 
 1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
 2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
@@ -86,7 +86,7 @@ For example, paste this complete document into Advanced to export grayscale PNGs
 ```
 
 - **Edit the batch.** Click **×** beside a filename to remove that image and its results, or **Clear** to start over. Files on your device stay untouched. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
-- **Choose the output format.** Set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
+- **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
 - **Work with PPM.** The React app processes binary PPM (P6) inputs and can export PPM files in the ZIP. Direct PPM previews are still pending. With the Advanced example above, processing `gato.ppm` produces a viewable `gato_mono.png`.
 
 ### Reuse a pipeline
@@ -108,22 +108,29 @@ Batchpix implements its filters and processing stages in C++17, without OpenCV. 
 
 ### Batch format conversion
 
-The CLI and browser can convert a mixed batch of PNG, JPEG and binary PPM (P6) images to a single format. For example, choose `.png` to export `mountain.jpg` and `gato.ppm` as `mountain.png` and `gato.png`.
+Convert a mixed batch of PNG, JPEG and binary PPM (P6) images **with or without filters**. For example, choosing PNG converts `mountain.jpg` and `gato.ppm` to `mountain.png` and `gato.png` in one run.
 
-For format conversion alone, use this pipeline in **Advanced** or save it as `pipeline.json` for the CLI. The engine requires at least one step, so this example uses a neutral linear adjustment.
+**User friendly**
+
+1. Load your images and leave the filter list empty.
+2. Choose `.png`, `.jpg` or `.ppm` under **Output format**.
+3. Click **Process**, then **Download** to save the converted files as a ZIP.
+
+**Advanced and CLI**
+
+Paste this example into **Advanced** or save it as `pipeline.json` for the [native CLI](#native-cli).
 
 ```json
 {
-  "pipeline": [
-    { "filter": "linearAdjustment", "params": { "scale": 1, "offset": 0 } }
-  ],
+  "pipeline": [],
   "output_extension": "png"
 }
 ```
 
-Set `output_extension` to `png`, `jpg`, `jpeg` or `ppm` without a leading dot. Omit it or use `auto` to keep each input format. The optional `output_suffix` goes before the extension.
+An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jpeg` or `ppm`, without a leading dot. With one or more filters, you can also use `auto` or omit `output_extension` to keep each image’s original format.
 
-If two inputs such as `photo.jpg` and `photo.png` would produce the same output filename, the engine rejects the batch before processing. **User friendly** locks **Output format** to **Auto** until you remove or rename one of the conflicting files.
+> [!NOTE]
+> If **Output format** is locked to **Auto**, check for files such as `photo.jpg` and `photo.png`. Converting both to PNG would produce two files named `photo.png`. Remove one or give it a different base name before uploading it again. The CLI and Advanced editor also reject conversions that would overwrite another result.
 
 ### Filter registry
 

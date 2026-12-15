@@ -1,5 +1,5 @@
 import type { ShowToast } from "./useToast";
-import { hasPotentialNameConflict } from "../imageFormats";
+import { getOutputFormats, hasPotentialNameConflict } from "../imageFormats";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
 import { pipelineError } from "../components/Pipeline/pipelineValidation";
@@ -231,7 +231,7 @@ export function useEngineController(
 	}
 
 	function handleEngineStart(jsonPipeline: string) {
-		if (busy || pipelineError(jsonPipeline)) return;
+		if (busy || pipelineError(jsonPipeline, getOutputFormats(engine))) return;
 
 		try {
 			const run = engine?.run_pipeline?.bind(engine) ??

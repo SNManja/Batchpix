@@ -1,4 +1,3 @@
-import { pipelineError } from "./pipelineValidation";
 import { json } from "@codemirror/lang-json";
 import CodeMirror from "@uiw/react-codemirror";
 import type React from "react";
@@ -70,12 +69,11 @@ const plainTab = {
 	},
 };
 
-export function PipelineEditor({ value, onChange }: {
+export function PipelineEditor({ value, onChange, jsonError }: {
+	jsonError: string | null;
 	value: string;
 	onChange: (text: string) => void;
 }) {
-	const jsonError = value.trim() ? pipelineError(value) : null;
-
 	// Ensure the editor receives focus when the user clicks the outer container.
 	function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
 		const root = e.currentTarget.querySelector(

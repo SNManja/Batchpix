@@ -1,3 +1,4 @@
+import { getOutputFormats } from "../../imageFormats";
 import { features } from "../../config";
 import { FeatureButton } from "../ui/FeatureButton";
 import { pipelineError } from "./pipelineValidation";
@@ -42,10 +43,10 @@ export default function PipelinePanel({
 }: PipelinePanelProps) {
 	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict);
 	const advanced = !friendly;
+	const error = pipelineError(text, getOutputFormats(engine));
 
 	function handleProcessClick() {
 		if (busy) return;
-		const error = pipelineError(text);
 		if (error) {
 			showToast({ type: "warning", title: "Check your pipeline", message: error });
 			return;
@@ -115,7 +116,7 @@ export default function PipelinePanel({
 					{friendly ? (
 						<FriendlyEditor key={revision} {...friendly} />
 					) : (
-						<PipelineEditor value={text} onChange={setText} />
+						<PipelineEditor jsonError={text.trim() ? error : null} value={text} onChange={setText} />
 					)}
 				</div>
 
