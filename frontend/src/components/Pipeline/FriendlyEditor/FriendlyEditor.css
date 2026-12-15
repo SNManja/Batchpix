@@ -104,26 +104,29 @@
 	overflow-wrap: anywhere;
 }
 .parameter-label:hover, .parameter-label:focus-visible { color: var(--accent-hover); }
-.parameter-tip {
+.editor-tip {
 	position: fixed;
 	z-index: 999;
 	pointer-events: none;
 	width: min(252px, 94vw);
 	font-size: 12px;
 	line-height: 1.5;
-	background: #151516;
 	border: 1px solid #454548;
 	border-radius: 7px;
 	padding: 10px 12px;
 	box-shadow: 0 5px 18px #0006;
 	transition: opacity 120ms ease-out;
+	background: rgb(8 8 10 / 56%);
+	backdrop-filter: blur(1.5px);
+	color: #fff;
+	text-shadow: 0 1px 3px #000;
 }
-.parameter-tip span, .parameter-tip small {
+.editor-tip span, .editor-tip small {
 	display: block;
 	margin-top: 5px;
 	color: var(--accent-hover);
 }
-.parameter-tip small { font-size: 11px; color: var(--text-muted); }
+.editor-tip small { font-size: 11px; color: var(--text-muted); }
 .dial { display: grid; justify-items: center; gap: 4px; }
 .dial-face {
 	width: min(62px, 100%);
@@ -152,7 +155,7 @@
 	to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-	.friendly-fields, .parameter-tip { animation: none; }
+	.friendly-fields, .editor-tip { animation: none; }
 	.dial-face { transition: none; }
 }
 

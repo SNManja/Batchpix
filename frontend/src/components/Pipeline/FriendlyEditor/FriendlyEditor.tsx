@@ -1,3 +1,4 @@
+import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
 import { useRef, useState } from "react";
 import { createFilterStep, type Filter } from "../../../filterRegistry";
@@ -28,6 +29,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	single: boolean;
 }) {
 	const [expanded, setExpanded] = useState(true);
+	const info = useEditorTooltip(filter?.description);
 	const defaults = filter && createFilterStep(filter).params;
 	const params = step.params ?? {};
 	const extra = Object.keys(params).filter(key => !Object.hasOwn(defaults ?? {}, key));
@@ -44,12 +46,14 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 						))}
 					</svg>
 				</button>
-				<button className="friendly-title" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+				<button className="friendly-title" {...info.trigger} aria-expanded={expanded}
+					onClick={() => { info.hide(); setExpanded(!expanded); }}>
 					<span>{String(index + 1).padStart(2, "0")}</span>
 					<strong>{step.filter}</strong>
 					<small>{filter?.category}</small>
 					<span>{expanded ? "▾" : "▸"}</span>
 				</button>
+				{info.tooltip}
 				{defaults && !!filter?.params.length && (
 					<button title="Reset parameters" aria-label={"Reset " + step.filter}
 						onClick={() => onEdit({ ...step, params: { ...params, ...defaults } })}>
@@ -90,6 +94,7 @@ export function FriendlyEditor({
 	steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
 }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
+	const choiceInfo = useEditorTooltip(choice.description);
 	// UI-only identities keep expansion and focus attached to each card, even for identical filters.
 	const [ids, setIds] = useState(() => steps.map((_, i) => i));
 	const nextId = useRef(steps.length);
@@ -122,14 +127,16 @@ export function FriendlyEditor({
 		<div className="friendly-editor">
 			<span className="friendly-announcement" role="status">{announcement}</span>
 			<div className="friendly-add">
-				<select aria-label="Filter" value={choice.name}
+				<select aria-label="Filter" value={choice.name} {...choiceInfo.trigger}
+					onMouseDown={choiceInfo.hide}
 					onChange={event => setChoice(filters.find(f => f.name === event.target.value) ?? choice)}>
 					{categories.map(category => (
 						<optgroup key={category} label={category}>
-							{filters.filter(f => f.category === category).map(f => <option key={f.name}>{f.name}</option>)}
+							{filters.filter(f => f.category === category).map(f => <option key={f.name} title={f.description}>{f.name}</option>)}
 						</optgroup>
 					))}
 				</select>
+				{choiceInfo.tooltip}
 				<button className="btn btn-secondary" onClick={() => insert(steps.length, createFilterStep(choice))}>+ Add filter</button>
 			</div>
 			<div className="friendly-list" ref={list}>
