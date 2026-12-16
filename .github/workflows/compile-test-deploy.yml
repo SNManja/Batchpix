@@ -42,8 +42,22 @@ jobs:
             build/imgengine_tests
 
   web:
-    name: WASM and React builds
+    name: WASM, React and API tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: batchpix
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: batchpix_test
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U batchpix -d batchpix_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +69,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
       - run: npm --prefix frontend run lint
+      - name: Test frontend decoders
+        run: npm test --prefix frontend
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 4.0.23
@@ -63,7 +79,9 @@ jobs:
           make dist
           test -s backend/dist/index.html
           cmp build/web/engine.wasm backend/dist/wasm/engine.wasm
-      - name: Test Publish with the rebuilt Node validator
+      - name: Test authentication, PostgreSQL and Publish with the rebuilt validator
+        env:
+          BATCHPIX_TEST_DATABASE_URL: postgresql://batchpix:test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/batchpix_test
         run: |
           npm ci --prefix backend
           npm test --prefix backend

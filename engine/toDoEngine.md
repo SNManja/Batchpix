@@ -8,7 +8,7 @@ Las definiciones tipadas de [parameters.cpp](src/registry/parameters.cpp) y la e
 
 - [x] Comparar [initFilterRegistry() y makeConvolutionalParams()](src/registry/init_filter_registry.cpp) con las lecturas de parámetros en [los filtros](src/filters/), mediante `ctx.read()` y el constructor de `convolutionConfig`.
 - [x] Reemplazar los valores duplicados por definiciones tipadas compartidas. Conservar el comportamiento de las pipelines guardadas que omiten parámetros y respetar los valores explícitos.
-- [x] Ampliar [las pruebas de regresión](tests/registry_validation_test.cpp) para comparar los resultados con parámetros omitidos y explícitos. Usar imágenes y modos que permitan detectar diferencias.
+- [x] Ampliar [las pruebas de regresión](tests/registry/registry_validation_test.cpp) para comparar los resultados con parámetros omitidos y explícitos. Usar imágenes y modos que permitan detectar diferencias.
 
 ## [HECHO] Soportar arrays de tamaño fijo en el registro
 
@@ -31,7 +31,7 @@ Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa
 ### [HECHO] Tamaño de los kernels y límite de blur
 
 - [x] [Kernel::size()](include/filter.h) devuelve la dimensión real de la matriz. El [constructor](src/filters/convolutional_filters.cpp) exige una matriz cuadrada, no vacía y de lado impar. Se eliminó el tamaño duplicado en Kernel y SplitKernel.
-- [x] [blurSize](src/registry/parameters.cpp) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
+- [x] [blurSize](src/registry/parameters.cpp) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/convolution/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
 
 ### Tres responsabilidades para evaluar
 

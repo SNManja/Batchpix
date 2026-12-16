@@ -36,7 +36,7 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 | Comando | Fuentes y destino |
 |---|---|
 | `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/` salvo `main.cpp`, que aporta el punto de entrada de `build/imgengine`. |
-| `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Escribe en `build/test_output/`, separado de los resultados históricos versionados. |
+| `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Cada [prueba de identidad](engine/tests/README.md) escribe en su propia carpeta bajo `build/test_output/`. |
 | `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
 | `make wasm-validator` | Compila [validator_bridge.cpp](engine/wasm/validator_bridge.cpp) y el registro para Node en `backend/src/wasm/`. |
 | `make dist` | Recompila los dos módulos WASM y empaqueta la aplicación React completa en `backend/dist/`. |
@@ -169,7 +169,7 @@ Fastify crea una sesión de 30 días, envía su identificador en la cookie HttpO
 
 [El plugin de autenticación](backend/src/plugins/auth.js) registra `requireAuth` como preHandler para el perfil, la edición del nombre, los presets personales, la publicación y el borrado. Valida el formato de la cookie, la expiración y la revocación. Las rutas privadas reciben `request.user.id` desde la sesión o responden 401. Cada operación debe verificar además la propiedad del recurso cuando corresponda. Community y la lectura de pipelines siguen siendo públicas.
 
-Desde `backend`, `npm test` comprueba los logs con proveedores simulados. Para incluir las pruebas de sesiones, concurrencia y autoría, definir `BATCHPIX_TEST_DATABASE_URL` con una base aislada de PostgreSQL 16. Las pruebas crean y eliminan un esquema temporal y simulan Google.
+El CI ejecuta `npm test --prefix frontend` para PPM y `npm test --prefix backend` para logs, Publish con el validador recompilado y autenticación con un servicio temporal de PostgreSQL 16. Para incluir las pruebas de sesiones, concurrencia y autoría, definir `BATCHPIX_TEST_DATABASE_URL` con una base aislada de PostgreSQL 16. Las pruebas crean y eliminan un esquema temporal y simulan Google.
 
 ### API y datos
 

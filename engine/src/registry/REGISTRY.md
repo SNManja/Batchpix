@@ -348,7 +348,7 @@ Neither component needs to recognize the name `alpha`.
 4. **Register the operation.** In [initFilterRegistry()](init_filter_registry.cpp),
    create a descriptor, assign its category, add the parameter clones
    and call `addDescriptor()`. The public name becomes part of saved pipelines.
-5. **Test the contract.** Extend [registry_validation_test.cpp](../../tests/registry_validation_test.cpp).
+5. **Test the contract.** Extend [registry_validation_test.cpp](../../tests/registry/registry_validation_test.cpp).
    Compare pixels with omitted and explicit defaults, then test invalid
    types and boundary values. Choose inputs that make a changed default visible.
 6. **Refresh the browser build.** Follow the [WASM build instructions](../../../ARCHITECTURE.md).
