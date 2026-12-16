@@ -43,7 +43,7 @@ Run `npm run build:demo` followed by `npm run preview:demo` to test `frontend/di
 
 [GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main`. It runs Catch2, rebuilds WebAssembly with the bundled assets, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
 
-The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface, including its enlarged image viewer.
+The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface for reference.
 
 ## Try a batch in the React app
 
@@ -53,6 +53,7 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
 3. Choose `.ppm` under **Output format** and click **Process**.
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
+5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
 To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). Use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
 
@@ -376,7 +377,6 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Add search, sorting and pagination for presets.
 - [x] Publish the standalone React demo from `main`.
 - [ ] Verify preset publishing end to end.
-- [ ] Open original and processed images in an enlarged viewer.
 - [ ] Deploy the full application with its API and database.
 - [x] Match previews to custom output suffixes and extensions.
 - [x] Remove individual images and keep ZIP downloads limited to the current batch.

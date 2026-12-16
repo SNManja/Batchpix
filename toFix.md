@@ -48,9 +48,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **12 · Presets incorporados.** Built-in lee ocho documentos completos de MEMFS y permite copiarlos o aplicarlos en la demo y la aplicación completa (`2a0e552`).
   - **Verificado en `27c57df`.** En Chromium con la API desconectada se listaron los ocho presets, se copió el JSON de uno y se aplicaron sus pasos en Friendly. Con la API simulada se comprobó la navegación entre Community, My presets y Built-in. El fallo de salud al desconectar la API se registra en 39.
 
-- [ ] **13 · Vista ampliada.** Abrir el original o el resultado desde `components/Images/ImageSlot.tsx` en un modal accesible. Referencia en [`ui/init/imageDisplaySetup.js`](https://github.com/SNManja/Batchpix/blob/legacy-frontend/frontend/ui/init/imageDisplaySetup.js).
-  - **Prueba.** Abrir ambas imágenes con clic y teclado, comprobar proporciones y cerrar con Escape conservando la selección.
-
 - [x] **14 · Vista previa y validación de PPM P6.** Se validan las cargas antes de escribir en MEMFS. El visor muestra originales y resultados mediante un PNG temporal sin modificar los archivos del lote.
   - **Verificado en `27c57df`.** Chromium y WASM real en la demo compilada. Se comprobó la vista de un original de 16 bits, el límite de 2048 píxeles para una vista de 4096, el primer píxel de `gato.ppm`, la carga de un `.PPM` junto a un archivo truncado con aviso, la inversión de un P6, ambas conversiones PNG ↔ PPM, el contenido del ZIP, Clear y el borrado individual.
 

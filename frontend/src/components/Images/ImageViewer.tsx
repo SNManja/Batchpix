@@ -40,7 +40,7 @@ export function ImageViewer({
 					<PreviewTitle label="Original" path={name} />
 					<ImageSlot
 						src={originalSrc}
-						alt={`${name} original`}
+						filename={name}
 						engineStatus={engineStatus}
 						missingLabel="Original preview unavailable"
 						isOriginal={true}
@@ -51,7 +51,7 @@ export function ImageViewer({
 					<PreviewTitle label="Processed" path={hasProcessedFile ? processedPath : null} />
 					<ImageSlot
 						src={processedSrc}
-						alt={`${name} processed`}
+						filename={processedPath?.split("/").pop() || name}
 						engineStatus={engineStatus}
 						missingLabel={hasProcessedFile ? "Processed preview unavailable" : processedPath ? "Processed not found" : "Click Process to see the result."}
 						isOriginal={false}
