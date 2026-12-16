@@ -29,3 +29,16 @@ WASM_FLAGS += -fwasm-exceptions
 wasm:
 	mkdir -p $(WASM_OUT_DIR)
 	$(EMCC) $(WASM_BRIDGE) $(CORE_SRCS) $(WASM_FLAGS) -o $(WASM_OUT)
+
+# Node-only preset validator. No image codecs, worker pool, MEMFS or sample assets.
+VALIDATOR_OUT_DIR ?= backend/src/wasm
+VALIDATOR_SRCS = engine/wasm/validator_bridge.cpp \
+    engine/src/validation/pipeline_validator.cpp \
+    $(addprefix engine/src/registry/,filter_descriptor.cpp filter_registry.cpp filter_restrictions.cpp init_filter_registry.cpp parameters.cpp)
+
+.PHONY: wasm-validator
+wasm-validator:
+	mkdir -p $(VALIDATOR_OUT_DIR)
+	$(EMCC) $(VALIDATOR_SRCS) -std=c++17 -O3 -Iengine/include -DBATCHPIX_VALIDATOR_ONLY \
+	    -fwasm-exceptions --bind -sENVIRONMENT=node -sFILESYSTEM=0 -sMODULARIZE=1 \
+	    -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=262144 -o $(VALIDATOR_OUT_DIR)/validator.mjs

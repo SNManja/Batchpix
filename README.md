@@ -151,7 +151,9 @@ Consider a pipeline that requests `blur` with `size: 3`.
 3. **Execution.** [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) keeps the checked steps and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
 
-**Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution. Publish validation is still pending.
+**Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
+
+**Publish** runs the same C++ validator in Node before saving a preset. It requires at least one filter and rejects unknown keys inside `params`. Suggested ranges still produce warnings. The server validates the submitted steps independently of the browser.
 
 ### Filter catalog
 
@@ -344,7 +346,8 @@ The root Makefile keeps the same commands for native and browser builds. Both ta
 | `make build` | The root CMake project loads [engine/CMakeLists.txt](engine/CMakeLists.txt) and links the core with `engine/src/main.cpp`. | `build/imgengine` and `build/imgengine_tests` |
 | `make test` | Catch2 runs cases in `engine/tests/` against images from `pics/`. | `build/test_output/` |
 | `make wasm` | [Emscripten rules](engine/wasm/build.mk) compile the core with `engine/wasm/wasm_bridge.cpp` and preload the images and presets from `assets/`. | `build/web/` |
-| `make dist` | Rebuilds WASM and packages the full React app for Fastify. Requires Emscripten and `npm ci --prefix frontend`. | `backend/dist/` |
+| `make wasm-validator` | Builds the standalone C++ preset validator for Node with Emscripten. | `backend/src/wasm/` |
+| `make dist` | Rebuilds both WASM targets and packages the full React app for Fastify. Requires Emscripten and `npm ci --prefix frontend`. | `backend/dist/` |
 
 For a CLI-only build without Catch2, run `cmake -S engine -B build/cli -DBUILD_TESTING=OFF` followed by `cmake --build build/cli`. The executable is `build/cli/imgengine`.
 
@@ -354,6 +357,7 @@ React loads its own copy of the engine from `frontend/wasm/`. After changing C++
 
 ```sh
 make wasm
+make wasm-validator
 cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm/
 ```
 
@@ -364,7 +368,7 @@ cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
 - **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. The deployment job publishes the demo after both jobs pass.
 
-Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
+Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging and Publish with the Node WASM validator. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
 
 ## Roadmap
 
@@ -389,7 +393,8 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 
 - [x] Bound Bayer matrix allocation in the engine.
 - [x] Validate filters and parameters against the C++ registry once per batch in Process and the CLI.
-- [ ] Validate presets against the registry before publishing, including on the server.
+- [x] Validate presets on the server against the C++ registry before publishing.
+- [ ] Evaluate live validation in the editor.
 - [ ] Document filter parameters, useful ranges, Sobel settings and histogram interpretation.
 - [ ] Add 16-bit PNG and HDR support.
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.

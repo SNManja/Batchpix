@@ -134,6 +134,13 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 			payload: { username: "tester", userId: other },
 		});
 		assert.equal(update.statusCode, 200);
+		const rejected = await app.inject({
+			method: "POST", url: "/api/publishPreset", cookies,
+			payload: { name: "Invalid", pipeline: '[{"filter":"bnw","params":{"typo":1}}]' },
+		});
+		assert.equal(rejected.statusCode, 400, rejected.body);
+		assert.equal(rejected.json().issues[0].parameter, "typo");
+		assert.equal(await db("presets").where({ creator_id: id }).first(), undefined);
 		const publish = await app.inject({
 			method: "POST", url: "/api/publishPreset", cookies,
 			payload: { name: "Test preset", pipeline: JSON.stringify([{ filter: "invert" }]), creator_id: other },

@@ -36,7 +36,7 @@ DIST_DIR ?= ./backend/dist
 
 .PHONY: dist dist_clean
 
-dist: wasm
+dist: wasm wasm-validator
 	cp $(WASM_OUT_DIR)/engine.js $(WASM_OUT_DIR)/engine.wasm $(WASM_OUT_DIR)/engine.data frontend/wasm/
 	npm run build
 	rm -rf $(DIST_DIR)

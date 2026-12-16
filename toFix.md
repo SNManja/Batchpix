@@ -89,7 +89,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado.** Fastify con PostgreSQL 16 aislado y Google simulado, base `e1df08b`. Identidad conocida con correo cambiado, alta nueva, correo sin verificar, dos identidades distintas con igual correo y altas concurrentes. La coincidencia de correo no emitió cookie ni creó sesión.
 - [x] **25 · Centralizar autenticación de rutas privadas.** El preHandler `requireAuth` obtiene `request.user.id` desde la sesión. El borrado de 22 comprueba además la propiedad del preset.
   - **Verificado.** Las cuatro rutas privadas rechazaron cookies ausentes, malformadas, desconocidas, expiradas y revocadas. Con sesión válida, el perfil, el cambio de nombre y la publicación usaron el usuario autenticado. Se comprobó el aislamiento de My presets y el acceso público a Community y al pipeline.
-- [ ] **26 · Validar el tipo de pipeline al publicar.** En las pruebas de 25, un array enviado directamente a `POST /api/publishPreset` produjo un 500. React lo serializa como texto JSON y ese formato pasó la prueba. Definir el contrato y devolver 400 ante formatos no admitidos.
+- [x] **26 · Validar el tipo de pipeline al publicar.** `POST /api/publishPreset` exige un array de pasos serializado como texto JSON. Los arrays directos y las pipelines inválidas devuelven HTTP 400. Se comprobó que una clave desconocida dentro de `params` no inserta filas en PostgreSQL.
 
 ## Editor visual y registro de filtros
 
@@ -103,7 +103,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado sobre `a18a703` con cambios locales.** Se probaron tarjetas repetidas, expansión, cancelación con Escape, orden en Advanced, preservación de metadatos, desplazamiento automático con 15 filtros y aplicación posterior de un preset. El procesamiento final terminó con las advertencias de 16.
 - [ ] **31 · Conservar el historial de CodeMirror.** Al alternar modos se conserva el texto y se pierde el historial de deshacer. Revisar cómo mantenerlo sin reintroducir actualizaciones tardías.
   - **Prueba.** Editar, alternar dos veces y deshacer. Repetir con una edición visual intermedia y comprobar que el editor muestra el último documento.
-- [ ] **32 · Centralizar la validación del motor.** CLI y Process ya ejecutan el [validador del registro](engine/src/registry/REGISTRY.md) antes de procesar el lote. ValidatedPipeline reutiliza las funciones y los pasos validados. Las llamadas directas a filtros verifican sus parámetros con el mismo registro. Queda conectar Publish en cliente y servidor.
+- [ ] **32 · Centralizar la validación del motor.** CLI y Process ya ejecutan el [validador del registro](engine/src/registry/REGISTRY.md) antes de procesar el lote. ValidatedPipeline reutiliza las funciones y los pasos validados. Las llamadas directas a filtros verifican sus parámetros con el mismo registro. El servidor de Publish usa el mismo validador en WASM y rechaza parámetros desconocidos. Queda evaluar la validación en el cliente.
   - **Prueba.** Comparar errores, valores omitidos y límites en el CLI y en WASM. Verificar que los presets anteriores con valores válidos sigan funcionando.
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.

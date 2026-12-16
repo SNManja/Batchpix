@@ -10,6 +10,19 @@
 #include <string>
 #include <vector>
 
+// The Node build uses the same catalog without linking the pixel algorithms.
+template<auto Function>
+static auto makeDescriptor(std::string name, std::string description) {
+#ifdef BATCHPIX_VALIDATOR_ONLY
+    const auto implementation = [](const image<float>&, image<float>&, const filterContext&) {
+        throw std::logic_error("The validator cannot execute image filters");
+    };
+#else
+    const auto implementation = Function;
+#endif
+    return std::make_shared<FilterDescriptor>(std::move(name), std::move(description), implementation);
+}
+
 std::vector<std::shared_ptr<FilterParameterBase>> makeConvolutionalParams() {
     return {
         parameters::stride.clone(),
@@ -24,7 +37,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── blur ──────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("blur", "Box blur. A simple blur.", boxblurFilter);
+        auto d = makeDescriptor<boxblurFilter>("blur", "Box blur. A simple blur.");
         d->addCategory(FilterCategory::Convolution);
         d->addParam(parameters::blurSize.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
@@ -33,14 +46,14 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── invert ────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("invert", "Color inverter, also called negative filter.", invertFilter);
+        auto d = makeDescriptor<invertFilter>("invert", "Color inverter, also called negative filter.");
         d->addCategory(FilterCategory::Point);
         r.addDescriptor(std::move(d));
     }
 
     // ── threshold ─────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("threshold", "Binarize the image.", thresholdingFilter);
+        auto d = makeDescriptor<thresholdingFilter>("threshold", "Binarize the image.");
         d->addCategory(FilterCategory::Point);
         d->addParam(parameters::maxVal.clone());
         d->addParam(parameters::minVal.clone());
@@ -52,28 +65,28 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── bnw ───────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("bnw", "Classic black and white filter.", blackAndWhiteFilter);
+        auto d = makeDescriptor<blackAndWhiteFilter>("bnw", "Classic black and white filter.");
         d->addCategory(FilterCategory::Point);
         r.addDescriptor(std::move(d));
     }
 
     // ── sepia ─────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("sepia", "Sepia filter. Gives a warm, brownish tone.", sepiaFilter);
+        auto d = makeDescriptor<sepiaFilter>("sepia", "Sepia filter. Gives a warm, brownish tone.");
         d->addCategory(FilterCategory::Point);
         r.addDescriptor(std::move(d));
     }
 
     // ── mirror ────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("mirror", "Mirrors the image. Flips it horizontally.", mirrorFilter);
+        auto d = makeDescriptor<mirrorFilter>("mirror", "Mirrors the image. Flips it horizontally.");
         d->addCategory(FilterCategory::Geometric);
         r.addDescriptor(std::move(d));
     }
 
     // ── sharpen ───────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("sharpen", "Sharpens the image. Makes borders more saturated.", sharpenFilter);
+        auto d = makeDescriptor<sharpenFilter>("sharpen", "Sharpens the image. Makes borders more saturated.");
         d->addCategory(FilterCategory::Convolution);
         d->addParam(parameters::sharpenAmount.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
@@ -82,7 +95,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── emboss ────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("emboss", "Emboss filter. Highlights edges and contours.", embossFilter);
+        auto d = makeDescriptor<embossFilter>("emboss", "Emboss filter. Highlights edges and contours.");
         d->addCategory(FilterCategory::Convolution);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -90,7 +103,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── lofg ──────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("lofg", "Laplacian of Gaussian filter. Edge detection.", laplacianOfGaussianFilter);
+        auto d = makeDescriptor<laplacianOfGaussianFilter>("lofg", "Laplacian of Gaussian filter. Edge detection.");
         d->addCategory(FilterCategory::Convolution);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -98,7 +111,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── motionblur ────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("motionblur", "Motion blur filter. Simulates the effect of motion blur.", motionblurFilter);
+        auto d = makeDescriptor<motionblurFilter>("motionblur", "Motion blur filter. Simulates the effect of motion blur.");
         d->addCategory(FilterCategory::Convolution);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -106,7 +119,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── linearAdjustment ──────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>("linearAdjustment", "Applies a linear adjustment to the image colors.", linearAdjustment);
+        auto d = makeDescriptor<linearAdjustment>("linearAdjustment", "Applies a linear adjustment to the image colors.");
         d->addCategory(FilterCategory::Point);
         d->addParam(parameters::linearScale.clone());
         d->addParam(parameters::linearOffset.clone());
@@ -115,11 +128,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── alphaBlending ─────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>(
-            "alphaBlending",
-            "Blends the source image with a base image using alpha values per channel. Base image size must match source.",
-            alphaBlending
-        );
+        auto d = makeDescriptor<alphaBlending>("alphaBlending", "Blends the source image with a base image using alpha values per channel. Base image size must match source.");
         d->addCategory(FilterCategory::Point);
         d->addParam(parameters::alpha.clone());
         r.addDescriptor(std::move(d));
@@ -127,11 +136,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── sobel ─────────────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>(
-            "sobel",
-            "Sobel operator. Edge detection filter. Convolutional parameters apply to x and y passes.",
-            sobelOperatorFilter
-        );
+        auto d = makeDescriptor<sobelOperatorFilter>("sobel", "Sobel operator. Edge detection filter. Convolutional parameters apply to x and y passes.");
         d->addCategory(FilterCategory::Gradient);
         d->addParam(parameters::greyscale.clone());
         d->addParam(parameters::scharr.clone());
@@ -141,11 +146,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── FSDithering ───────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>(
-            "FSDithering",
-            "Floyd-Steinberg dithering. Reduces color depth by diffusing quantization error to neighboring pixels.",
-            floydSteinbergFilter
-        );
+        auto d = makeDescriptor<floydSteinbergFilter>("FSDithering", "Floyd-Steinberg dithering. Reduces color depth by diffusing quantization error to neighboring pixels.");
         d->addCategory(FilterCategory::ErrorDiffusion);
         d->addParam(parameters::depth.clone());
         d->addParam(parameters::perceptual.clone());
@@ -158,11 +159,7 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── bayerDithering ────────────────────────────────────────────────────
     {
-        auto d = std::make_shared<FilterDescriptor>(
-            "bayerDithering",
-            "Bayer dithering. Ordered dithering using a Bayer matrix. Good for gradients and smooth transitions.",
-            bayerDitheringFilter
-        );
+        auto d = makeDescriptor<bayerDitheringFilter>("bayerDithering", "Bayer dithering. Ordered dithering using a Bayer matrix. Good for gradients and smooth transitions.");
         d->addCategory(FilterCategory::ErrorDiffusion);
         d->addParam(parameters::depth.clone());
         d->addParam(parameters::perceptual.clone());

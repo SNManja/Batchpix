@@ -162,7 +162,7 @@ reads them through the context. The stride is immutable after construction.
 
 **Process and the CLI** call `validatePipeline()` once per batch in
 [batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp), before opening the
-input directory. Publish still needs its own integration.
+input directory. The Publish endpoint runs the same validator on the server.
 
 ```text
 Parse document and check output format for empty pipelines
@@ -189,6 +189,34 @@ a warning and are ignored. Unknown filters, invalid types and strict
 violations always block the batch. For example, an even `blur.size`
 now fails before the filter can round it up. Use 11 to reproduce the
 previous result for size 10.
+
+### What happens when someone publishes a preset?
+
+```text
+POST /api/publishPreset (authenticated)
+    |
+    +-- validateAndCreatePreset()       JSON text, at most 50 KiB
+          |
+          +-- validatePreset()          Node WASM, nonempty array
+          |     +-- PipelineValidator   unknown parameters are errors
+          |
+          +-- errors  --> HTTP 400 with issues, no insertion
+          +-- valid   --> check author, insertPreset(), HTTP 201
+```
+
+The [Fastify plugin](../../../backend/src/plugins/pipeline-validator.js) loads
+one module when the preset routes start. The [Node bridge](../../wasm/validator_bridge.cpp)
+parses the submitted steps and returns structured issues. Flex warnings
+allow insertion and are included in the success response. Publish has
+no image inputs, output format or statistics to validate.
+
+Run `make wasm-validator` after changing the catalog or rules. This builds
+`backend/src/wasm/validator.mjs` and `validator.wasm` together. Restart
+Fastify to load them. The Node target defines `BATCHPIX_VALIDATOR_ONLY`.
+[makeDescriptor()](init_filter_registry.cpp) builds the same parameter
+catalog and substitutes a function that throws if called. This keeps
+pixel algorithms, codecs, threads and files out of the server module.
+When adding a filter, use the same factory as the other descriptors.
 
 ### Why filters can trust a batch
 

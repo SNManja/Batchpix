@@ -4,7 +4,7 @@ import {
 	fetchPresets,
 	fetchPresetsByCreator,
 } from "../repos/preset.repository.js";
-import { validateAndCreatePreset } from "../services/presets.services.js";
+import { InvalidPipeline, validateAndCreatePreset } from "../services/presets.services.js";
 
 function parsePresetsQuery(request) {
 	const limit = Number.parseInt(request.query.limit, 10);
@@ -87,28 +87,23 @@ export async function createPreset(request, reply) {
 		return reply.code(400).send({ error: "Missing required fields" });
 	}
 
-	/* // TODO
-	if (pipelineInvalid(preset)) {
-		return reply.code(400).send({ error: "Invalid filter on pipeline" });
-	}
-	*/
-
 	try {
-		const presetId = await validateAndCreatePreset(
+		const { id, issues } = await validateAndCreatePreset(
 			db,
+			request.server.validatePresetPipeline,
 			request.user.id,
 			name,
 			description,
 			pipeline,
 		);
-		return reply.code(201).send({ id: presetId });
+		return reply.code(201).send(issues.length ? { id, issues } : { id });
 	} catch (error) {
 		if (error.message === "DUPLICATE_PRESET") {
 			return reply.code(409).send({ error: "Preset already exists" });
 		}
 
-		if (error.message === "INVALID_PIPELINE") {
-			return reply.code(400).send({ error: "Invalid pipeline" });
+		if (error instanceof InvalidPipeline) {
+			return reply.code(400).send({ error: error.message, issues: error.issues });
 		}
 		return reply
 			.code(500)

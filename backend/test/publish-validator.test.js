@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { test } from "node:test";
+import fastify from "fastify";
+import presetRoutes from "../src/routes/preset-routes.js";
+
+test("Publish checks the submitted steps with the Node WASM registry before insertion", async (t) => {
+	const app = fastify();
+	t.after(() => app.close());
+	const rows = [];
+	app.decorate("requireAuth", async (request) => { request.user = { id: "author" }; });
+	app.decorate("db", (table) => {
+		if (table === "users") return { where: () => ({ first: async () => ({ username: "tester" }) }) };
+		assert.equal(table, "presets");
+		return { insert: (row) => {
+			rows.push(row);
+			return { returning: async () => [{ id: rows.length }] };
+		} };
+	});
+	app.register(presetRoutes);
+	const publish = (pipeline) => app.inject({
+		method: "POST", url: "/api/publishPreset", payload: { name: "Sample preset", pipeline },
+	});
+
+	for (const pipeline of [
+		'[{"filter":"invert"}]\0extra', "not JSON", "null", "[]", "{}", '[{"filter":"unknown"}]',
+		'[{"filter":"blur","params":{"size":4}}]',
+		'[{"filter":"blur","params":{"size":3.0}}]',
+		'[{"filter":"bnw","params":{"scale":1}}]',
+		'[{"filter":"FSDithering","params":{"amount":1.00000001}}]',
+		'[{"filter":"alphaBlending","params":{"alpha":[1,1]}}]',
+		[{ filter: "invert" }], " ".repeat(50 * 1024) + '[{"filter":"invert"}]',
+		"[".repeat(40) + "]".repeat(40),
+	]) {
+		const res = await publish(pipeline);
+		assert.equal(res.statusCode, 400, res.body);
+	}
+	const bad = await publish(JSON.stringify([
+		{ filter: "blur", params: { stride: 0 } },
+		{ filter: "alphaBlending", params: { alpha: [3, 0.18, 1] } },
+	]));
+	assert.equal(bad.statusCode, 400);
+	assert.deepEqual(bad.json().issues.map(i => [i.step, i.parameter]), [[1, "stride"], [2, "alpha[0]"]]);
+	assert.equal(rows.length, 0);
+
+	const flex = await publish('[{"filter":"threshold","params":{"threshold":1.5}}]');
+	assert.equal(flex.statusCode, 201);
+	assert.equal(flex.json().issues[0].severity, "warning");
+
+	const presets = new URL("../../assets/presets/", import.meta.url);
+	for (const filename of (await readdir(presets)).filter(f => f.endsWith(".json"))) {
+		const { pipeline } = JSON.parse(await readFile(new URL(filename, presets), "utf8"));
+		const text = JSON.stringify(pipeline);
+		const res = await publish(text);
+		assert.equal(res.statusCode, 201, filename + ": " + res.body);
+		assert.equal(rows.at(-1).pipeline, text);
+	}
+});

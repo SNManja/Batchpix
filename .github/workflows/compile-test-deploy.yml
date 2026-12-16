@@ -63,6 +63,10 @@ jobs:
           make dist
           test -s backend/dist/index.html
           cmp build/web/engine.wasm backend/dist/wasm/engine.wasm
+      - name: Test Publish with the rebuilt Node validator
+        run: |
+          npm ci --prefix backend
+          npm test --prefix backend
       - run: npm run build:demo
       - name: Check standalone files
         working-directory: frontend/dist-demo

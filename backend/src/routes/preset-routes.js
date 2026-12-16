@@ -1,3 +1,4 @@
+import pipelineValidator from "../plugins/pipeline-validator.js";
 import {
 	createPreset,
 	deletePreset,
@@ -7,6 +8,7 @@ import {
 } from "../controllers/preset-controller.js";
 
 export default async function presetRoutes(app) {
+	await app.register(pipelineValidator);
 	app.get("/api/communityPresets", getPresets);
 	app.get("/api/userPresets", { preHandler: app.requireAuth }, getUserPresets);
 	app.post(

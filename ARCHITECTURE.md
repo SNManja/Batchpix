@@ -38,7 +38,8 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 | `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/` salvo `main.cpp`, que aporta el punto de entrada de `build/imgengine`. |
 | `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Escribe en `build/test_output/`, separado de los resultados históricos versionados. |
 | `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
-| `make dist` | Recompila WASM y empaqueta la aplicación React completa en `backend/dist/`. |
+| `make wasm-validator` | Compila [validator_bridge.cpp](engine/wasm/validator_bridge.cpp) y el registro para Node en `backend/src/wasm/`. |
+| `make dist` | Recompila los dos módulos WASM y empaqueta la aplicación React completa en `backend/dist/`. |
 
 React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un compilador. En `main`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
 
@@ -113,7 +114,7 @@ El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flec
 
 ### Restricciones y recompilación
 
-Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El registro proporciona las funciones, los defaults y las restricciones que usa el validador de filtros. CLI y Process comprueban los pasos una vez por lote. Un filtro desconocido, un tipo incorrecto o una restricción estricta incumplida bloquean la ejecución. Las claves desconocidas de params y las cotas Flex generan advertencias. Publish sigue pendiente.
+Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El registro proporciona las funciones, los defaults y las restricciones que usa el validador de filtros. CLI y Process comprueban los pasos una vez por lote. Un filtro desconocido, un tipo incorrecto o una restricción estricta incumplida bloquean la ejecución. Las claves desconocidas de params y las cotas Flex generan advertencias. Publish aplica las mismas reglas en el servidor y rechaza claves desconocidas dentro de `params`.
 
 En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. La regla de [parameters.cpp](engine/src/registry/parameters.cpp) usa las [constantes](engine/include/filter.h) y se comprueba antes de reservar memoria, incluso si el paso procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El default de Bayer es 2. El centro predeterminado de threshold en modo magnitude es aproximadamente 0,72974.
 
@@ -121,7 +122,7 @@ En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a
 
 [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) conserva los pasos inmutables y resuelve las funciones del registro una vez por lote. Para cada imagen, `processSingleImage()` llama a `ValidatedPipeline::apply()`. Solo esta clase puede crear un contexto validado. En ese contexto, `ctx.read()` recupera valores y defaults sin repetir las reglas de stride, tamaño de blur, niveles de Bayer, profundidad de dithering, modo de threshold ni canales de alpha. Una llamada directa a un filtro C++ usa las mismas reglas del registro al leer cada valor explícito. Las dimensiones y los buffers se comprueban durante el procesamiento.
 
-Al cambiar C++, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
+Al cambiar el catálogo o las reglas, ejecutar `make wasm-validator` y reiniciar Fastify. Para el navegador, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
 ### Avisos temporales
 
@@ -191,6 +192,7 @@ El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `
 - **Buscar en Community y My presets.** [PresetModal](frontend/src/components/Modals/PresetsModal/PresetModal.tsx) espera 400 ms tras editar la búsqueda y cancela solicitudes anteriores. La API recibe `q`, `sort`, `order`, `page` y `limit`. Devuelve metadatos en `items` y paginación en `pagination`. A–Z usa `sort=name&order=ASC`.
 - **Aplicar o copiar un preset remoto.** [PresetCard](frontend/src/components/Modals/PresetsModal/PresetCard.tsx) pide los pasos al primer uso y conserva el JSON mientras la tarjeta está montada. La API devuelve un objeto con la clave `pipeline`. Aplicar reemplaza el texto del editor mediante `editorRef`. El usuario decide cuándo procesar. `App` pasa `showToast` por `ModalsHost` y `PresetModal` hasta la tarjeta. La confirmación identifica el preset después de escribir en el portapapeles o enviar el texto al editor. La pila mantiene su posición en la esquina inferior derecha al abrir o cerrar Presets y se muestra por encima del modal.
 - **Publicar.** [PublishModal](frontend/src/components/Modals/PublishModal/PublishModal.tsx) extrae el array de pasos. El [cliente](frontend/src/api/presets.ts) lo serializa como texto JSON en el campo `pipeline` junto con `name` y `description`. El servidor obtiene el autor de la sesión. Las opciones de salida y las estadísticas del documento original quedan fuera del preset.
+- **Validación en el servidor.** El [plugin de Fastify](backend/src/plugins/pipeline-validator.js) instancia el WASM de Node al registrar las rutas de presets. [validateAndCreatePreset](backend/src/services/presets.services.js) admite texto JSON de hasta 50 KiB. El bridge exige un array no vacío y limita la profundidad de anidamiento a 32. `PipelineValidator` rechaza claves desconocidas dentro de `params`. Los errores devuelven HTTP 400 antes de insertar. Las advertencias Flex se incluyen en la respuesta 201. No se ejecutan filtros sobre imágenes.
 - **Eliminar.** My presets abre [DeletePresetDialog](frontend/src/components/Modals/PresetsModal/DeletePresetDialog.tsx). Al confirmar, el cliente envía solo el ID del preset. El repositorio condiciona la eliminación por `id` y `creator_id` en una sola sentencia. Ambas listas consultan la misma tabla. Tras la respuesta, la biblioteca vuelve a consultar la página conservando búsqueda y orden, y retrocede si la página dejó de existir. El editor conserva su copia del pipeline.
 
 ## Entorno local
