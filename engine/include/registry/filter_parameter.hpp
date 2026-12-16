@@ -65,12 +65,16 @@ public:
 
     ParamType type() const noexcept override;
     const T& defaultValue() const noexcept;
-    T read(const nlohmann::json& step) const {
+    T read(const nlohmann::json& step) const { return read(step, false); }
+
+private:
+    friend struct filterContext;
+    T read(const nlohmann::json& step, bool validated) const {
         const auto params = step.find("params");
         if (params == step.end() || !params->contains(name_)) return defaultValue_;
         const nlohmann::json& value = params->at(name_);
-        // Check length before conversion: get<std::array> can discard extra elements.
-        if constexpr (RestrictionTraits<T>::paramType == ParamType::Array) {
+        // Raw C++ calls have no batch validator. Use the same rule before conversion.
+        if (!validated) {
             for (const auto& issue : validateJson(value)) {
                 if (issue.status == ParameterValidation::OutsideSuggestedRange) continue;
                 const auto path = issue.index ? name_ + "[" + std::to_string(*issue.index) + "]" : name_;
@@ -79,6 +83,8 @@ public:
         }
         return value.get<T>();
     }
+
+public:
     const RestrictionType& restriction() const noexcept;
 
     std::vector<ParameterIssue> validateJson(const nlohmann::json& value) const override;

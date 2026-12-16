@@ -11,33 +11,12 @@
 #include <vector>
 
 std::vector<std::shared_ptr<FilterParameterBase>> makeConvolutionalParams() {
-    const convolutionConfig defaults{};
     return {
-        std::make_shared<FilterParameter<int>>(
-            "stride", defaults.stride,
-            "Step size of the filter. Changes image size when different to 1.",
-            IntRestriction(RestrictionMode::Strict, kMinStride)
-        ),
-        std::make_shared<FilterParameter<float>>(
-            "scale", defaults.scale,
-            "Scaling factor applied to the filter output.",
-            FloatRestriction(RestrictionMode::Flex)
-        ),
-        std::make_shared<FilterParameter<float>>(
-            "offset", defaults.offset,
-            "Offset added to the filter output.",
-            FloatRestriction(RestrictionMode::Flex)
-        ),
-        std::make_shared<FilterParameter<std::string>>(
-            "border", defaults.borderStrategy,
-            "Border strategy (clamp, wrap, mirror, constant).",
-            StringRestriction(RestrictionMode::Strict, {"clamp", "wrap", "mirror", "constant"})
-        ),
-        std::make_shared<FilterParameter<bool>>(
-            "splitKernelEnabled", defaults.splitKernelEnabled,
-            "Enables or disables the use of split kernels for convolution.",
-            BoolRestriction()
-        )
+        parameters::stride.clone(),
+        parameters::scale.clone(),
+        parameters::offset.clone(),
+        parameters::border.clone(),
+        parameters::splitKernelEnabled.clone(),
     };
 }
 

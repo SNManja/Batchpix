@@ -13,9 +13,26 @@
 using json = nlohmann::json;
 
 
+template<typename T> class FilterParameter;
+
 struct filterContext {
+    filterContext(const json& step, const image<float>& original) : data(step), base(original) {}
+
+    template<typename T>
+    T read(const FilterParameter<T>& parameter) const {
+        return parameter.read(data, validated_);
+    }
+
     const json& data;
     const image<float>& base;
+
+private:
+    // Only the executor can pair a checked step with its registered function.
+    friend class ValidatedPipeline;
+    struct Validated {};
+    filterContext(const json& step, const image<float>& original, Validated)
+        : data(step), base(original), validated_(true) {}
+    bool validated_ = false;
 };
 
 using BasicFilter = std::function<void(const image<float>&,image<float>&, const filterContext&)>;
@@ -70,15 +87,18 @@ struct convolutionConfig
 {
     float scale = 1.0f;
     float offset = 0.0f;
-    int stride = 1;
+    const int stride = 1;
     std::string borderStrategy = "clamp";
     bool splitKernelEnabled = true; // Mainly for comparison and testing
+
+    convolutionConfig() = default;
+    explicit convolutionConfig(const filterContext& ctx);
 };
 
 Kernel kernel(int n, std::vector<std::vector<float>> values);
 void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config={});
 void applyPointTransform(const image<float>& src, image<float>& dst, coordinateFunction f);
-convolutionConfig readConvolutionConfig(const json& data);
+
 
 template <typename T> T lookingForParamInCtx(const filterContext& ctx, std::string paramName, T defaultValue){
     nlohmann::json data = ctx.data;

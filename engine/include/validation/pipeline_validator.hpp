@@ -18,17 +18,23 @@ struct ValidationIssue {
 struct ValidationResult {
     std::vector<ValidationIssue> issues;
     bool isValid() const;
+    std::string formatIssues() const;
 };
 
 class PipelineValidator {
 public:
-    explicit PipelineValidator(const FilterRegistry& registry) : registry_(registry) {}
-    PipelineValidator(FilterRegistry&&) = delete;
+    enum class UnknownParameter { Reject, Warn };
+
+    explicit PipelineValidator(const FilterRegistry& registry,
+                               UnknownParameter unknown = UnknownParameter::Reject)
+        : registry_(registry), unknown_(unknown) {}
+    PipelineValidator(FilterRegistry&&, UnknownParameter = UnknownParameter::Reject) = delete;
 
     // Accepts the array of steps. The caller decides whether an empty array is allowed.
     [[nodiscard]] ValidationResult validatePipeline(const nlohmann::json& steps) const;
 
 private:
     const FilterRegistry& registry_;
+    UnknownParameter unknown_;
     void validateStep(const nlohmann::json& step, std::size_t index, ValidationResult& result) const;
 };

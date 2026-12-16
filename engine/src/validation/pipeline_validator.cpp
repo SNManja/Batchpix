@@ -1,11 +1,25 @@
 #include "validation/pipeline_validator.hpp"
 
 #include <algorithm>
+#include <sstream>
 
 bool ValidationResult::isValid() const {
     return std::none_of(issues.begin(), issues.end(), [](const ValidationIssue& issue) {
         return issue.severity == ValidationIssue::Severity::Error;
     });
+}
+
+std::string ValidationResult::formatIssues() const {
+    std::ostringstream out;
+    for (const auto& issue : issues) {
+        if (&issue != &issues.front()) out << '\n';
+        out << (issue.severity == ValidationIssue::Severity::Error ? "Error" : "Warning");
+        if (issue.step) out << " at step " << issue.step;
+        if (!issue.filter.empty()) out << " (" << issue.filter << ")";
+        if (!issue.parameter.empty()) out << " " << issue.parameter;
+        out << ": " << issue.message;
+    }
+    return out.str();
 }
 
 ValidationResult PipelineValidator::validatePipeline(const nlohmann::json& steps) const {
@@ -50,7 +64,11 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
     for (const auto& [key, value] : params->items()) {
         const auto* param = descriptor->findParam(key);
         if (!param) {
-            result.issues.push_back({index, filter, key, "Unknown parameter."});
+            if (unknown_ == UnknownParameter::Warn)
+                result.issues.push_back({index, filter, key, "Unknown parameter ignored.",
+                                         ValidationIssue::Severity::Warning});
+            else
+                result.issues.push_back({index, filter, key, "Unknown parameter."});
             continue;
         }
 

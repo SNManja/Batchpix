@@ -43,6 +43,7 @@
 }
 
 .toast-copy {
+	white-space: pre-line;
 	flex: 1;
 	min-width: 0;
 	overflow-wrap: anywhere;

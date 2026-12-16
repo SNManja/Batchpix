@@ -8,6 +8,7 @@ import type { EngineModule } from "../wasm";
 
 declare global {
 	interface Window {
+		onEngineReady?: (warnings: string) => boolean;
 		onEngineFinished?: () => void;
 		onEngineError?: (msg?: string) => void;
 	}
@@ -38,6 +39,7 @@ export function useEngineController(
 	const [transferring, setTransferring] = useState(true);
 	const busy = transferring || engineStatus === "processing";
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
+	const pendingOutput = useRef<OutputOptions | null>(null);
 	const outputRef = useRef<OutputOptions>({});
 	const imagesRef = useRef<ImageItem[]>([]);
 
@@ -73,6 +75,37 @@ export function useEngineController(
 	useEffect(() => {
 		if (!engine) return;
 
+		// WASM calls this synchronously only after validating the entire batch.
+		function onReady(warnings: string) {
+			const options = pendingOutput.current;
+			if (!options) return false;
+			pendingOutput.current = null;
+			try {
+				outputRef.current = options;
+				clearPreviousResults();
+				if (warnings) showToast({ type: "warning", title: "Pipeline warnings", message: warnings });
+				return true;
+			} catch (err) {
+				console.error("Failed to clear previous results", err);
+				return false;
+			}
+		}
+
+		function clearPreviousResults() {
+			memfs.clearOutputFiles();
+			const originals = imagesRef.current.map((image) => {
+				memfs.revokeObjectURL(image.processedURL);
+				return {
+					...image,
+					processedPath: memfs.processedPathFor(image.originalPath, outputRef.current),
+					hasProcessedFile: false,
+					processedURL: null,
+				};
+			});
+			imagesRef.current = originals;
+			setImages(originals);
+		}
+
 		async function onFinished() {
 			try {
 				const updated: ImageItem[] = await memfs.refreshImageItems(
@@ -92,19 +125,27 @@ export function useEngineController(
 		}
 
 		function onError(msg?: string) {
+			if (pendingOutput.current) {
+				pendingOutput.current = null;
+				setEngineStatus("idle");
+				showToast({ type: "error", title: "Pipeline rejected", message: msg ?? "Engine error" });
+				return;
+			}
 			console.error("engine error", msg);
 			setEngineStatus("error");
 			setEngineError(msg ?? "Engine error");
 		}
 
+		window.onEngineReady = onReady;
 		window.onEngineFinished = onFinished;
 		window.onEngineError = onError;
 
 		return () => {
+			delete window.onEngineReady;
 			delete window.onEngineFinished;
 			delete window.onEngineError;
 		};
-	}, [engine, memfs]);
+	}, [engine, memfs, showToast]);
 
 	async function handleUploadFiles(files: FileList | null) {
 		if (busy || !files || files.length === 0) return;
@@ -222,21 +263,6 @@ export function useEngineController(
 		}
 	}
 
-	function clearPreviousResults() {
-		memfs.clearOutputFiles();
-		const originals = imagesRef.current.map((image) => {
-			memfs.revokeObjectURL(image.processedURL);
-			return {
-				...image,
-				processedPath: memfs.processedPathFor(image.originalPath, outputRef.current),
-				hasProcessedFile: false,
-				processedURL: null,
-			};
-		});
-		imagesRef.current = originals;
-		setImages(originals);
-	}
-
 	function handleEngineStart(jsonPipeline: string) {
 		if (busy || pipelineError(jsonPipeline, getOutputFormats(engine))) return;
 
@@ -266,12 +292,12 @@ export function useEngineController(
 					owners.set(path, name);
 				}
 			}
-			outputRef.current = options;
+			pendingOutput.current = options;
 			setEngineStatus("processing");
 			setEngineError(null);
-			clearPreviousResults();
 			run(jsonPipeline);
 		} catch (err) {
+			pendingOutput.current = null;
 			console.error("Processing failed:", err);
 			setEngineStatus("error");
 			setEngineError(err instanceof Error ? err.message : "Processing failed");

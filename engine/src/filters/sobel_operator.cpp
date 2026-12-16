@@ -19,8 +19,8 @@ image<float> operateBetween(image<float>& img1, image<float>& img2, betweenPixel
 
 void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filterContext& cfg){
     assert((int)src.data.size() == (src.height * src.width));
-    bool greyscale = parameters::greyscale.read(cfg.data);
-    bool scharr = parameters::scharr.read(cfg.data);
+    bool greyscale = cfg.read(parameters::greyscale);
+    bool scharr = cfg.read(parameters::scharr);
     if(greyscale){
         image<float> prep;
         blackAndWhiteFilter(src, prep, cfg);   
@@ -30,7 +30,7 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
     } else {
         dst = src;
     }
-    convolutionConfig convConfig = readConvolutionConfig(cfg.data);
+    const convolutionConfig convConfig(cfg);
     image<float> Gx, Gy;
     
     Kernel sobelKernelX, sobelKernelY;

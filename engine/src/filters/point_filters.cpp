@@ -80,14 +80,13 @@ void blackAndWhiteFilter(const image<float>& src, image<float>& dst, const filte
 }
 
 void thresholdingFilter(const image<float>& src, image<float>& dst, const filterContext& ctx){
-    float maxVal = parameters::maxVal.read(ctx.data);
-    float minVal = parameters::minVal.read(ctx.data);
-    float threshold = parameters::thresholdValue.read(ctx.data);
-    std::string mode = parameters::mode.read(ctx.data); // Absolute, magnitude
+    float maxVal = ctx.read(parameters::maxVal);
+    float minVal = ctx.read(parameters::minVal);
+    float threshold = ctx.read(parameters::thresholdValue);
+    std::string mode = ctx.read(parameters::mode); // Absolute, magnitude
     
-    assert(mode == "absolute" || mode == "magnitude");
     const bool isMagnitude = (mode == "magnitude");
-    const float center = parameters::center.read(ctx.data);
+    const float center = ctx.read(parameters::center);
     resizeToMatchSrc(src, dst);
     if (!isMagnitude){
         applyPointTransform(src, dst, [minVal, maxVal, threshold, ctx](const image<float>& src, image<float>& dst, int x, int y){
@@ -151,18 +150,12 @@ void mirrorFilter(const image<float>& src, image<float>& dst, const filterContex
 
 void alphaBlending(const image<float>& src, image<float>& dst, const filterContext& ctx){
 
-    resizeToMatchSrc(src, dst);
-   
     const image<float>& base = ctx.base;
-    assert(base.width == src.width && base.height == src.height);
-
-    const auto alpha = parameters::alpha.read(ctx.data);
-
     if (src.width != base.width || src.height != base.height) {
-        printf("Source and base images must have the same dimensions for alpha blending");
-        return;
+        throw std::invalid_argument("Alpha blending requires matching source and original dimensions");
     }
-    assert(src.width == base.width && src.height == base.height);
+    const auto alpha = ctx.read(parameters::alpha);
+    resizeToMatchSrc(src, dst);
 
     applyPointTransform(src, dst, [&alpha, &base](const image<float>& src, image<float>& dst, int x, int y){
         pixel<float> pBase = getPixelConstant(base, x, y);
@@ -178,8 +171,8 @@ void alphaBlending(const image<float>& src, image<float>& dst, const filterConte
 
 void linearAdjustment(const image<float>& src, image<float>& dst, const filterContext& ctx){
 
-    float offset = parameters::linearOffset.read(ctx.data); // Fix offset so it's relative to max value
-    float scale = parameters::linearScale.read(ctx.data);
+    float offset = ctx.read(parameters::linearOffset); // Fix offset so it's relative to max value
+    float scale = ctx.read(parameters::linearScale);
     
     //printf("offset value %f\nscale value %f\n",offset,scale);
     resizeToMatchSrc(src, dst);

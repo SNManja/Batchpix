@@ -2,6 +2,28 @@
 #include "filter.h"
 
 namespace parameters {
+const convolutionConfig defaults{};
+const FilterParameter<int> stride(
+    "stride", defaults.stride,
+    "Step size of the filter. Changes image size when different to 1.",
+    IntRestriction(RestrictionMode::Strict, kMinStride));
+const FilterParameter<float> scale(
+    "scale", defaults.scale,
+    "Scaling factor applied to the filter output.",
+    FloatRestriction(RestrictionMode::Flex));
+const FilterParameter<float> offset(
+    "offset", defaults.offset,
+    "Offset added to the filter output.",
+    FloatRestriction(RestrictionMode::Flex));
+const FilterParameter<std::string> border(
+    "border", defaults.borderStrategy,
+    "Border strategy (clamp, wrap, mirror, constant).",
+    StringRestriction(RestrictionMode::Strict, {"clamp", "wrap", "mirror", "constant"}));
+const FilterParameter<bool> splitKernelEnabled(
+    "splitKernelEnabled", defaults.splitKernelEnabled,
+    "Enables or disables the use of split kernels for convolution.",
+    BoolRestriction());
+
 const FilterParameter<int> blurSize(
     "size", 3, "Blur kernel size. Must be odd (kernel needs a defined center).",
     IntRestriction(RestrictionMode::Strict, 1, std::nullopt, 2, true));

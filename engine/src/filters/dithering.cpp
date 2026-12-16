@@ -21,17 +21,13 @@ void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filt
 	int h = src.height;
 	int w = src.width;
 
-	bool perceptual = parameters::perceptual.read(ctx.data);
-	float errorAmount = parameters::diffusionAmount.read(ctx.data);
-    int depth = parameters::depth.read(ctx.data);
-	float noiseAmount = parameters::noise.read(ctx.data);
-	bool serpentine = parameters::serpentine.read(ctx.data);
-	std::string domain = parameters::domain.read(ctx.data);
+	bool perceptual = ctx.read(parameters::perceptual);
+	float errorAmount = ctx.read(parameters::diffusionAmount);
+    int depth = ctx.read(parameters::depth);
+	float noiseAmount = ctx.read(parameters::noise);
+	bool serpentine = ctx.read(parameters::serpentine);
+	std::string domain = ctx.read(parameters::domain);
 	
-	if (depth < 2){
-		throw std::invalid_argument("Dither depth must be at least 2");
-	}
-
 	float randFactor = 1.0f;
 	if(strcmp(domain.c_str(), "clamp") == 0){
 		clampImage(dst);
@@ -139,27 +135,15 @@ std::vector<std::vector<float>> getBayerMatrix(int levels){
 
 
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-	int levels = parameters::bayerLevels.defaultValue();
-	if (ctx.data.contains("params") && ctx.data.at("params").contains("levels")) {
-		const auto& value = ctx.data.at("params").at("levels");
-		if (!value.is_number_integer() || value < kMinBayerLevels || value > kMaxBayerLevels) {
-			throw std::invalid_argument("bayerDithering.levels must be an integer between " +
-				std::to_string(kMinBayerLevels) + " and " + std::to_string(kMaxBayerLevels));
-		}
-		levels = value.get<int>();
-	}
+	const int levels = ctx.read(parameters::bayerLevels);
 
 	resizeToMatchSrc(src, dst);
 	image<float> original = src; // Not efficient. But this is not a filter i'll improve memory usage for the time being
 
-	const int depth = parameters::depth.read(ctx.data);
-	bool perceptual = parameters::perceptual.read(ctx.data);
-	std::string domain = parameters::domain.read(ctx.data);
+	const int depth = ctx.read(parameters::depth);
+	bool perceptual = ctx.read(parameters::perceptual);
+	std::string domain = ctx.read(parameters::domain);
 
-	if (depth < 2){
-		throw std::invalid_argument("Dither depth must be at least 2");
-	}
-	
 	if (strcmp(domain.c_str(), "clamp") == 0){
 		clampImage(original);
 	}

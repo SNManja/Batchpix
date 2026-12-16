@@ -29,7 +29,14 @@ extern "C" {
 
         std::thread([=]() {
             try {
-                batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
+                batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH, [](const std::string& warnings) {
+                    // Wait for the UI to release old MEMFS outputs before writing new ones.
+                    const int ready = MAIN_THREAD_EM_ASM_INT({
+                        if (!window.onEngineReady) return 1;
+                        return window.onEngineReady(UTF8ToString($0)) ? 1 : 0;
+                    }, warnings.c_str());
+                    if (!ready) throw std::runtime_error("Failed to prepare output files");
+                });
 
                 MAIN_THREAD_EM_ASM({
                     if (window.onEngineFinished) {

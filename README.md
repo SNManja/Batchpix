@@ -141,15 +141,16 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 [Read the registry guide](engine/src/registry/REGISTRY.md) to follow one filter from its C++ definition to the editor, validation and image processing.
 
-The engine can describe the filters it runs. Each `FilterDescriptor` pairs a C++ function with its public name, category, description and typed parameters. The pipeline executor uses that descriptor to call the filter. The WebAssembly bridge can also export its metadata as JSON through `get_filter_registry_json()`.
+The C++ registry defines **which filters can run, which inputs they accept and how the editor presents them**. Each `FilterDescriptor` pairs a function with its public name, category, description and typed parameters.
 
-Consider what happens when a pipeline requests `"filter": "blur"`.
+Consider a pipeline that requests `blur` with `size: 3`.
 
-1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L45-L56) binds `blur` to `boxblurFilter`. It declares an odd integer `size` with a default of 3 and reuses the parameters shared by convolution filters.
-2. **Execution.** The [pipeline executor](engine/src/cli/pipeline_via_JSON.cpp#L112-L128) looks up `blur` by name and calls its function with the current image, a destination buffer and a context containing the JSON step and original image.
-3. **Visual controls.** React reads the [registry](frontend/src/filterRegistry.ts) once per engine instance. The filter reference and visual editor share the same metadata. For `blur`, the size knob moves between odd values and the border selector offers `clamp`, `wrap`, `mirror` and `constant`.
+1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer starting at 1, with a default of 3.
+2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
+3. **Execution.** [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) keeps the checked steps and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
+4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
 
-The [parameter system](engine/include/registry) uses `RestrictionTraits<T>` to select the restriction type for each `FilterParameter<T>` at compile time. It distinguishes strict constraints from suggested ranges and checks defaults when constructing parameters. Individual filters still handle incoming JSON values, so the executor does not enforce every declared restriction.
+**Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution. Publish validation is still pending.
 
 ### Filter catalog
 
@@ -387,7 +388,8 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 ### Engine
 
 - [x] Bound Bayer matrix allocation in the engine.
-- [ ] Validate incoming parameters consistently against the registry.
+- [x] Validate filters and parameters against the C++ registry once per batch in Process and the CLI.
+- [ ] Validate presets against the registry before publishing, including on the server.
 - [ ] Document filter parameters, useful ranges, Sobel settings and histogram interpretation.
 - [ ] Add 16-bit PNG and HDR support.
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.

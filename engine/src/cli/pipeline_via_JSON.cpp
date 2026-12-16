@@ -11,8 +11,7 @@
 #include <chrono>
 #include <unordered_map>
 #include "registry/filter_registry.hpp"
-
-
+#include "validation/pipeline_validator.hpp"
 
 using json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -78,7 +77,45 @@ static void validateOutputNames(const std::vector<std::string>& inputs, const js
     }
 }
 
-void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH) {
+// Keep the checked steps private so callers cannot mutate a batch after validation.
+class ValidatedPipeline {
+public:
+    explicit ValidatedPipeline(json steps) : steps_(std::move(steps)) {
+        const auto& registry = getFilterRegistry();
+        const PipelineValidator validator(registry, PipelineValidator::UnknownParameter::Warn);
+        const auto result = validator.validatePipeline(steps_);
+        if (!result.isValid()) throw std::invalid_argument(result.formatIssues());
+        warnings = result.formatIssues();
+
+        filters_.reserve(steps_.size());
+        for (const auto& step : steps_)
+            filters_.push_back(registry.getFilterFunction(step.at("filter").get_ref<const std::string&>()));
+    }
+
+    void apply(image<float>& src) const {
+        if (filters_.empty()) return;
+        const image<float> original = src;
+        for (std::size_t i = 0; i < filters_.size(); ++i) {
+            image<float> dst;
+            const filterContext ctx(steps_[i], original, filterContext::Validated{});
+            filters_[i](src, dst, ctx);
+            std::swap(src, dst);
+        }
+    }
+
+    std::string warnings;
+
+private:
+    const json steps_;
+    std::vector<BasicFilter> filters_;
+};
+
+static void processSingleImage(std::string fileName, const std::string& picsDir,
+                               const std::string& outputDir, const json& data,
+                               const ValidatedPipeline& pipeline);
+
+void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
+                          BatchReady onReady) {
     
     auto time_init = std::chrono::high_resolution_clock::now();
 
@@ -93,6 +130,8 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
     if (data["pipeline"].empty() && explicitOutputFormat(data).empty()) {
         throw std::invalid_argument("An empty pipeline requires a supported output_extension other than auto.");
     }
+
+    const ValidatedPipeline pipeline(std::move(data.at("pipeline")));
 
     DIR* directory = opendir(PICS_DIR.c_str());
     if(!directory) throw std::runtime_error("Could not open directory: " + PICS_DIR);  // Directory opened successfully
@@ -113,6 +152,8 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
     closedir(directory);
 
     validateOutputNames(imgQueue, data);
+    if (onReady) onReady(pipeline.warnings);
+    else if (!pipeline.warnings.empty()) std::cerr << pipeline.warnings << '\n';
     clearFolder(OUTPUT_DIR + "/stats/");
 
     for (const auto& step : imgQueue){
@@ -134,37 +175,26 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
             fileName = imgQueue.back();
             imgQueue.pop_back();
         }    
-        processSingleImage(fileName, PICS_DIR, OUTPUT_DIR, data);
+        processSingleImage(fileName, PICS_DIR, OUTPUT_DIR, data, pipeline);
         printf("Finished image %s\n", fileName.c_str());
     }
 
    
 }
 
-void processSingleImage(std::string fileName, std::string PICS_DIR, std::string OUTPUT_DIR,const json& data){
-    const auto& filterRegistry = getFilterRegistry();
+void processSingleImage(std::string fileName, std::string picsDir, std::string outputDir, const json& data) {
+    const ValidatedPipeline pipeline(data.at("pipeline"));
+    if (!pipeline.warnings.empty()) std::cerr << pipeline.warnings << '\n';
+    processSingleImage(fileName, picsDir, outputDir, data, pipeline);
+}
+
+static void processSingleImage(std::string fileName, const std::string& PICS_DIR,
+                               const std::string& OUTPUT_DIR, const json& data,
+                               const ValidatedPipeline& pipeline) {
     std::string ext = fileName.substr(fileName.find_last_of(".") + 1);
     if (ext == "ppm" || ext == "jpg" || ext == "jpeg" || ext == "png") {
         image<float> src = read_image(PICS_DIR + "/" + fileName);
-        image<float> original = src; // Keep a copy of the original image
-        for(const auto& step : data["pipeline"]){
-            if (step.contains("filter")) {
-                image<float> dst;
-                std::string filterName = step.at("filter");
-                auto desc = filterRegistry.getDescriptor(filterName);
-                if (!desc) {
-                    throw std::invalid_argument("Invalid filter in pipeline: " + filterName);
-                }
-                auto fn = desc->filterFunction();
-                if (!fn) {
-                    throw std::invalid_argument("Invalid filter in pipeline: " + filterName);
-                }
-                // Construir explícitamente el contexto para evitar depender del orden positional
-                filterContext ctx{ step, original };
-                fn(src, dst, ctx);
-                std::swap(src, dst);
-            }
-        }
+        pipeline.apply(src);
         fileName = buildOutputFileName(fileName, data);
 
         json statsConfig = json::object();

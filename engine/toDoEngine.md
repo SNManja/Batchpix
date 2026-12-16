@@ -6,7 +6,7 @@ Cada parámetro debe tener una sola definición de su valor predeterminado. Omit
 
 Las definiciones tipadas de [parameters.cpp](src/registry/parameters.cpp) y la estructura convolutionConfig son las fuentes de los defaults. Ver la [guía del registro](src/registry/REGISTRY.md).
 
-- [x] Comparar [initFilterRegistry() y makeConvolutionalParams()](src/registry/init_filter_registry.cpp) con las lecturas de parámetros en [los filtros](src/filters/), incluidas las que usan `lookingForParamInCtx()` y `readConvolutionConfig()`.
+- [x] Comparar [initFilterRegistry() y makeConvolutionalParams()](src/registry/init_filter_registry.cpp) con las lecturas de parámetros en [los filtros](src/filters/), mediante `ctx.read()` y el constructor de `convolutionConfig`.
 - [x] Reemplazar los valores duplicados por definiciones tipadas compartidas. Conservar el comportamiento de las pipelines guardadas que omiten parámetros y respetar los valores explícitos.
 - [x] Ampliar [las pruebas de regresión](tests/registry_validation_test.cpp) para comparar los resultados con parámetros omitidos y explícitos. Usar imágenes y modos que permitan detectar diferencias.
 
@@ -17,7 +17,8 @@ Las definiciones tipadas de [parameters.cpp](src/registry/parameters.cpp) y la e
 - [x] Exportar el array nativo, su longitud y las restricciones por elemento para que Friendly genere los controles sin depender del nombre `alpha`.
 - [x] Verificar que `PipelineValidator::validatePipeline()` acepte los ocho presets incluidos y rechace cadenas, longitudes incorrectas y componentes fuera de rango.
 
-## [PENDIENTE] Integración del validador
+## Integración del validador
 
-- [ ] Definir la compatibilidad con pipelines guardadas que piden tamaños pares de blur.
-- [ ] Conectar PipelineValidator a Process y a la validación del servidor en Publish.
+- [x] Validar una vez por lote en CLI y Process antes de limpiar resultados. Los tamaños pares de blur se rechazan según la restricción del registro.
+- [x] Usar las reglas del registro en ValidatedPipeline para validar filtros una vez por lote. Las llamadas directas a filtros usan las mismas reglas al leer parámetros. Los controles de dimensiones siguen en ejecución.
+- [ ] Integrar la validación de Publish en el cliente y el servidor. Rechazar parámetros desconocidos antes de guardar.

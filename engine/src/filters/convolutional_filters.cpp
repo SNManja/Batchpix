@@ -4,7 +4,6 @@
 #include "args_parser.h"
 #include "json.hpp"
 #include <cassert>
-#include <limits>
 #include <stdexcept>
 #include "linear_algebra_operations.h"
 
@@ -94,10 +93,7 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
 
     float scale = config.scale;
     float offset = config.offset;
-    int stride = config.stride;
-    if (stride < kMinStride) {
-        throw std::invalid_argument("Convolution stride must be positive");
-    }
+    const int stride = config.stride;
     bool splitKernelEnabled = config.splitKernelEnabled;
     GetPixelFunc getPixStrat = getPixelFunction(config.borderStrategy);
 
@@ -173,46 +169,25 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
 */
 
 
-convolutionConfig readConvolutionConfig(const json& data) {
-    convolutionConfig config = {};
-    if(data.contains("params")){
-        const json& params = data["params"];
-        if (params.contains("stride")) {
-            const auto& stride = params.at("stride");
-            if (!stride.is_number_integer() || stride < kMinStride ||
-                stride > std::numeric_limits<int>::max()) {
-                throw std::invalid_argument("Convolution stride must be a positive integer in int range");
-            }
-            config.stride = stride.get<int>();
-        }
-        config.offset = params.value("offset", config.offset);
-        config.scale  = params.value("scale", config.scale);
-        config.borderStrategy = params.value("border", config.borderStrategy);
-        config.splitKernelEnabled = params.value("splitKernelEnabled", config.splitKernelEnabled); // For debugging and testing
-    }
-    return config;
-}
+convolutionConfig::convolutionConfig(const filterContext& ctx)
+    : scale(ctx.read(parameters::scale)),
+      offset(ctx.read(parameters::offset)),
+      stride(ctx.read(parameters::stride)),
+      borderStrategy(ctx.read(parameters::border)),
+      splitKernelEnabled(ctx.read(parameters::splitKernelEnabled)) {}
 
 void boxblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    convolutionConfig config = readConvolutionConfig(ctx.data);
-    // blur size
-    int blurSize = parameters::blurSize.read(ctx.data);
-    if(blurSize % 2 == 0) {
-        blurSize++;  // Make sure the blur size is odd
-        printf("Blur size has to be odd. Increasing to %d\n", blurSize);
-    }
-    
-
+    const convolutionConfig config(ctx);
+    const int blurSize = ctx.read(parameters::blurSize);
     std::vector<std::vector<float>> kernelVector(blurSize, std::vector<float>(blurSize, 1.0f / (blurSize * blurSize)));
-    printf("Kernel size: %d\n", blurSize);
     Kernel k = kernel(blurSize, kernelVector);
     applyConvolution(src, dst, k, config);
 }
 
 void sharpenFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    convolutionConfig config = readConvolutionConfig(ctx.data);
+    const convolutionConfig config(ctx);
 
-    float amountValue = parameters::sharpenAmount.read(ctx.data);
+    float amountValue = ctx.read(parameters::sharpenAmount);
     //printf("Sharpening with amount: %f\n", amountValue);
 
     Kernel k = kernel(3, {
@@ -224,7 +199,7 @@ void sharpenFilter(const image<float>& src, image<float>& dst, const filterConte
 }
 
 void embossFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    convolutionConfig config = readConvolutionConfig(ctx.data);
+    const convolutionConfig config(ctx);
     Kernel k = kernel(3, {
         {-2, -1, 0},
         {-1, 1, 1},
@@ -234,7 +209,7 @@ void embossFilter(const image<float>& src, image<float>& dst, const filterContex
 }
 
 void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    convolutionConfig config = readConvolutionConfig(ctx.data);
+    const convolutionConfig config(ctx);
     Kernel k = kernel(5, {
         {0, 0, -1, 0, 0},
         {0, -1, -2, -1, 0},
@@ -246,7 +221,7 @@ void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const
 }
 
 void motionblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    convolutionConfig config = readConvolutionConfig(ctx.data);
+    const convolutionConfig config(ctx);
     Kernel k = kernel(5, {
         {1/5.0, 0, 0, 0, 0},
         {0, 1/5.0, 0, 0, 0},

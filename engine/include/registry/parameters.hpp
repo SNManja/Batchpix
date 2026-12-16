@@ -4,6 +4,12 @@
 
 // Typed definitions shared by descriptors and the filters that read each step.
 namespace parameters {
+extern const FilterParameter<int> stride;
+extern const FilterParameter<float> scale;
+extern const FilterParameter<float> offset;
+extern const FilterParameter<std::string> border;
+extern const FilterParameter<bool> splitKernelEnabled;
+
 using RGB = std::array<float, 3>;
 extern const FilterParameter<int> blurSize;
 extern const FilterParameter<float> maxVal;

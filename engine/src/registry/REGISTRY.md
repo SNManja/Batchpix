@@ -42,10 +42,12 @@ but mix the red and green channels halfway back toward the original.
 }
 ```
 
-[processSingleImage()](../cli/pipeline_via_JSON.cpp) keeps a copy of
-the original image. For each step it looks up the public filter name,
-gets the function from its descriptor, and calls it with the current
-image, a destination, and a context containing the step and original.
+[batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp) constructs a
+`ValidatedPipeline` once for the batch. It checks the steps against the
+registry and resolves the functions for `invert` and `alphaBlending`.
+For each image, `processSingleImage()` calls `ValidatedPipeline::apply()`.
+It keeps the original and passes each function the current image, a
+destination, and a context containing the checked step and the original.
 
 ```text
 Original photo ----> invert() ----> current image ---+
@@ -130,19 +132,19 @@ Two pieces of code use this definition.
 ```text
                     parameters::alpha
                      /              \
-              clone()                read(ctx.data)
+              clone()                ctx.read(parameter)
                  |                         |
          descriptor copy           Is alpha present?
                  |                   /           \
        exported default            yes            no
                  |                  |              |
-         new editor step      validate + read    [1, 1, 1]
+         new editor step      read supplied RGB  [1, 1, 1]
 ```
 
 - **Registration.** `d->addParam(parameters::alpha.clone())` gives the
   descriptor its own copy. The editor receives the default when it
   requests the catalog.
-- **Execution.** `parameters::alpha.read(ctx.data)` returns the supplied
+- **Execution.** `ctx.read(parameters::alpha)` returns the supplied
   array or the default. Omitting `alpha` keeps all three channels from
   the current image. Reading the step leaves its JSON unchanged.
 
@@ -150,17 +152,69 @@ A change to the default affects new editor steps and saved steps that
 omit the parameter. A saved step with an explicit value keeps that value.
 
 **Convolution filters** share five defaults through
-[convolutionConfig](../../include/filter.h). Both
-[makeConvolutionalParams()](init_filter_registry.cpp) and
-[readConvolutionConfig()](../filters/convolutional_filters.cpp) start
-from that structure. Change a shared default such as `stride` there.
+[convolutionConfig](../../include/filter.h). The definitions in
+[parameters.cpp](parameters.cpp) take their defaults from that structure.
+[makeConvolutionalParams()](init_filter_registry.cpp) clones those definitions
+for each descriptor. At execution, the [configuration constructor](../filters/convolutional_filters.cpp)
+reads them through the context. The stride is immutable after construction.
 
 ## How validation works
 
-**Current integration status:** Process and Publish do not automatically
-run the full pipeline validator. The engine has local checks for arrays,
-stride and Bayer levels. Reading a scalar with `read()` alone does not
-enforce every registered restriction.
+**Process and the CLI** call `validatePipeline()` once per batch in
+[batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp), before opening the
+input directory. Publish still needs its own integration.
+
+```text
+Parse document and check output format for empty pipelines
+    |
+    +-- validatePipeline(steps) -- errors --> report all issues and stop
+    |
+    +-- resolve filter functions once and keep the checked steps
+    +-- enumerate inputs and check output names
+    |
+    +-- onReady(warnings) in WASM or warnings on stderr in the CLI
+    |
+    +-- clear old statistics and process each image
+```
+
+The [WASM bridge](../../wasm/wasm_bridge.cpp) waits for
+`window.onEngineReady()` to finish clearing previous outputs before the
+first image runs. If validation fails, the browser keeps the previous
+preview and download. A failure after processing starts can still leave
+partial output.
+
+**Unknown parameter names** are errors by default. Process and the CLI
+choose `PipelineValidator::UnknownParameter::Warn` so extra keys produce
+a warning and are ignored. Unknown filters, invalid types and strict
+violations always block the batch. For example, an even `blur.size`
+now fails before the filter can round it up. Use 11 to reproduce the
+previous result for size 10.
+
+### Why filters can trust a batch
+
+Only `ValidatedPipeline` can create a [filterContext](../../include/filter.h)
+marked as validated. It owns the immutable JSON steps and pairs each one
+with its registered function. Each call to `ctx.read(parameter)` still reads
+the typed value or default. It skips `validateJson()` for a checked batch.
+
+A direct C++ call such as `boxblurFilter(src, dst, {step, original})` has
+no validated batch. In this case [FilterParameter::read()](../../include/registry/filter_parameter.hpp)
+checks each supplied value against the same rule before conversion. The
+standalone `processSingleImage()` entry point validates the whole pipeline.
+
+| Rule | Where the registry defines it | What the filter does |
+|---|---|---|
+| Positive integer stride | `parameters::stride` | Uses the immutable stride to compute dimensions. |
+| Positive odd blur size | `parameters::blurSize` | Builds the requested kernel without rounding. |
+| Bayer levels from 1 to 8 | `parameters::bayerLevels` | Allocates the Bayer matrix. |
+| Dithering depth of at least 2 | `parameters::depth` | Both dithering filters use the same quantization rule. |
+| Threshold mode | `parameters::mode` | Selects absolute or magnitude processing. |
+| Three RGB weights in [0, 1] | `parameters::alpha` | Reads the array without validating each channel again. |
+
+**Image-dependent checks stay in the engine.** For example, `blur` with
+`stride: 2` can shrink the current image. The parameters for a subsequent
+`alphaBlending` step can all be valid while the current and original
+dimensions differ. The filter reports that mismatch at execution time.
 
 To check an already parsed document, pass its array of steps to the validator.
 
@@ -260,7 +314,7 @@ Neither component needs to recognize the name `alpha`.
    in [parameters.cpp](parameters.cpp). Reuse a definition when the name,
    meaning, default and rules match. Sharpen and Floyd-Steinberg both use
    the name `amount`, but their bounds differ, so they have separate definitions.
-3. **Read the step.** Use the typed parameter's `read(ctx.data)` in the filter.
+3. **Read the step.** Use `ctx.read(parameter)` in the filter.
    For a fixed vector of scalars, pair `std::array<T, N>` with
    `ArrayRestriction<T, N>`.
 4. **Register the operation.** In [initFilterRegistry()](init_filter_registry.cpp),
