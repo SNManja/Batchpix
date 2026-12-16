@@ -33,32 +33,13 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
     const convolutionConfig convConfig(cfg);
     image<float> Gx, Gy;
     
-    Kernel sobelKernelX, sobelKernelY;
-    if (scharr){
-        sobelKernelX = kernel(3,
-            {{-3,0,3},
-             {-10,0,10},
-             {-3,0,3}}
-        );
-        sobelKernelY = kernel(3,
-            {{-3,-10,-3},
-             {0,0,0},
-             {3,10,3}}
-        );
-    } else {
-        sobelKernelX = kernel(3,
-            {{-1,0,1},
-             {-2,0,2},
-             {-1,0,1}}
-        );
-        sobelKernelY = kernel(3,
-            {{-1,-2,-1},
-             {0,0,0},
-             {1,2,1}}
-        );
-    }
-    applyConvolution(dst, Gx, sobelKernelX, convConfig);
-    applyConvolution(dst, Gy, sobelKernelY, convConfig);
+    static const Kernel sobelX({{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}});
+    static const Kernel sobelY({{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}});
+    static const Kernel scharrX({{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}});
+    static const Kernel scharrY({{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}});
+
+    applyConvolution(dst, Gx, scharr ? scharrX : sobelX, convConfig);
+    applyConvolution(dst, Gy, scharr ? scharrY : sobelY, convConfig);
     dst.data.clear(); 
     dst = operateBetween(Gx,Gy, [](const pixel<float>& p1, const pixel<float>& p2)->pixel<float>{
         return {

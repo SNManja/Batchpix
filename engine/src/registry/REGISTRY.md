@@ -233,7 +233,7 @@ standalone `processSingleImage()` entry point validates the whole pipeline.
 | Rule | Where the registry defines it | What the filter does |
 |---|---|---|
 | Positive integer stride | `parameters::stride` | Uses the immutable stride to compute dimensions. |
-| Positive odd blur size | `parameters::blurSize` | Builds the requested kernel without rounding. |
+| Odd blur size from 1 through 255 | `parameters::blurSize` | Checks the limit before allocation. The kernel derives its size from the matrix. |
 | Bayer levels from 1 to 8 | `parameters::bayerLevels` | Allocates the Bayer matrix. |
 | Dithering depth of at least 2 | `parameters::depth` | Both dithering filters use the same quantization rule. |
 | Threshold mode | `parameters::mode` | Selects absolute or magnitude processing. |

@@ -46,19 +46,20 @@ template <typename T> pixel<T> getPixelWrapped(const image<T>& img, int x, int y
     return img.data[wrappedY * width + wrappedX];
 }
 
-template <typename T> pixel<T> getPixelMirrored(const image<T>& img, int x, int y){
-    int width = img.width;
-    int height = img.height;
+// Reflect without repeating the endpoints, even when a kernel spans multiple widths.
+inline int mirrorCoordinate(int position, int length) {
+    if (position >= 0 && position < length) return position;
+    if (length == 1) return 0;
+    const auto period = 2LL * (length - 1);
+    auto index = position % period;
+    if (index < 0) index += period;
+    return static_cast<int>(index < length ? index : period - index);
+}
 
-    int mirroredX = x;
-    int mirroredY = y;
-
-    if (x < 0) mirroredX = -x;
-    if (x >= width) mirroredX = 2 * width - x - 2;
-    if (y < 0) mirroredY = -y;
-    if (y >= height) mirroredY = 2 * height - y - 2;
-
-    return img.data[mirroredY * width + mirroredX];
+template <typename T> pixel<T> getPixelMirrored(const image<T>& img, int x, int y) {
+    const int mirroredX = mirrorCoordinate(x, img.width);
+    const int mirroredY = mirrorCoordinate(y, img.height);
+    return img.data[mirroredY * img.width + mirroredX];
 }
 
 template <typename T> void setPixel(image<T>& img, int x, int y, pixel<T> p) {

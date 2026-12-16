@@ -3,6 +3,8 @@
 
 #include "image.h"
 #include <cmath>
+#include <cstddef>
+#include <vector>
 #include <functional>
 #include <string>
 #include "json.hpp"
@@ -71,15 +73,21 @@ void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filt
 
 
 
-struct Kernel {
-    unsigned char size;
-    std::vector<std::vector<float>> values;
+class Kernel {
+public:
+    using Matrix = std::vector<std::vector<float>>;
+
+    explicit Kernel(Matrix values);
+    std::size_t size() const noexcept { return values_.size(); }
+    const Matrix& values() const noexcept { return values_; }
+
+private:
+    const Matrix values_;
 };
 
-struct SplitKernel { 
-    int size;
-    std::vector<std::vector<float>> rowValues;
-    std::vector<std::vector<float>> colValues;
+struct SplitKernel {
+    Kernel::Matrix rowValues;
+    Kernel::Matrix colValues;
 };
 
 inline constexpr int kMinStride = 1;
@@ -95,7 +103,6 @@ struct convolutionConfig
     explicit convolutionConfig(const filterContext& ctx);
 };
 
-Kernel kernel(int n, std::vector<std::vector<float>> values);
 void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config={});
 void applyPointTransform(const image<float>& src, image<float>& dst, coordinateFunction f);
 

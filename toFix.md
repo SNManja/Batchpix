@@ -108,8 +108,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
 
-- [ ] **34 · Revisar tamaños pares de blur en pipelines guardadas.** [Old school computer](assets/presets/old-school-pc.json) ya usa `size: 11` y `stride: 10`. El registro exige tamaños impares y `boxblurFilter` ya no redondea los pares. Process y CLI ahora rechazan tamaños pares antes de llegar al filtro. Migrar 10 a 11 conserva el resultado anterior.
-  - **Prueba.** Comparar el paso de blur con tamaños 9, 10 y 11, stride 10 y `splitKernelEnabled` activado y desactivado. Verificar dimensiones, alineación y píxeles en CLI y WASM, y comprobar el valor al alternar entre Friendly y Advanced.
+- [x] **34 · Revisar tamaños de blur en pipelines guardadas.** [Old school computer](assets/presets/old-school-pc.json) ya usa `size: 11` y `stride: 10`. Para conservar el redondeo histórico de 10 a 11, guardar 11 explícitamente. CLI, Process y Publish aceptan solo tamaños impares de 1 a 255.
+  - **Pruebas.** Se compararon 9 y 11 con stride 10, con y sin separación. En CLI cada configuración mantuvo la salida anterior byte por byte. En Chromium se verificaron también el límite de 255, el cambio entre Friendly y Advanced y el rechazo de 10 y 257. En la imagen roja de prueba, alternar la separación dio 254 o 255 en el canal rojo.
 
 ### Propuestas de prioridad alta
 

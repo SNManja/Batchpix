@@ -24,9 +24,11 @@ const FilterParameter<bool> splitKernelEnabled(
     "Enables or disables the use of split kernels for convolution.",
     BoolRestriction());
 
+// Bound the quadratic allocation before constructing a user-supplied blur.
+constexpr int kMaxBlurSize = 255;
 const FilterParameter<int> blurSize(
     "size", 3, "Blur kernel size. Must be odd (kernel needs a defined center).",
-    IntRestriction(RestrictionMode::Strict, 1, std::nullopt, 2, true));
+    IntRestriction(RestrictionMode::Strict, 1, kMaxBlurSize, 2, true));
 
 const FilterParameter<float> maxVal(
     "maxVal", 1.0f, "Output value if threshold condition is met.",

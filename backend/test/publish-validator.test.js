@@ -25,6 +25,7 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	for (const pipeline of [
 		'[{"filter":"invert"}]\0extra', "not JSON", "null", "[]", "{}", '[{"filter":"unknown"}]',
 		'[{"filter":"blur","params":{"size":4}}]',
+		'[{"filter":"blur","params":{"size":257}}]',
 		'[{"filter":"blur","params":{"size":3.0}}]',
 		'[{"filter":"bnw","params":{"scale":1}}]',
 		'[{"filter":"FSDithering","params":{"amount":1.00000001}}]',
@@ -42,6 +43,9 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	assert.equal(bad.statusCode, 400);
 	assert.deepEqual(bad.json().issues.map(i => [i.step, i.parameter]), [[1, "stride"], [2, "alpha[0]"]]);
 	assert.equal(rows.length, 0);
+
+	const largestBlur = await publish('[{"filter":"blur","params":{"size":255}}]');
+	assert.equal(largestBlur.statusCode, 201);
 
 	const flex = await publish('[{"filter":"threshold","params":{"threshold":1.5}}]');
 	assert.equal(flex.statusCode, 201);

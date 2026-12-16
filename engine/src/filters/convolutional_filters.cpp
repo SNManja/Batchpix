@@ -1,41 +1,36 @@
-#include "registry/parameters.hpp"
 #include "filter.h"
-#include "image.h"
-#include "args_parser.h"
-#include "json.hpp"
-#include <cassert>
-#include <stdexcept>
 #include "linear_algebra_operations.h"
+#include "registry/parameters.hpp"
 
-/*
-    Convolution processing functions
-*/
+#include <limits>
+#include <stdexcept>
+#include <utility>
 
-using json = nlohmann::json;
-
-
-Kernel kernel(int n, std::vector<std::vector<float>> values) {
-    Kernel k;
-    k.size = n;
-    k.values = values;
-    return k;
+Kernel::Kernel(Matrix values) : values_(std::move(values)) {
+    if (size() == 0 || size() % 2 == 0)
+        throw std::invalid_argument("Kernel size must be positive and odd");
+    if (size() > std::numeric_limits<int>::max())
+        throw std::invalid_argument("Kernel size exceeds the coordinate range");
+    for (const auto& row : values_) {
+        if (row.size() != size())
+            throw std::invalid_argument("Kernel must be square");
+    }
 }
 
-
-SplitKernel splitKernel(const Kernel& k) {
+static SplitKernel splitKernel(const Kernel& k) {
+    const auto n = k.size();
+    const auto& values = k.values();
     SplitKernel sk;
-    sk.size = k.size;
+    sk.rowValues.assign(1, std::vector<float>(n));
+    sk.colValues.assign(n, std::vector<float>(1));
 
-    sk.rowValues.assign(1, std::vector<float>(k.size));   // 1×k
-    sk.colValues.assign(k.size, std::vector<float>(1));   // k×1
-
-    float pivot = k.values[0][0];
-    int pivotRow = 0;
-    int pivotCol = 0;
-    for(int i = 0; i < k.size; i++){
-        for(int j = 0; j < k.size; j++) {
-            if (abs(k.values[i][j]) > abs(pivot)) {
-                pivot = k.values[i][j];
+    float pivot = values[0][0];
+    std::size_t pivotRow = 0;
+    std::size_t pivotCol = 0;
+    for (std::size_t i = 0; i < n; i++){
+        for (std::size_t j = 0; j < n; j++) {
+            if (std::abs(values[i][j]) > std::abs(pivot)) {
+                pivot = values[i][j];
                 pivotRow = i;
                 pivotCol = j;
             }
@@ -45,22 +40,22 @@ SplitKernel splitKernel(const Kernel& k) {
         throw std::runtime_error("Max kernel absolute value is 0");
     }
 
-    for (int j = 0; j < k.size; j++) sk.rowValues[0][j] = k.values[pivotRow][j] / pivot;
+    for (std::size_t j = 0; j < n; j++) sk.rowValues[0][j] = values[pivotRow][j] / pivot;
 
-    for (int i = 0; i < k.size; i++) sk.colValues[i][0] = k.values[i][pivotCol];
+    for (std::size_t i = 0; i < n; i++) sk.colValues[i][0] = values[i][pivotCol];
 
     // sanity check
-    std::vector<std::pair<int,int>> probes = {
+    const std::pair<std::size_t, std::size_t> probes[] = {
         {0, 0},
-        {0, k.size-1},
-        {k.size-1, 0},
-        {k.size-1, k.size-1},
-        {k.size/2, k.size/2}
+        {0, n-1},
+        {n-1, 0},
+        {n-1, n-1},
+        {n/2, n/2}
     };
 
     for (auto [i, j] : probes) {
         float reconstructed = sk.colValues[i][0] * sk.rowValues[0][j];
-        float original = k.values[i][j];
+        float original = values[i][j];
         if (!(floatCmp(reconstructed, original) == 0)) {
             throw std::runtime_error("Sanity check failed: kernel is not truly rank-1");
         }
@@ -89,7 +84,7 @@ GetPixelFunc getPixelFunction(const std::string& borderStrategy) {
 
 
 
-void genericConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config){
+void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config){
 
     float scale = config.scale;
     float offset = config.offset;
@@ -97,7 +92,7 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
     bool splitKernelEnabled = config.splitKernelEnabled;
     GetPixelFunc getPixStrat = getPixelFunction(config.borderStrategy);
 
-    int k = kernel.size;
+    const int k = static_cast<int>(kernel.size());
   
     const int kernelCenter = k / 2;
     int padding = kernelCenter;
@@ -107,7 +102,7 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
     dst.height = outH;
     dst.data.resize(outW * outH);
 
-    auto convolutionOperation = [&](const image<float>& src, image<float>& dst,const std::vector<std::vector<float>>& kernelVector, const float opScale, const float opOffset, const int opStride) {
+    auto convolutionOperation = [&](const image<float>& src, image<float>& dst,const Kernel::Matrix& kernelVector, const float opScale, const float opOffset, const int opStride) {
         int kernelWidth = kernelVector[0].size();
         int kernelHeight = kernelVector.size();
         int cy = kernelHeight/2; // Kernel center y
@@ -137,8 +132,8 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
 
 
 
-    if(!splitKernelEnabled || k <= 5 || !isRank1(kernel.values)){ // General case
-        parallelForRows(dst.height, 0, convolutionOperation(src, dst, kernel.values, scale, offset,stride));
+    if(!splitKernelEnabled || k <= 5 || !isRank1(kernel.values())){ // General case
+        parallelForRows(dst.height, 0, convolutionOperation(src, dst, kernel.values(), scale, offset,stride));
     } else{ // Split kernel
         SplitKernel split_kernel = splitKernel(kernel);
         image<float> temp;
@@ -151,24 +146,6 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
     }
 }
 
-void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config){
-    int kSize = kernel.size;
-    if (kSize % 2 == 0){
-        printf("Kernel size has to be odd, skipping filter");
-        dst = src;
-        return;
-    }
-    assert((int)(kernel.values.size()*kernel.values[0].size()) == (kSize * kSize));
-    genericConvolution(src, dst, kernel, config);
-}
-
-
-
-/*
-    Filters
-*/
-
-
 convolutionConfig::convolutionConfig(const filterContext& ctx)
     : scale(ctx.read(parameters::scale)),
       offset(ctx.read(parameters::offset)),
@@ -179,8 +156,8 @@ convolutionConfig::convolutionConfig(const filterContext& ctx)
 void boxblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const convolutionConfig config(ctx);
     const int blurSize = ctx.read(parameters::blurSize);
-    std::vector<std::vector<float>> kernelVector(blurSize, std::vector<float>(blurSize, 1.0f / (blurSize * blurSize)));
-    Kernel k = kernel(blurSize, kernelVector);
+    const float weight = 1.0f / (blurSize * blurSize);
+    const Kernel k(Kernel::Matrix(blurSize, std::vector<float>(blurSize, weight)));
     applyConvolution(src, dst, k, config);
 }
 
@@ -190,7 +167,7 @@ void sharpenFilter(const image<float>& src, image<float>& dst, const filterConte
     float amountValue = ctx.read(parameters::sharpenAmount);
     //printf("Sharpening with amount: %f\n", amountValue);
 
-    Kernel k = kernel(3, {
+    const Kernel k({
         {0, -amountValue, 0},
         {-amountValue, amountValue * 4.0f + 1.0f, -amountValue},
         {0, -amountValue, 0}
@@ -200,7 +177,7 @@ void sharpenFilter(const image<float>& src, image<float>& dst, const filterConte
 
 void embossFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const convolutionConfig config(ctx);
-    Kernel k = kernel(3, {
+    static const Kernel k({
         {-2, -1, 0},
         {-1, 1, 1},
         {0, 1, 2}
@@ -210,7 +187,7 @@ void embossFilter(const image<float>& src, image<float>& dst, const filterContex
 
 void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const convolutionConfig config(ctx);
-    Kernel k = kernel(5, {
+    static const Kernel k({
         {0, 0, -1, 0, 0},
         {0, -1, -2, -1, 0},
         {-1, -2, 12, -2, -1},
@@ -222,7 +199,7 @@ void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const
 
 void motionblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const convolutionConfig config(ctx);
-    Kernel k = kernel(5, {
+    static const Kernel k({
         {1/5.0, 0, 0, 0, 0},
         {0, 1/5.0, 0, 0, 0},
         {0, 0, 1/5.0, 0, 0},

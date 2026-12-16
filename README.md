@@ -146,7 +146,7 @@ The C++ registry defines **which filters can run, which inputs they accept and h
 
 Consider a pipeline that requests `blur` with `size: 3`.
 
-1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer starting at 1, with a default of 3.
+1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
 3. **Execution.** [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) keeps the checked steps and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
@@ -190,6 +190,8 @@ This example for [pipeline.json](pipeline.json) softens each image while retaini
 For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and saves the grayscale histogram as JSON data and a PNG plot in `output/stats/`.
 
 ### Convolution and parallel processing
+
+**Kernel dimensions.** Each [kernel](engine/include/filter.h) derives its size from its matrix. The constructor checks that the matrix is square with a positive odd side length. The registry caps box blur at 255 × 255 before allocation. Mirror padding repeats the reflection when the kernel extends beyond a single reflection of the image.
 
 **Automatic kernel separation.** For kernels larger than 5 × 5, the engine checks for rank one when `splitKernelEnabled` is enabled. A separable kernel runs as a horizontal pass followed by a vertical pass. At stride 1, the 9 × 9 blur above takes 18 samples per pixel across both passes instead of 81. Other kernels use the full two-dimensional convolution.
 

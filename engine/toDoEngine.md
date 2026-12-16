@@ -28,10 +28,10 @@ Las definiciones tipadas de [parameters.cpp](src/registry/parameters.cpp) y la e
 
 Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa que los filtros y parámetros declarados cumplen el registro. La validación del documento completo y la compatibilidad con las imágenes tienen alcances distintos.
 
-### [ALTA] Corregir la representación de blur.size
+### [HECHO] Tamaño de los kernels y límite de blur
 
-- [ ] El registro acepta 257 porque es impar y positivo. [Kernel::size](include/filter.h) es `unsigned char` y [kernel()](src/filters/convolutional_filters.cpp) almacena ese valor como 1 en las plataformas actuales. El filtro reserva la matriz con el tamaño solicitado antes de esa conversión. Se comprobó la aceptación de 257 y se revisó el código sin ejecutar ese kernel.
-- [ ] Si se conserva el tipo actual, fijar en [parameters.cpp](src/registry/parameters.cpp) un máximo estricto derivado de `std::numeric_limits<unsigned char>::max()` (255). Comprobar 1, 3, 255, 256, 257 y un entero muy grande sin reservar matrices inválidas. Si se necesitan tamaños mayores, revisar representación, productos y coste de memoria antes de ampliar la cota.
+- [x] [Kernel::size()](include/filter.h) devuelve la dimensión real de la matriz. El [constructor](src/filters/convolutional_filters.cpp) exige una matriz cuadrada, no vacía y de lado impar. Se eliminó el tamaño duplicado en Kernel y SplitKernel.
+- [x] [blurSize](src/registry/parameters.cpp) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
 
 ### Tres responsabilidades para evaluar
 
