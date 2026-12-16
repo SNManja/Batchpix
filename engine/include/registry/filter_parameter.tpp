@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cmath>
+#include <limits>
+#include <type_traits>
 #include <stdexcept>
 #include <utility>
 #include <memory>
@@ -37,6 +40,60 @@ const T& FilterParameter<T>::defaultValue() const noexcept {
 template<typename T>
 const typename FilterParameter<T>::RestrictionType& FilterParameter<T>::restriction() const noexcept {
     return restriction_;
+}
+
+template<typename T>
+ParameterValidation validateScalarJson(const nlohmann::json& value,
+                                       const typename RestrictionTraits<T>::type& rule) {
+    using RestrictionType = typename RestrictionTraits<T>::type;
+    using Result = ParameterValidation;
+    // Check before get<T> so JSON conversions cannot truncate or wrap an integer.
+    if constexpr (std::is_same_v<T, int>) {
+        if (!value.is_number_integer()) return Result::InvalidType;
+        if (value.is_number_unsigned()) {
+            if (value.get<nlohmann::json::number_unsigned_t>() > std::numeric_limits<int>::max())
+                return Result::OutOfRange;
+        } else {
+            const auto n = value.get<nlohmann::json::number_integer_t>();
+            if (n < std::numeric_limits<int>::lowest() || n > std::numeric_limits<int>::max())
+                return Result::OutOfRange;
+        }
+    } else if constexpr (std::is_same_v<T, float>) {
+        if (!value.is_number()) return Result::InvalidType;
+        const double n = value.get<double>();
+        if (!std::isfinite(n) || std::abs(n) > std::numeric_limits<float>::max())
+            return Result::OutOfRange;
+    } else if constexpr (std::is_same_v<T, bool>) {
+        if (!value.is_boolean()) return Result::InvalidType;
+    } else {
+        static_assert(std::is_same_v<T, std::string>, "Define JSON validation for this parameter type");
+        if (!value.is_string()) return Result::InvalidType;
+    }
+
+    // Compare at restriction precision before narrowing to the filter type.
+    const auto typed = value.get<typename RestrictionType::ValueType>();
+    if (!rule.validate(typed)) return Result::RestrictionViolation;
+    if (!rule.inSuggestedRange(typed)) return Result::OutsideSuggestedRange;
+    return Result::Valid;
+}
+
+template<typename T>
+std::vector<ParameterIssue> FilterParameter<T>::validateJson(const nlohmann::json& value) const {
+    std::vector<ParameterIssue> issues;
+    if constexpr (RestrictionTraits<T>::paramType == ParamType::Array) {
+        if (!value.is_array()) return {{ParameterValidation::InvalidType, type(), std::nullopt}};
+        if (value.size() != defaultValue_.size())
+            return {{ParameterValidation::InvalidLength, type(), std::nullopt}};
+        for (std::size_t i = 0; i < value.size(); ++i) {
+            const auto status = validateScalarJson<typename T::value_type>(value[i], restriction_.element());
+            if (status != ParameterValidation::Valid)
+                issues.push_back({status, restriction_.element().type(), i});
+        }
+    } else {
+        const auto status = validateScalarJson<T>(value, restriction_);
+        if (status != ParameterValidation::Valid) issues.push_back({status, type(), std::nullopt});
+    }
+    return issues;
 }
 
 template<typename T>

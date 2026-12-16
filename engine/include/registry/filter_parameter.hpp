@@ -1,12 +1,30 @@
 #pragma once
 
 #include <memory>
+#include <vector>
+#include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <json.hpp>
 
 #include "filter_restrictions.hpp"
 #include "restriction_traits.hpp"
+
+enum class ParameterValidation {
+    Valid,
+    InvalidType,
+    InvalidLength,
+    OutOfRange,
+    RestrictionViolation,
+    OutsideSuggestedRange
+};
+
+struct ParameterIssue {
+    ParameterValidation status;
+    ParamType expected;
+    std::optional<std::size_t> index;
+};
 
 class FilterParameterBase {
 protected:
@@ -22,6 +40,7 @@ public:
     const std::string& name() const noexcept { return name_; }
     const std::string& description() const noexcept { return description_; }
 
+    virtual std::vector<ParameterIssue> validateJson(const nlohmann::json& value) const = 0;
     virtual ParamType type() const noexcept = 0;
     virtual nlohmann::json toJson() const = 0;
     virtual std::shared_ptr<FilterParameterBase> clone() const = 0;
@@ -46,8 +65,23 @@ public:
 
     ParamType type() const noexcept override;
     const T& defaultValue() const noexcept;
+    T read(const nlohmann::json& step) const {
+        const auto params = step.find("params");
+        if (params == step.end() || !params->contains(name_)) return defaultValue_;
+        const nlohmann::json& value = params->at(name_);
+        // Check length before conversion: get<std::array> can discard extra elements.
+        if constexpr (RestrictionTraits<T>::paramType == ParamType::Array) {
+            for (const auto& issue : validateJson(value)) {
+                if (issue.status == ParameterValidation::OutsideSuggestedRange) continue;
+                const auto path = issue.index ? name_ + "[" + std::to_string(*issue.index) + "]" : name_;
+                throw std::invalid_argument("Invalid value for " + path + ". " + description_);
+            }
+        }
+        return value.get<T>();
+    }
     const RestrictionType& restriction() const noexcept;
 
+    std::vector<ParameterIssue> validateJson(const nlohmann::json& value) const override;
     bool validate(const T& value) const;
     bool inSuggestedRange(const T& value) const;
 

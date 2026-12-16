@@ -2,6 +2,7 @@
 #define FILTER_H
 
 #include "image.h"
+#include <cmath>
 #include <functional>
 #include <string>
 #include "json.hpp"
@@ -20,6 +21,7 @@ struct filterContext {
 using BasicFilter = std::function<void(const image<float>&,image<float>&, const filterContext&)>;
 using coordinateFunction = std::function<void(const image<float>& src, image<float>& dst, int, int)>;
 
+inline const float kDefaultThresholdCenter = std::pow(0.5f, 1.0f / 2.2f);
 // point filters
 void invertFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
 void blackAndWhiteFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
@@ -45,6 +47,7 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
 void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
 // Each level quadruples matrix storage. Level 8 caps the final float matrix
 // at 256 KiB, while level 14 alone would require 1 GiB before recursive allocations.
+inline constexpr int kDefaultBayerLevels = 2;
 inline constexpr int kMinBayerLevels = 1;
 inline constexpr int kMaxBayerLevels = 8;
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
@@ -62,6 +65,7 @@ struct SplitKernel {
     std::vector<std::vector<float>> colValues;
 };
 
+inline constexpr int kMinStride = 1;
 struct convolutionConfig 
 {
     float scale = 1.0f;

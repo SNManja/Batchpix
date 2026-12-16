@@ -18,6 +18,7 @@ std::string toString(ParamType type) {
         case ParamType::Int:    return "int";
         case ParamType::Float:  return "float";
         case ParamType::Bool:   return "bool";
+        case ParamType::Array:  return "array";
     }
     return "unknown";
 }
@@ -157,9 +158,9 @@ RestrictionMode IntRestriction::mode() const {
 
 FloatRestriction::FloatRestriction(
     RestrictionMode mode,
-    std::optional<float> minValue,
-    std::optional<float> maxValue,
-    std::optional<float> step
+    std::optional<double> minValue,
+    std::optional<double> maxValue,
+    std::optional<double> step
 )
     : mode_(mode),
       minValue_(minValue),
@@ -170,33 +171,16 @@ ParamType FloatRestriction::type() const {
     return ParamType::Float;
 }
 
-bool FloatRestriction::validate(const float& value) const {
-    switch (mode_) {
-        case RestrictionMode::None:
-            return true;
-        case RestrictionMode::Flex:
-            return true;
-        case RestrictionMode::Strict:
-            if (minValue_ && value < *minValue_) return false;
-            if (maxValue_ && value > *maxValue_) return false;
-            return true;
-    }
-
-    return true;
+bool FloatRestriction::withinBounds(double value) const {
+    return (!minValue_ || value >= *minValue_) && (!maxValue_ || value <= *maxValue_);
 }
 
-bool FloatRestriction::inSuggestedRange(const float& value) const {
-    switch (mode_) {
-        case RestrictionMode::None:
-            return true;
-        case RestrictionMode::Flex:
-        case RestrictionMode::Strict:
-            if (minValue_ && value < *minValue_) return false;
-            if (maxValue_ && value > *maxValue_) return false;
-            return true;
-    }
+bool FloatRestriction::validate(const double& value) const {
+    return mode_ != RestrictionMode::Strict || withinBounds(value);
+}
 
-    return true;
+bool FloatRestriction::inSuggestedRange(const double& value) const {
+    return mode_ == RestrictionMode::None || withinBounds(value);
 }
 
 nlohmann::json FloatRestriction::toJson() const {

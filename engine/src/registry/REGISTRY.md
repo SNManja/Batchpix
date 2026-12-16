@@ -1,0 +1,273 @@
+# The Batchpix filter registry
+
+How does Batchpix know which C++ function to call when a pipeline says
+`"filter": "alphaBlending"`? And how does the browser know to draw three
+dials labeled **R**, **G** and **B**?
+
+Both answers come from the **filter registry**. It holds one entry per
+filter. Each entry pairs a callable C++ function with a description of
+the inputs that function accepts.
+
+```text
+                       Filter registry
+                              |
+                getDescriptor("alphaBlending")
+                              |
+                       FilterDescriptor
+                      /                \
+              filterFunction()       parameters()
+                     |                    |
+              alphaBlending()        alpha, float[3]
+                     |                /           \
+              process pixels    validateJson()    toJson()
+                                     |                |
+                                report issues    Friendly + Help
+```
+
+The registry serves three callers. The executor asks **what to run**,
+the validator asks **which inputs are valid**, and the browser asks
+**what to show**. Each caller uses a different part of the same entry.
+
+## Follow one filter from JSON to pixels
+
+Suppose you invert a photo, then want to keep the inverted blue channel
+but mix the red and green channels halfway back toward the original.
+
+```json
+{
+  "pipeline": [
+    { "filter": "invert" },
+    { "filter": "alphaBlending", "params": { "alpha": [0.5, 0.5, 1] } }
+  ]
+}
+```
+
+[processSingleImage()](../cli/pipeline_via_JSON.cpp) keeps a copy of
+the original image. For each step it looks up the public filter name,
+gets the function from its descriptor, and calls it with the current
+image, a destination, and a context containing the step and original.
+
+```text
+Original photo ----> invert() ----> current image ---+
+       |                                             |
+       |                                             v
+       +---------------------> original ------> alphaBlending() ---> result
+                                                     ^
+                                                     |
+                                     alpha = [0.5, 0.5, 1]
+```
+
+For one pixel, [alphaBlending()](../filters/point_filters.cpp) computes
+each channel as `current * alpha + original * (1 - alpha)`.
+
+| Channel | Original | Current | Alpha | Result |
+|---|---:|---:|---:|---:|
+| Red | 0.2 | 0.8 | 0.5 | 0.5 |
+| Green | 0.6 | 0.4 | 0.5 | 0.5 |
+| Blue | 0.9 | 0.1 | 1.0 | 0.1 |
+
+After each call, the executor swaps the source and destination. The
+result becomes the input to the next step. The original stays available
+through `ctx.base` for the whole pipeline.
+
+## What lives inside the registry?
+
+[getFilterRegistry()](../../include/registry/filter_registry.hpp) creates
+the shared registry on first use. It calls
+[initFilterRegistry()](init_filter_registry.cpp) to assemble the catalog.
+
+```text
+FilterRegistry
+  |
+  +-- "invert"         FilterDescriptor
+  |                      +-- function: invertFilter
+  |                      +-- parameters: none
+  |
+  +-- "alphaBlending"  FilterDescriptor
+  |                      +-- category: Point
+  |                      +-- function: alphaBlending
+  |                      +-- parameter: alpha
+  |                            +-- type: std::array<float, 3>
+  |                            +-- default: [1, 1, 1]
+  |                            +-- labels: R, G, B
+  |                            +-- rule: each value in [0, 1]
+  |
+  +-- "blur"           FilterDescriptor
+  |                      +-- function: boxblurFilter
+  |                      +-- parameters: size, stride, scale, ...
+  |
+  +-- ...
+```
+
+| Part | What it does |
+|---|---|
+| [FilterRegistry](filter_registry.cpp) | Finds filters by public name, rejects duplicate names and exports the catalog. |
+| [FilterDescriptor](filter_descriptor.cpp) | Holds one filter's function, description, categories and parameters. Parameter names must be unique within that filter. |
+| [FilterParameterBase](../../include/registry/filter_parameter.hpp) | Lets a descriptor store integers, strings, arrays and other parameter types together. Callers can validate or serialize a parameter without knowing its C++ type. |
+| [FilterParameter&lt;T&gt;](../../include/registry/filter_parameter.tpp) | Knows the concrete type. Checks the default at construction, reads values from steps and validates JSON. |
+| [RestrictionTraits](../../include/registry/restriction_traits.hpp) | Selects the public type and the rule class at compile time. For example, a float gets a FloatRestriction. |
+| [Restrictions](filter_restrictions.cpp) | Check bounds, parity and allowed strings. ArrayRestriction applies the element rule to each component. |
+| [PipelineValidator](../validation/pipeline_validator.cpp) | Walks the steps and collects issues with their locations. It can run without loading an image. |
+
+## Where does a default come from?
+
+For `alpha`, start in [parameters.cpp](parameters.cpp). The definition
+uses `RGB`, an alias for `std::array<float, 3>`. Here is the definition
+with the description shortened.
+
+```cpp
+const FilterParameter<RGB> alpha(
+    "alpha", RGB{1, 1, 1}, "RGB blending weights.",
+    ArrayRestriction<float, 3>(
+        FloatRestriction(RestrictionMode::Strict, 0, 1),
+        {"R", "G", "B"}
+    )
+);
+```
+
+Two pieces of code use this definition.
+
+```text
+                    parameters::alpha
+                     /              \
+              clone()                read(ctx.data)
+                 |                         |
+         descriptor copy           Is alpha present?
+                 |                   /           \
+       exported default            yes            no
+                 |                  |              |
+         new editor step      validate + read    [1, 1, 1]
+```
+
+- **Registration.** `d->addParam(parameters::alpha.clone())` gives the
+  descriptor its own copy. The editor receives the default when it
+  requests the catalog.
+- **Execution.** `parameters::alpha.read(ctx.data)` returns the supplied
+  array or the default. Omitting `alpha` keeps all three channels from
+  the current image. Reading the step leaves its JSON unchanged.
+
+A change to the default affects new editor steps and saved steps that
+omit the parameter. A saved step with an explicit value keeps that value.
+
+**Convolution filters** share five defaults through
+[convolutionConfig](../../include/filter.h). Both
+[makeConvolutionalParams()](init_filter_registry.cpp) and
+[readConvolutionConfig()](../filters/convolutional_filters.cpp) start
+from that structure. Change a shared default such as `stride` there.
+
+## How validation works
+
+**Current integration status:** Process and Publish do not automatically
+run the full pipeline validator. The engine has local checks for arrays,
+stride and Bayer levels. Reading a scalar with `read()` alone does not
+enforce every registered restriction.
+
+To check an already parsed document, pass its array of steps to the validator.
+
+```cpp
+#include "validation/pipeline_validator.hpp"
+
+const PipelineValidator validator(getFilterRegistry());
+const auto result = validator.validatePipeline(document.at("pipeline"));
+```
+
+```text
+validatePipeline(steps)
+  |
+  +-- validateStep(step)                 Is this a filter step?
+        |
+        +-- registry.getDescriptor()     Does the filter exist?
+        +-- descriptor.findParam()       Does it accept this key?
+        +-- parameter.validateJson()     Is the value valid?
+              |
+              +-- scalar --> validateScalarJson()
+              |
+              +-- array ---> check exact length
+                               |
+                               +-- validateScalarJson() for each item
+```
+
+For example, `"alpha": [1.00000001, 0, false]` produces two errors.
+The validator compares numbers in double precision before narrowing to
+float, so the small excess above 1 remains visible.
+
+| Location | Finding |
+|---|---|
+| `alpha[0]` | The value exceeds the strict upper bound of 1. |
+| `alpha[2]` | A boolean cannot serve as a numeric weight. |
+
+Each issue records the step, filter, parameter, severity and message.
+Steps start at 1. Step 0 refers to the steps container itself. Array
+indices start at 0.
+
+- **Strict bounds** produce errors. **Flex bounds** produce warnings.
+  `result.isValid()` stays true when there are only warnings.
+- Integer parity and allowed string values are enforced separately.
+  The editor uses `step` for increments. The validator does not enforce
+  it as an arithmetic rule.
+- Omitted parameters are allowed. An empty array of steps also passes
+  this check. The caller decides whether the operation allows it.
+
+## How the browser builds the controls
+
+The browser receives the descriptive part of the registry as JSON.
+The callable functions stay inside the engine.
+
+```text
+C++    FilterRegistry::toJson()
+             |
+WASM   get_filter_registry_json()
+             |
+React  getFilterRegistry(engine)  -->  HelpModal
+             |
+             +-- createFilterStep()  -->  editable pipeline JSON
+             +-- ParameterControl    -->  [ R ]  [ G ]  [ B ]
+```
+
+The [WASM bridge](../../wasm/wasm_bridge.cpp) exports the catalog.
+[filterRegistry.ts](../../../frontend/src/filterRegistry.ts) caches it
+per engine instance and copies array defaults when creating a step.
+
+For `alpha`, the exported metadata includes these fields.
+
+```json
+{
+  "name": "alpha",
+  "type": "array",
+  "defaultValue": [1, 1, 1],
+  "restriction": {
+    "length": 3,
+    "labels": ["R", "G", "B"],
+    "elementType": "float",
+    "elementRestriction": { "mode": "strict", "min": 0, "max": 1 }
+  }
+}
+```
+
+[ParameterControl](../../../frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx)
+uses the length, labels and element rule to build the three dials.
+[HelpModal](../../../frontend/src/components/Modals/HelpModal/HelpModal.tsx)
+uses the same fields to display `float[3]`, the default and the bounds.
+Neither component needs to recognize the name `alpha`.
+
+## Adding a filter
+
+1. **Write the operation.** Implement the [BasicFilter](../../include/filter.h)
+   signature. Read the current image from the source and write the result
+   to the destination.
+2. **Define its inputs.** Declare each new parameter in
+   [parameters.hpp](../../include/registry/parameters.hpp) and define it
+   in [parameters.cpp](parameters.cpp). Reuse a definition when the name,
+   meaning, default and rules match. Sharpen and Floyd-Steinberg both use
+   the name `amount`, but their bounds differ, so they have separate definitions.
+3. **Read the step.** Use the typed parameter's `read(ctx.data)` in the filter.
+   For a fixed vector of scalars, pair `std::array<T, N>` with
+   `ArrayRestriction<T, N>`.
+4. **Register the operation.** In [initFilterRegistry()](init_filter_registry.cpp),
+   create a descriptor, assign its category, add the parameter clones
+   and call `addDescriptor()`. The public name becomes part of saved pipelines.
+5. **Test the contract.** Extend [registry_validation_test.cpp](../../tests/registry_validation_test.cpp).
+   Compare pixels with omitted and explicit defaults, then test invalid
+   types and boundary values. Choose inputs that make a changed default visible.
+6. **Refresh the browser build.** Follow the [WASM build instructions](../../../ARCHITECTURE.md).
+   Verify the new filter in Friendly and Help, and inspect the JSON it generates.

@@ -60,6 +60,8 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 
 ### Del registro C++ a los controles de React
 
+La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada clase, la lectura de parámetros, la validación y los pasos para agregar filtros.
+
 [initFilterRegistry](engine/src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](engine/wasm/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 5 categorías y 52 parámetros.
 
 [HelpModal](frontend/src/components/Modals/HelpModal/HelpModal.tsx) permite buscar por nombre y filtrar por categoría. Muestra los tipos, valores iniciales, modos de restricción, rangos, pasos y opciones que proporciona el registro. Escape cierra la ayuda y devuelve el foco al control anterior. **Copy JSON** usa `createFilterStep`, igual que **+ Add filter**, y copia un objeto `{ filter, params }`. La biblioteca de presets copia un documento con el array `pipeline` completo.
@@ -103,7 +105,7 @@ La conversión usa la misma lectura RGB en coma flotante y la misma escritura qu
 | Entero o decimal | [Knob SVG](frontend/src/components/Pipeline/FriendlyEditor/Knob.tsx) y entrada numérica. El dial tiene recorrido acotado cuando hay dos extremos y giro continuo en los demás casos. Aplica límites y pasos declarados, incluidos los impares de `blur.size`. |
 | Booleano | Interruptor compartido con el resto de la interfaz. |
 | Texto con `allowedValues` | Selector con las opciones del registro. |
-| `alphaBlending.alpha` | El registro codifica el valor inicial como texto. `createFilterStep` lo convierte en un array RGB para el motor. Los tres canales tienen controles independientes entre 0 y 1. |
+| `alphaBlending.alpha` | El registro publica un array nativo de tres floats. Friendly genera los controles RGB a partir de las etiquetas y las cotas por elemento (0 a 1). |
 
 El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flechas permiten ajustes por teclado. Doble clic o Home restauran el valor inicial. El botón de restablecimiento de la tarjeta aplica los valores del registro a los parámetros conocidos y conserva los adicionales.
 
@@ -113,7 +115,9 @@ El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flec
 
 Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El ejecutor busca la función por nombre y le entrega el paso JSON. La validación general de restricciones en ejecución sigue pendiente.
 
-En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](engine/include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El registro propone 4 para pasos nuevos y el motor conserva 2 al omitir el parámetro.
+En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. El registro y el filtro comparten las [constantes](engine/include/filter.h). El filtro comprueba el valor antes de reservar memoria, incluso si procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. Ambos usan 2 por defecto. También comparten el centro predeterminado de threshold en modo magnitude (aproximadamente 0,72974).
+
+[PipelineValidator](engine/src/validation/pipeline_validator.cpp) valida los pasos sin procesar imágenes. Las cotas flotantes se comparan en double antes del redondeo a float. En las convoluciones, el registro y el motor exigen un stride entero positivo.
 
 Al cambiar C++, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 

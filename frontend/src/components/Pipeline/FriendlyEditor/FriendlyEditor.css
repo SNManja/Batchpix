@@ -19,7 +19,7 @@
 }
 .friendly-empty strong { font-size: 16px; }
 .friendly-editor p { margin: 5px 0; color: var(--text-muted); }
-.friendly-add, .friendly-row, .friendly-card header, .friendly-title, .friendly-rgb {
+.friendly-add, .friendly-row, .friendly-card header, .friendly-title, .friendly-array {
 	display: flex;
 	gap: 10px;
 	align-items: center;
@@ -69,19 +69,19 @@
 	animation: reveal-fields 150ms ease-out;
 }
 .friendly-fields > :not(.friendly-number) { grid-column: 1 / -1; }
-.friendly-number, .friendly-rgb {
+.friendly-number, .friendly-array {
 	order: -1;
 	padding: 6px 0 14px;
 	text-align: center;
 	min-width: 0;
 	color: var(--accent);
 }
-.friendly-rgb {
+.friendly-array {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 4px;
 }
-.friendly-rgb .parameter-label { grid-column: 1 / -1; justify-self: center; }
+.friendly-array .parameter-label { grid-column: 1 / -1; justify-self: center; }
 [data-channel="R"] { color: #ff8984; }
 [data-channel="G"] { color: #75d8a4; }
 [data-channel="B"] { color: #72b8ff; }

@@ -1,7 +1,7 @@
 #include "registry/init_filter_registry.hpp"
 #include "registry/filter_registry.hpp"
 #include "registry/filter_descriptor.hpp"
-#include "registry/filter_parameter.hpp"
+#include "registry/parameters.hpp"
 #include "registry/filter_restrictions.hpp"
 #include "filter.h"
 
@@ -11,29 +11,30 @@
 #include <vector>
 
 std::vector<std::shared_ptr<FilterParameterBase>> makeConvolutionalParams() {
+    const convolutionConfig defaults{};
     return {
         std::make_shared<FilterParameter<int>>(
-            "stride", 1,
+            "stride", defaults.stride,
             "Step size of the filter. Changes image size when different to 1.",
-            IntRestriction(RestrictionMode::Flex, 1, std::nullopt)
+            IntRestriction(RestrictionMode::Strict, kMinStride)
         ),
         std::make_shared<FilterParameter<float>>(
-            "scale", 1.0f,
+            "scale", defaults.scale,
             "Scaling factor applied to the filter output.",
             FloatRestriction(RestrictionMode::Flex)
         ),
         std::make_shared<FilterParameter<float>>(
-            "offset", 0.0f,
+            "offset", defaults.offset,
             "Offset added to the filter output.",
             FloatRestriction(RestrictionMode::Flex)
         ),
         std::make_shared<FilterParameter<std::string>>(
-            "border", "clamp",
+            "border", defaults.borderStrategy,
             "Border strategy (clamp, wrap, mirror, constant).",
             StringRestriction(RestrictionMode::Strict, {"clamp", "wrap", "mirror", "constant"})
         ),
         std::make_shared<FilterParameter<bool>>(
-            "splitKernelEnabled", true,
+            "splitKernelEnabled", defaults.splitKernelEnabled,
             "Enables or disables the use of split kernels for convolution.",
             BoolRestriction()
         )
@@ -46,11 +47,7 @@ void initFilterRegistry(FilterRegistry& r) {
     {
         auto d = std::make_shared<FilterDescriptor>("blur", "Box blur. A simple blur.", boxblurFilter);
         d->addCategory(FilterCategory::Convolution);
-        d->addParam(std::make_shared<FilterParameter<int>>(
-            "size", 3,
-            "Blur kernel size. Must be odd (kernel needs a defined center).",
-            IntRestriction(RestrictionMode::Strict, 1, std::nullopt, 2, true)
-        ));
+        d->addParam(parameters::blurSize.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
@@ -66,15 +63,11 @@ void initFilterRegistry(FilterRegistry& r) {
     {
         auto d = std::make_shared<FilterDescriptor>("threshold", "Binarize the image.", thresholdingFilter);
         d->addCategory(FilterCategory::Point);
-        d->addParam(std::make_shared<FilterParameter<float>>("maxVal",    1.0f, "Output value if threshold condition is met.",     FloatRestriction(RestrictionMode::Flex)));
-        d->addParam(std::make_shared<FilterParameter<float>>("minVal",    0.0f, "Output value if threshold condition is not met.", FloatRestriction(RestrictionMode::Flex)));
-        d->addParam(std::make_shared<FilterParameter<float>>("threshold", 0.5f, "Threshold value in normalized [0,1] space.",      FloatRestriction(RestrictionMode::Flex, 0.0f, 1.0f)));
-        d->addParam(std::make_shared<FilterParameter<std::string>>(
-            "mode", "absolute",
-            "Defines which mode will be used ('absolute' or 'magnitude').",
-            StringRestriction(RestrictionMode::Strict, {"absolute", "magnitude"})
-        ));
-        d->addParam(std::make_shared<FilterParameter<float>>("center", 0.5f, "Zero reference of the signal. Only applies in 'magnitude' mode.", FloatRestriction(RestrictionMode::Flex)));
+        d->addParam(parameters::maxVal.clone());
+        d->addParam(parameters::minVal.clone());
+        d->addParam(parameters::thresholdValue.clone());
+        d->addParam(parameters::mode.clone());
+        d->addParam(parameters::center.clone());
         r.addDescriptor(std::move(d));
     }
 
@@ -103,7 +96,7 @@ void initFilterRegistry(FilterRegistry& r) {
     {
         auto d = std::make_shared<FilterDescriptor>("sharpen", "Sharpens the image. Makes borders more saturated.", sharpenFilter);
         d->addCategory(FilterCategory::Convolution);
-        d->addParam(std::make_shared<FilterParameter<float>>("amount", 1.0f, "Controls the amount of sharpness.", FloatRestriction(RestrictionMode::Flex, 0.0f)));
+        d->addParam(parameters::sharpenAmount.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
@@ -136,8 +129,8 @@ void initFilterRegistry(FilterRegistry& r) {
     {
         auto d = std::make_shared<FilterDescriptor>("linearAdjustment", "Applies a linear adjustment to the image colors.", linearAdjustment);
         d->addCategory(FilterCategory::Point);
-        d->addParam(std::make_shared<FilterParameter<float>>("scale",  1.0f, "Multiplies each color channel by this value (contrast/brightness gain).", FloatRestriction(RestrictionMode::Flex)));
-        d->addParam(std::make_shared<FilterParameter<float>>("offset", 0.0f, "Value added to each color channel after scaling (brightness shift).",     FloatRestriction(RestrictionMode::Flex)));
+        d->addParam(parameters::linearScale.clone());
+        d->addParam(parameters::linearOffset.clone());
         r.addDescriptor(std::move(d));
     }
 
@@ -149,11 +142,7 @@ void initFilterRegistry(FilterRegistry& r) {
             alphaBlending
         );
         d->addCategory(FilterCategory::Point);
-        d->addParam(std::make_shared<FilterParameter<std::string>>(
-            "alpha", "[1.0, 1.0, 1.0]",
-            "Three floats [0,1] for R, G, B alpha. 1 = filtered image, 0 = base image.",
-            StringRestriction(RestrictionMode::Flex)
-        ));
+        d->addParam(parameters::alpha.clone());
         r.addDescriptor(std::move(d));
     }
 
@@ -165,8 +154,8 @@ void initFilterRegistry(FilterRegistry& r) {
             sobelOperatorFilter
         );
         d->addCategory(FilterCategory::Gradient);
-        d->addParam(std::make_shared<FilterParameter<bool>>("greyscale", true,  "Convert image to greyscale before applying the filter.", BoolRestriction()));
-        d->addParam(std::make_shared<FilterParameter<bool>>("scharr",    false, "Use the Scharr operator instead of the Sobel operator.", BoolRestriction()));
+        d->addParam(parameters::greyscale.clone());
+        d->addParam(parameters::scharr.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
@@ -179,16 +168,12 @@ void initFilterRegistry(FilterRegistry& r) {
             floydSteinbergFilter
         );
         d->addCategory(FilterCategory::ErrorDiffusion);
-        d->addParam(std::make_shared<FilterParameter<int>>("depth", 2, "Number of quantization levels.", IntRestriction(RestrictionMode::Strict, 2)));
-        d->addParam(std::make_shared<FilterParameter<bool>>("perceptual", true, "Use perceptual quantization.", BoolRestriction()));
-        d->addParam(std::make_shared<FilterParameter<float>>("amount", 1.0f, "Amount of neighbor error diffusion, in [0,1].", FloatRestriction(RestrictionMode::Strict, 0.0f, 1.0f)));
-        d->addParam(std::make_shared<FilterParameter<float>>("noise",  0.0f, "Amount of noise added to the error diffusion.",  FloatRestriction(RestrictionMode::Flex, 0.0f)));
-        d->addParam(std::make_shared<FilterParameter<bool>>("serpentine", true, "Use serpentine scanning for the dithering process.", BoolRestriction()));
-        d->addParam(std::make_shared<FilterParameter<std::string>>(
-            "domain", "clamp",
-            "'clamp' maps values to [0,1] before dithering; 'raw' applies on unbounded signal.",
-            StringRestriction(RestrictionMode::Strict, {"clamp", "raw"})
-        ));
+        d->addParam(parameters::depth.clone());
+        d->addParam(parameters::perceptual.clone());
+        d->addParam(parameters::diffusionAmount.clone());
+        d->addParam(parameters::noise.clone());
+        d->addParam(parameters::serpentine.clone());
+        d->addParam(parameters::domain.clone());
         r.addDescriptor(std::move(d));
     }
 
@@ -200,17 +185,10 @@ void initFilterRegistry(FilterRegistry& r) {
             bayerDitheringFilter
         );
         d->addCategory(FilterCategory::ErrorDiffusion);
-        d->addParam(std::make_shared<FilterParameter<int>>("depth", 2, "Number of quantization levels.", IntRestriction(RestrictionMode::Strict, 2)));
-        d->addParam(std::make_shared<FilterParameter<bool>>("perceptual", true, "Use perceptual quantization.", BoolRestriction()));
-        d->addParam(std::make_shared<FilterParameter<int>>(
-            "levels", 4, "Size of the Bayer matrix (2^levels x 2^levels).",
-            IntRestriction(RestrictionMode::Strict, kMinBayerLevels, kMaxBayerLevels)
-        ));
-        d->addParam(std::make_shared<FilterParameter<std::string>>(
-            "domain", "clamp",
-            "'clamp' maps values to [0,1] before dithering; 'raw' applies on unbounded signal.",
-            StringRestriction(RestrictionMode::Strict, {"clamp", "raw"})
-        ));
+        d->addParam(parameters::depth.clone());
+        d->addParam(parameters::perceptual.clone());
+        d->addParam(parameters::bayerLevels.clone());
+        d->addParam(parameters::domain.clone());
         r.addDescriptor(std::move(d));
     }
 }

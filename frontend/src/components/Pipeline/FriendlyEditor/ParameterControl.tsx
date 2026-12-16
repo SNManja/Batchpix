@@ -22,19 +22,35 @@ export function ParameterControl({ param, value, initial, onChange }: Props) {
 			</div>
 		);
 	}
-	if (name === "alpha" && Array.isArray(initial) && Array.isArray(value) && value.length === 3 &&
-		value.every(channel => typeof channel === "number")) {
-		return (
-			<div className="friendly-rgb">
-				<ParameterLabel param={param} numeric />
-				{["R", "G", "B"].map((channel, i) => (
-					<div key={channel} data-channel={channel}>{channel}
-						<Knob name={name + " " + channel} value={value[i]} initial={initial[i]} min={0} max={1}
-							onChange={next => onChange(value.map((v, j) => i === j ? next : v))} />
-					</div>
-				))}
-			</div>
-		);
+	const { elementType, elementRestriction: element, length, labels } = rule;
+	if (type === "array" && element && elementType && Array.isArray(initial) && Array.isArray(value) &&
+		initial.length === length && value.length === length) {
+		const update = (index: number, next: unknown) => onChange(value.map((v, i) => i === index ? next : v));
+		if (elementType === "int" || elementType === "float") {
+			if (!value.every(v => typeof v === "number")) return <span>Edit {name} in Advanced</span>;
+			return (
+				<div className="friendly-array">
+					<ParameterLabel param={param} numeric />
+					{value.map((v, i) => {
+						const label = labels?.[i] ?? String(i);
+						return (
+							<div key={i} data-channel={label}>{label}
+								<Knob name={name + " " + label} value={v} initial={initial[i]}
+									min={element.min} max={element.max}
+									step={element.step ?? (element.oddOnly ? 2 : elementType === "int" ? 1 : undefined)}
+									onChange={next => update(i, next)} />
+							</div>
+						);
+					})}
+				</div>
+			);
+		}
+		return <div>{value.map((v, i) => (
+			<ParameterControl key={i} param={{
+				name: name + " " + (labels?.[i] ?? i), description: param.description,
+				type: elementType, restriction: element, defaultValue: initial[i],
+			}} initial={initial[i]} value={v} onChange={next => update(i, next)} />
+		))}</div>;
 	}
 
 	function control() {
@@ -49,7 +65,7 @@ export function ParameterControl({ param, value, initial, onChange }: Props) {
 				</select>
 			);
 		}
-		if (type === "string" && typeof value === "string" && name !== "alpha") {
+		if (type === "string" && typeof value === "string") {
 			return <input aria-label={name} value={value} onChange={event => onChange(event.target.value)} />;
 		}
 		return <span>Edit in Advanced</span>;

@@ -1,17 +1,26 @@
 import type { EngineModule } from "./wasm";
 
+type Scalar = string | number | boolean;
+
+type ScalarRule = {
+	mode: "strict" | "flex" | "none";
+	min?: number;
+	max?: number;
+	step?: number;
+	oddOnly?: boolean;
+	allowedValues?: string[];
+};
+
 export type Parameter = {
 	name: string;
 	description: string;
 	type: string;
-	defaultValue: string | number | boolean;
-	restriction: {
-		mode: "strict" | "flex" | "none";
-		min?: number;
-		max?: number;
-		step?: number;
-		oddOnly?: boolean;
-		allowedValues?: string[];
+	defaultValue: Scalar | Scalar[];
+	restriction: ScalarRule & {
+		length?: number;
+		elementType?: string;
+		elementRestriction?: ScalarRule;
+		labels?: string[];
 	};
 };
 
@@ -52,11 +61,7 @@ export function getFilterRegistry(engine: EngineModule): Filter[] | null {
 
 export function createFilterStep(filter: Filter) {
 	const params = Object.fromEntries(filter.params.map(({ name, defaultValue }) => {
-		// The registry encodes the RGB vector as text, but the pipeline expects an array.
-		if (filter.name === "alphaBlending" && name === "alpha" && typeof defaultValue === "string") {
-			return [name, JSON.parse(defaultValue)];
-		}
-		return [name, defaultValue];
+		return [name, Array.isArray(defaultValue) ? [...defaultValue] : defaultValue];
 	}));
 	return { filter: filter.name, params };
 }

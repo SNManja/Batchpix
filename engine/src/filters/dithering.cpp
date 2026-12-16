@@ -1,3 +1,4 @@
+#include "registry/parameters.hpp"
 #include "filter.h"
 #include "image.h"
 #include "json.hpp"
@@ -20,12 +21,12 @@ void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filt
 	int h = src.height;
 	int w = src.width;
 
-	bool perceptual = lookingForParamInCtx(ctx, "perceptual", true);
-	float errorAmount = lookingForParamInCtx(ctx, "amount", 1.0f);
-    int depth = lookingForParamInCtx(ctx, "depth", 2);
-	float noiseAmount = lookingForParamInCtx(ctx, "noise", 0.0f);
-	bool serpentine = lookingForParamInCtx(ctx, "serpentine", true);
-	std::string domain = lookingForParamInCtx<std::string>(ctx, "domain", "clamp");
+	bool perceptual = parameters::perceptual.read(ctx.data);
+	float errorAmount = parameters::diffusionAmount.read(ctx.data);
+    int depth = parameters::depth.read(ctx.data);
+	float noiseAmount = parameters::noise.read(ctx.data);
+	bool serpentine = parameters::serpentine.read(ctx.data);
+	std::string domain = parameters::domain.read(ctx.data);
 	
 	if (depth < 2){
 		throw std::invalid_argument("Dither depth must be at least 2");
@@ -138,7 +139,7 @@ std::vector<std::vector<float>> getBayerMatrix(int levels){
 
 
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-	int levels = 2;
+	int levels = parameters::bayerLevels.defaultValue();
 	if (ctx.data.contains("params") && ctx.data.at("params").contains("levels")) {
 		const auto& value = ctx.data.at("params").at("levels");
 		if (!value.is_number_integer() || value < kMinBayerLevels || value > kMaxBayerLevels) {
@@ -151,9 +152,9 @@ void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filt
 	resizeToMatchSrc(src, dst);
 	image<float> original = src; // Not efficient. But this is not a filter i'll improve memory usage for the time being
 
-	const int depth = lookingForParamInCtx(ctx, "depth", 2);
-	bool perceptual = lookingForParamInCtx(ctx, "perceptual", true);
-	std::string domain = lookingForParamInCtx<std::string>(ctx, "domain", "clamp");
+	const int depth = parameters::depth.read(ctx.data);
+	bool perceptual = parameters::perceptual.read(ctx.data);
+	std::string domain = parameters::domain.read(ctx.data);
 
 	if (depth < 2){
 		throw std::invalid_argument("Dither depth must be at least 2");

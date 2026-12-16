@@ -9,7 +9,8 @@ enum class ParamType {
     String,
     Int,
     Float,
-    Bool
+    Bool,
+    Array
 };
 
 enum class RestrictionMode {
@@ -24,6 +25,7 @@ std::string toString(ParamType type);
 template<typename T>
 class IRestriction {
 public:
+    using ValueType = T;
     virtual ~IRestriction() = default;
 
     virtual ParamType type() const = 0;
@@ -88,24 +90,25 @@ private:
     bool evenOnly_;
 };
 
-class FloatRestriction : public IRestriction<float> {
+class FloatRestriction : public IRestriction<double> {
 public:
     FloatRestriction(
         RestrictionMode mode = RestrictionMode::None,
-        std::optional<float> minValue = std::nullopt,
-        std::optional<float> maxValue = std::nullopt,
-        std::optional<float> step = std::nullopt
+        std::optional<double> minValue = std::nullopt,
+        std::optional<double> maxValue = std::nullopt,
+        std::optional<double> step = std::nullopt
     );
 
     ParamType type() const override;
-    bool validate(const float& value) const override;
-    bool inSuggestedRange(const float& value) const override;
+    bool validate(const double& value) const override;
+    bool inSuggestedRange(const double& value) const override;
     nlohmann::json toJson() const override;
     RestrictionMode mode() const override;
 
 private:
+    bool withinBounds(double value) const;
     RestrictionMode mode_;
-    std::optional<float> minValue_;
-    std::optional<float> maxValue_;
-    std::optional<float> step_;
+    std::optional<double> minValue_;
+    std::optional<double> maxValue_;
+    std::optional<double> step_;
 };

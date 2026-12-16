@@ -13,7 +13,6 @@
 #include "registry/filter_registry.hpp"
 
 
-const auto& filterRegistry = getFilterRegistry();
 
 using json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -143,6 +142,7 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
 }
 
 void processSingleImage(std::string fileName, std::string PICS_DIR, std::string OUTPUT_DIR,const json& data){
+    const auto& filterRegistry = getFilterRegistry();
     std::string ext = fileName.substr(fileName.find_last_of(".") + 1);
     if (ext == "ppm" || ext == "jpg" || ext == "jpeg" || ext == "png") {
         image<float> src = read_image(PICS_DIR + "/" + fileName);

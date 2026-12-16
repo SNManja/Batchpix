@@ -3,11 +3,7 @@
 	"description": "Green-ish look for your images",
 	"pipeline": [
 		{
-			"filter": "bnw",
-			"params": {
-				"offset": 0,
-				"scale": 1
-			}
+			"filter": "bnw"
 		},
 		{
 			"filter": "alphaBlending",

@@ -4,12 +4,13 @@ import { createFilterStep, type Filter, type Parameter } from "../../../filterRe
 import "./HelpModal.css";
 
 function ParameterRow({ param }: { param: Parameter }) {
-	const { restriction: rule } = param;
+	const { elementType, length, elementRestriction } = param.restriction;
+	const rule = elementRestriction ?? param.restriction;
 	return (
 		<div className="help-param">
 			<div className="help-line">
 				<code>{param.name}</code>
-				<span>{param.type}</span>
+				<span>{elementType ? elementType + "[" + length + "]" : param.type}</span>
 				<span className="help-default">Default <code>{JSON.stringify(param.defaultValue)}</code></span>
 			</div>
 			<p>{param.description}</p>

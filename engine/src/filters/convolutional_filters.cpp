@@ -1,8 +1,11 @@
+#include "registry/parameters.hpp"
 #include "filter.h"
 #include "image.h"
 #include "args_parser.h"
 #include "json.hpp"
 #include <cassert>
+#include <limits>
+#include <stdexcept>
 #include "linear_algebra_operations.h"
 
 /*
@@ -92,6 +95,9 @@ void genericConvolution(const image<float>& src, image<float>& dst, const Kernel
     float scale = config.scale;
     float offset = config.offset;
     int stride = config.stride;
+    if (stride < kMinStride) {
+        throw std::invalid_argument("Convolution stride must be positive");
+    }
     bool splitKernelEnabled = config.splitKernelEnabled;
     GetPixelFunc getPixStrat = getPixelFunction(config.borderStrategy);
 
@@ -171,7 +177,14 @@ convolutionConfig readConvolutionConfig(const json& data) {
     convolutionConfig config = {};
     if(data.contains("params")){
         const json& params = data["params"];
-        config.stride = params.value("stride", config.stride);
+        if (params.contains("stride")) {
+            const auto& stride = params.at("stride");
+            if (!stride.is_number_integer() || stride < kMinStride ||
+                stride > std::numeric_limits<int>::max()) {
+                throw std::invalid_argument("Convolution stride must be a positive integer in int range");
+            }
+            config.stride = stride.get<int>();
+        }
         config.offset = params.value("offset", config.offset);
         config.scale  = params.value("scale", config.scale);
         config.borderStrategy = params.value("border", config.borderStrategy);
@@ -183,10 +196,7 @@ convolutionConfig readConvolutionConfig(const json& data) {
 void boxblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     convolutionConfig config = readConvolutionConfig(ctx.data);
     // blur size
-    int blurSize = 3;
-    if(ctx.data.contains("params") && ctx.data["params"].contains("size")) {
-        blurSize = ctx.data["params"]["size"];
-    }
+    int blurSize = parameters::blurSize.read(ctx.data);
     if(blurSize % 2 == 0) {
         blurSize++;  // Make sure the blur size is odd
         printf("Blur size has to be odd. Increasing to %d\n", blurSize);
@@ -202,10 +212,7 @@ void boxblurFilter(const image<float>& src, image<float>& dst, const filterConte
 void sharpenFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     convolutionConfig config = readConvolutionConfig(ctx.data);
 
-    float amountValue = 1.0f;
-    if(ctx.data.contains("params") && ctx.data["params"].contains("amount")) {
-        amountValue = ctx.data["params"]["amount"];
-    }
+    float amountValue = parameters::sharpenAmount.read(ctx.data);
     //printf("Sharpening with amount: %f\n", amountValue);
 
     Kernel k = kernel(3, {

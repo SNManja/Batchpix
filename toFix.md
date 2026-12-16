@@ -106,14 +106,12 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado sobre `a18a703` con cambios locales.** Se probaron tarjetas repetidas, expansión, cancelación con Escape, orden en Advanced, preservación de metadatos, desplazamiento automático con 15 filtros y aplicación posterior de un preset. El procesamiento final terminó con las advertencias de 16.
 - [ ] **31 · Conservar el historial de CodeMirror.** Al alternar modos se conserva el texto y se pierde el historial de deshacer. Revisar cómo mantenerlo sin reintroducir actualizaciones tardías.
   - **Prueba.** Editar, alternar dos veces y deshacer. Repetir con una edición visual intermedia y comprobar que el editor muestra el último documento.
-- [ ] **32 · Centralizar la validación del motor.** Comprobar las restricciones estrictas antes de ejecutar cada filtro y distinguirlas de las sugerencias flexibles. Revisar la diferencia entre el valor inicial de Bayer en el registro (4) y el valor al omitir `levels` en C++ (2).
+- [ ] **32 · Centralizar la validación del motor.** Comprobar las restricciones estrictas antes de ejecutar cada filtro y distinguirlas de las sugerencias flexibles. Conectar el [validador del registro](engine/src/registry/REGISTRY.md) a Process y Publish. Ya admite arrays de longitud fija.
   - **Prueba.** Comparar errores, valores omitidos y límites en el CLI y en WASM. Verificar que los presets anteriores con valores válidos sigan funcionando.
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
 
-- [ ] **34 · Revisar `blur.size` en el preset Old school computer.** [El preset incluido](assets/presets/old-school-pc.json) pide `size: 10` y `stride: 10`. El [registro](engine/src/registry/init_filter_registry.cpp) exige tamaños impares desde 1, con paso 2 y sin máximo. Por eso Friendly no permite elegir 10.
-  - **Comportamiento actual.** [`boxblurFilter`](engine/src/filters/convolutional_filters.cpp) incrementa los tamaños pares antes de crear el kernel. El JSON con 10 termina usando 11 × 11 y mantiene el stride en 10. La optimización separable en dos pasadas se decide después de ese ajuste.
-  - **Pendiente antes de 32.** Decidir si se explicita 11 en el preset para conservar el resultado actual o si se admite un kernel real de 10 × 10 definiendo su centrado. Alinear preset, registro, ayuda y editor sin perder compatibilidad con pipelines guardados.
+- [ ] **34 · Revisar tamaños pares de blur en pipelines guardadas.** [Old school computer](assets/presets/old-school-pc.json) ya usa `size: 11` y `stride: 10`. El registro exige tamaños impares, pero `boxblurFilter` todavía incrementa los pares. Decidir cómo mantener la compatibilidad antes de activar la validación en Process.
   - **Prueba.** Comparar el paso de blur con tamaños 9, 10 y 11, stride 10 y `splitKernelEnabled` activado y desactivado. Verificar dimensiones, alineación y píxeles en CLI y WASM, y comprobar el valor al alternar entre Friendly y Advanced.
 
 ### Propuestas de prioridad alta

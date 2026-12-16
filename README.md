@@ -139,6 +139,8 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter registry
 
+[Read the registry guide](engine/src/registry/REGISTRY.md) to follow one filter from its C++ definition to the editor, validation and image processing.
+
 The engine can describe the filters it runs. Each `FilterDescriptor` pairs a C++ function with its public name, category, description and typed parameters. The pipeline executor uses that descriptor to call the filter. The WebAssembly bridge can also export its metadata as JSON through `get_filter_registry_json()`.
 
 Consider what happens when a pipeline requests `"filter": "blur"`.

@@ -1,3 +1,4 @@
+#include "registry/parameters.hpp"
 #include "filter.h"
 #include "image.h"
 #include "cli_helpers.h"
@@ -18,8 +19,8 @@ image<float> operateBetween(image<float>& img1, image<float>& img2, betweenPixel
 
 void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filterContext& cfg){
     assert((int)src.data.size() == (src.height * src.width));
-    bool greyscale = getJSONParam(cfg, "greyscale", true);
-    bool scharr = getJSONParam(cfg, "scharr", false);
+    bool greyscale = parameters::greyscale.read(cfg.data);
+    bool scharr = parameters::scharr.read(cfg.data);
     if(greyscale){
         image<float> prep;
         blackAndWhiteFilter(src, prep, cfg);   
