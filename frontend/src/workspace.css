@@ -55,13 +55,15 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .viewer-card .image-slot { padding: 16px; }
 .image-slot-placeholder { font-size: 13px; }
 .viewer-placeholder { background: var(--bg); border: 0; }
-.image-strip {
-	order: 1;
+.image-strip, .pipeline-footer {
 	flex: none;
 	min-height: 52px;
-	padding: 9px 12px;
+	padding: 5px 12px;
 	background: var(--panel-strong);
 	border-top: 1px solid var(--border-soft);
+}
+.image-strip {
+	order: 1;
 	gap: 4px;
 }
 .image-chip { border-radius: var(--radius-control); background: var(--panel-soft); border-color: var(--border); }
@@ -89,10 +91,13 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .friendly-fields { padding: 14px; }
 .friendly-empty { padding: 22px; font-size: 12px; }
 .friendly-empty strong { font-size: 14px; }
-.friendly-output { margin: 0; padding: 12px; border-top: 1px solid var(--border); }
-.pipeline-footer { margin: 0; padding: 12px; gap: 8px; border-top: 1px solid var(--bg); }
-.pipeline-footer > div { flex: 1; justify-content: flex-end; }
-.pipeline-footer .btn-white { min-width: 105px; height: 32px; }
+#pipeline-panel { --action-width: 200px; }
+.friendly-output { margin: 0; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--border-soft); }
+.friendly-output select, .pipeline-footer > div { width: var(--action-width); max-width: 100%; }
+.pipeline-footer { margin: 0; gap: 8px; justify-content: flex-end; }
+.pipeline-meta:empty { display: none; }
+.pipeline-footer .btn { height: 32px; }
+.pipeline-footer .btn-white { flex: 1; }
 /* Structural surfaces meet at square corners. */
 .pipeline-box, .pipeline-editor .cm-editor, .engine-error-banner,
 .viewer-card-title span, .status-pill,
@@ -137,7 +142,10 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 	cursor: col-resize;
 	touch-action: none;
 	user-select: none;
-	background: var(--panel-strong);
+	--divider-line: var(--border);
+	--divider-grip: var(--text-muted);
+	background: linear-gradient(var(--divider-line), var(--divider-line))
+		center / 2px 100% no-repeat var(--panel-strong);
 }
 .workspace-divider::before {
 	content: "";
@@ -147,14 +155,15 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .workspace-divider::after {
 	content: "";
 	position: absolute;
-	inset: 50% 2px auto;
-	height: 36px;
+	inset: 50% 0 auto;
+	height: 40px;
 	transform: translateY(-50%);
-	background: var(--grip);
+	background: radial-gradient(circle, var(--divider-grip) 1.2px, transparent 1.5px)
+		center / 6px 8px repeat-y var(--panel-strong);
 }
-.workspace-divider:is(:hover, :focus-visible, :active)::after {
-	height: 100%;
-	background: var(--accent);
+.workspace-divider:is(:hover, :focus-visible, :active) {
+	--divider-line: var(--accent);
+	--divider-grip: var(--accent-hover);
 }
 .workspace:has(.workspace-divider:active) { user-select: none; }
 
