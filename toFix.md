@@ -162,6 +162,9 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ### Otras propuestas del editor
 
+- **Asistente conversacional para crear pipelines.** Evaluar un chat que traduzca una estética pedida en lenguaje natural («quiero una foto cálida de los años 90») en una pipeline editable y permita refinarla («un poco menos de contraste»). Usar el registro de filtros y sus parámetros para orientar al modelo, validar el JSON con el motor y mostrar la propuesta antes de aplicarla en Friendly. Mantener el procesamiento de las imágenes en el navegador.
+  - **Prototipo y evaluación.** Comparar modelos locales y por API en cuanto a privacidad, costo, latencia, memoria, validez de las pipelines y fidelidad al estilo pedido. Identificar qué estéticas requieren ampliar el catálogo.
+
 - **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
