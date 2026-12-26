@@ -1,34 +1,39 @@
-/* Horizontal rocker for the editor mode only. */
-#pipeline-panel .panel-header .switch {
-	width: 46px;
-	height: 24px;
-	padding: 2px;
-	background: var(--bg);
-	border-color: var(--border);
+.editor-mode {
+	display: inline-flex;
+	background: var(--panel-strong);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
 }
 
-#pipeline-panel .panel-header .switch:hover {
-	border-color: var(--accent);
+.editor-mode button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-width: 74px;
+	min-height: 28px;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
 }
 
-#pipeline-panel .panel-header .switch-thumb {
-	display: grid;
-	place-items: center;
-	width: 20px;
-	height: 18px;
-	background: var(--panel-soft);
-}
-
-#pipeline-panel .panel-header .switch-thumb::before {
-	content: "";
-	width: 2px;
-	height: 9px;
-	background: var(--accent);
-}
-
-#pipeline-panel .panel-header .switch.on .switch-thumb {
-	transform: translateX(20px);
+.editor-mode button + button { border-left: 1px solid var(--border); }
+.editor-mode button:hover { color: var(--text); background: var(--hover); }
+.editor-mode button[aria-pressed="true"] {
 	background: var(--selection);
+	color: var(--accent-hover);
+}
+.editor-mode button:focus-visible { outline-offset: -2px; }
+.editor-mode svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.4;
+	stroke-linecap: round;
 }
 
 /* Make the panel fill its parent and layout vertically */

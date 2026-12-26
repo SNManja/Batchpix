@@ -8,7 +8,6 @@ import type { ShowToast } from "../../hooks/useToast";
 import { usePipelineEditor, type EditorHandle } from "../../hooks/usePipelineEditor";
 import { FriendlyEditor } from "./FriendlyEditor/FriendlyEditor";
 import type { EngineStatus } from "../../types.ts";
-import ToggleSwitch from "../ui/ToggleSwitch";
 
 import { PipelineEditor } from "./PipelineEditor.tsx";
 
@@ -79,21 +78,21 @@ export default function PipelinePanel({
 				</div>
 
 				<div className="panel-toolbar">
-					<div
-						style={{
-							display: "flex",
-							gap: 8,
-							alignItems: "center",
-						}}
-					>
-						<ToggleSwitch
-							checked={advanced}
-							onChange={setAdvanced}
-							label={advanced ? "Advanced" : "User friendly"}
-							title={
-								"Toggle between advanced JSON editor and user friendly mode"
-							}
-						/>
+					<div className="editor-mode" role="group" aria-label="Pipeline editor">
+						<button type="button" aria-pressed={!advanced} onClick={() => advanced && setAdvanced(false)}>
+							<svg viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M2 5h3m3 0h6M2 11h6m3 0h3" />
+								<circle cx="6.5" cy="5" r="1.5" />
+								<circle cx="9.5" cy="11" r="1.5" />
+							</svg>
+							Friendly
+						</button>
+						<button type="button" aria-pressed={advanced} onClick={() => !advanced && setAdvanced(true)}>
+							<svg viewBox="0 0 16 16" aria-hidden="true">
+								<path d="M6 2H5Q4 2 4 4v2Q4 8 2 8q2 0 2 2v2q0 2 1 2h1M10 2h1q1 0 1 2v2q0 2 2 2-2 0-2 2v2q0 2-1 2h-1" />
+							</svg>
+							JSON
+						</button>
 					</div>
 					<>
 						<button

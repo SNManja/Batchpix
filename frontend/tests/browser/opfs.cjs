@@ -36,7 +36,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	await page.locator('input[type="file"]').setInputFiles(
 		["bridge.png", "thinking.jpeg"].map(name => resolve(__dirname, "../../../assets/exportedPics", name)));
 	await click("bridge.png");
-	await page.getByRole("switch").click();
+	await page.getByRole("button", { name: "JSON", exact: true }).click();
 	const pipeline = async filter => {
 		await page.locator(".cm-content").click();
 		await page.keyboard.press("ControlOrMeta+a");

@@ -56,7 +56,7 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await upload(names.map(name => ({ name, mimeType: "image/png", buffer })));
 	await click(names[0]);
 	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
-	await page.getByRole("switch").click();
+	await page.getByRole("button", { name: "JSON", exact: true }).click();
 	async function start(config) {
 		await page.locator(".cm-content").click();
 		await page.keyboard.press("ControlOrMeta+a");
