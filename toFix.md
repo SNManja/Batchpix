@@ -14,7 +14,8 @@ Pendientes de exportación
 
 - [ ] Evaluar alternativas para navegadores sin `showSaveFilePicker`.
 - [ ] Exportar directamente a una carpeta elegida por el usuario cuando el navegador lo permita. Gestionar permisos revocados y archivos externos eliminados. Evitar sobrescribir archivos existentes sin autorización.
-- [ ] Medir la RAM del exportador por streaming. Se midieron los [picos de memoria](benchmarks/memory-management-improvements/README.md) antes de cambiar el exportador y la [velocidad de escritura por bloques](benchmarks/streaming-zip-export/README.md).
+- [x] Medir la RAM del exportador por streaming.
+  - **Verificado sobre `9663751`.** El [estudio de memoria del ZIP](benchmarks/zip-memory/README.md) comparó Blob y streaming en 36 exportaciones en Chromium con JPEG y PPM, de 20 a 200 archivos. Se verificó cada archivo extraído byte a byte. Para 200 JPEG (ZIP de 941 MiB) la mediana del pico adicional bajó de 4727,3 a 169,2 MiB de PSS. En 20 PPM, Blob consumió menos. Ver también [memoria del procesamiento](benchmarks/memory-management-improvements/README.md) y [velocidad de exportación](benchmarks/streaming-zip-export/README.md).
 
 ## Cambios chicos verificados
 
@@ -146,6 +147,20 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Caso residual.** Si la API falla al iniciar la versión completa, las consultas de diagnóstico aún pueden generar un rechazo sin manejar. En `27c57df` la biblioteca local seguía funcionando. Si se mantienen estas consultas, comprobar errores de red y HTTP en ambos endpoints.
 
 ## Propuestas para evaluar
+
+### Procesamiento y edición
+
+- **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
+- **Procesamiento en tiempo real de una imagen.** Evaluar una vista previa que se actualice al ajustar filtros sobre la imagen seleccionada, sin reprocesar el lote. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
+- **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
+
+### Presets y comunidad
+
+- **Me gusta.** Permitir que los usuarios valoren únicamente presets publicados. Definir cómo dar y quitar un voto y evitar duplicados por usuario.
+- **Popularidad.** Evaluar una sección «Populares» o un criterio de orden en Presets → Community. Comparar los votos acumulados por cada preset con los recibidos durante el período elegido.
+- **Filtro por tiempo.** Permitir explorar períodos como la última semana, el último mes o todo el historial. Distinguir la fecha de publicación del preset de la fecha de los votos para poder encontrar, por ejemplo, presets antiguos que ganaron popularidad esta semana.
+
+### Otras propuestas del editor
 
 - **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
 

@@ -3,6 +3,34 @@
 **Batchpix is an open-source image processing tool designed around three principles: ease of use, high performance, and shareability.** Create reusable filter pipelines through an intuitive visual interface or fine-tune them directly in JSON. Apply them to entire batches of images, convert between formats, and share your creations with the community. Powered by a multithreaded C++17 engine compiled to WebAssembly, Batchpix runs directly in your browser without installation or image uploads, while also supporting native command-line execution.
 
 <p align="center">
+  <a href="https://snmanja.github.io/Batchpix/"><strong>Live demo</strong></a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+<details>
+<summary>Full table of contents</summary>
+
+- **[Getting started](#getting-started)**<br>
+  [Browser requirements](#browser-requirements) · [Processing your first batch](#processing-your-first-batch) · [Fine-tuning the pipeline](#fine-tuning-the-pipeline) · [JSON editor](#json-editor) · [Presets](#presets)
+- **[Features](#features)**<br>
+  [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
+- **[Performance](#performance)**<br>
+  [Memory management](#memory-management) · [ZIP export speed](#zip-export-speed) · [ZIP export memory](#zip-export-memory)
+- **[Architecture](#architecture)**<br>
+  [Image processing in the browser](#image-processing-in-the-browser) · [Storage and previews](#storage-and-previews) · [Streaming ZIP export](#streaming-zip-export) · [Accounts and presets](#accounts-and-presets)
+- **[Development](#development)**<br>
+  [Native CLI](#native-cli) · [React application](#react-application) · [Web directories](#web-directories) · [Engine layout](#engine-layout) · [Rebuilding WebAssembly](#rebuilding-webassembly) · [Demo builds and deployment](#demo-builds-and-deployment) · [Dependencies and testing](#dependencies-and-testing)
+- **[Roadmap](#roadmap)**<br>
+  [Web application](#web-application) · [Memory management and export](#memory-management-and-export) · [Engine](#engine)
+
+</details>
+
+<p align="center">
   <img src="preview.png" alt="Batchpix compares the original color PNG of a capuchin with its grayscale JPG output" width="100%">
 </p>
 
@@ -13,19 +41,7 @@
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
-## Performance
-
-Median results for 100 copies of the same PPM fixture in headless Chromium. The [memory study](benchmarks/memory-management-improvements/README.md) compares the batch architectures. The [ZIP study](benchmarks/streaming-zip-export/README.md) measures export separately using prepared files and a simulated picker with a real OPFS destination.
-
-| Measurement | Before | After | Reduction |
-|---|---:|---:|---:|
-| Peak browser memory during processing (PSS) | 583.3 MiB | 430.5 MiB | 26.2% |
-| Loading and processing | 8.218 s | 4.433 s | 46.1% |
-| ZIP export | 13.01 s | 2.28 s | 82.5% |
-
-Results vary by workload. For 100 JPEGs, loading and processing took 9.06 s versus 8.92 s previously. The faster PPM export produced a 2.26% larger archive. Peak RAM during streaming export remains unmeasured.
-
-## Run Batchpix
+## Getting started
 
 The [live demo](https://snmanja.github.io/Batchpix/) and the full application share the same React editor and WebAssembly engine. Both process images locally in your browser.
 
@@ -54,15 +70,7 @@ For accounts and shared presets, follow the [full application setup](#react-appl
 
 Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Saving a ZIP also requires `showSaveFilePicker`. A browser may support processing but lack this picker. Check compatibility before processing a batch you need to save.
 
-### Demo builds and deployment
-
-Run `npm run build:demo` followed by `npm run preview:demo` to test `frontend/dist-demo/`. Serve the demo over HTTPS or localhost. On hosts without isolation headers, a service worker reloads the page once to enable WebAssembly threads.
-
-[GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main`. It runs [Catch2](engine/tests/README.md), tests the PPM decoder, rebuilds WebAssembly, tests the API with PostgreSQL 16 and the rebuilt validator, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
-
-The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface for reference.
-
-## Try a batch in the React app
+### Processing your first batch
 
 Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **Friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
@@ -86,7 +94,7 @@ While **Process** runs, you can inspect completed images. Its button changes to 
 
 Choose a destination and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
 
-### Fine-tune the pipeline
+### Fine-tuning the pipeline
 
 | Action | In Friendly mode |
 |---|---|
@@ -104,7 +112,7 @@ Click the book icon (**Help**) next to **JSON** to search the 15 filters by name
 
 </details>
 
-### Switch to JSON
+### JSON editor
 
 Both modes edit the same pipeline. Switch to **JSON** to edit filter steps directly, set output options or request histograms. Switching back keeps these settings when you adjust a card. If the JSON is invalid, the editor stays open so you can correct it.
 
@@ -122,7 +130,7 @@ For example, paste this complete document into the JSON editor to export graysca
 - **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
 - **Work with PPM.** The browser previews binary PPM (P6) originals and results. Invalid PPM uploads are skipped with a warning. Only PPM previews are limited to 2048 pixels on the longest side. This limit does not affect processing or ZIP downloads.
 
-### Reuse a pipeline
+### Presets
 
 Open **Presets → Built-in** to browse the eight examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date or name. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
 
@@ -135,7 +143,7 @@ Open **Presets → Built-in** to browse the eight examples included in the demo 
 
 Sign in with Google to manage your published pipelines in **My presets**. Deleting one removes it from both libraries after confirmation. The pipeline currently open in your editor stays intact.
 
-## Engine capabilities
+## Features
 
 Batchpix implements its filters and processing stages in C++17, without OpenCV. The native CLI and WebAssembly builds share the same processing code.
 
@@ -165,6 +173,22 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 > [!NOTE]
 > If **Output format** is locked to **Auto**, check for files such as `photo.jpg` and `photo.png`. Converting both to PNG would produce two files named `photo.png`. Remove one or give it a different base name before uploading it again. The CLI and JSON editor also reject conversions that would overwrite another result.
 
+### Filter catalog
+
+The development registry exposes 15 filters. Use these case-sensitive names in a JSON pipeline.
+
+| Operation | Filter names | Controls and behavior |
+|---|---|---|
+| Convolution | `blur`, `sharpen`, `emboss`, `motionblur` | Box blur size, sharpening strength and shared convolution settings |
+| Edge detection | `lofg`, `sobel` | Laplacian of Gaussian, Sobel or Scharr with `scharr: true` on `sobel` |
+| Color | `invert`, `bnw`, `sepia`, `linearAdjustment` | Invert colors, convert to grayscale, apply sepia or adjust gain and offset |
+| Thresholding | `threshold` | Compare luminance or its distance from a configurable center against a threshold |
+| Geometry | `mirror` | Flip horizontally |
+| Compositing | `alphaBlending` | Mix the current result with the original using independent RGB weights |
+| Dithering | `FSDithering`, `bayerDithering` | Floyd–Steinberg error diffusion or ordered Bayer patterns |
+
+Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
+
 ### Filter registry
 
 [Read the registry guide](engine/src/registry/REGISTRY.md) to follow one filter from its C++ definition to the editor, validation and image processing.
@@ -181,22 +205,6 @@ Consider a pipeline that requests `blur` with `size: 3`.
 **Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
 
 **Publish** runs the same C++ validator in Node before saving a preset. It requires at least one filter and rejects unknown keys inside `params`. Suggested ranges still produce warnings. The server validates the submitted steps independently of the browser.
-
-### Filter catalog
-
-The development registry exposes 15 filters. Use these case-sensitive names in a JSON pipeline.
-
-| Operation | Filter names | Controls and behavior |
-|---|---|---|
-| Convolution | `blur`, `sharpen`, `emboss`, `motionblur` | Box blur size, sharpening strength and shared convolution settings |
-| Edge detection | `lofg`, `sobel` | Laplacian of Gaussian, Sobel or Scharr with `scharr: true` on `sobel` |
-| Color | `invert`, `bnw`, `sepia`, `linearAdjustment` | Invert colors, convert to grayscale, apply sepia or adjust gain and offset |
-| Thresholding | `threshold` | Compare luminance or its distance from a configurable center against a threshold |
-| Geometry | `mirror` | Flip horizontally |
-| Compositing | `alphaBlending` | Mix the current result with the original using independent RGB weights |
-| Dithering | `FSDithering`, `bayerDithering` | Floyd–Steinberg error diffusion or ordered Bayer patterns |
-
-Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### A pipeline in practice
 
@@ -235,6 +243,30 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 - **Histogram analysis.** Request grayscale, red, green, blue, intensity, value or chroma histograms. The engine exports 256-bin counts and plots for each selected histogram.
 - **Progress and timing.** The CLI reports each file as it runs and prints the total elapsed time for the batch.
 
+## Performance
+
+The [benchmark suite](benchmarks/README.md) covers three stages of the workflow. Each study includes the measurements and instructions for reproducing them in Chromium.
+
+### Memory management
+
+For 100 copies of the same PPM image, processing one image at a time reduced median peak browser memory (PSS) from **583.3 to 430.5 MiB** (26.2%). Loading and processing took 4.433 seconds, down from 8.218 seconds. For 100 JPEGs the same operation took 9.06 seconds, up from 8.92 seconds.
+
+[Read the paper](benchmarks/memory-management-improvements/batchpix.pdf) · [Method and results](benchmarks/memory-management-improvements/README.md)
+
+### ZIP export speed
+
+Exporting 100 prepared PPM files took **2.28 seconds** with the streaming exporter and 13.01 seconds with the previous Blob exporter. The median export time fell by 82.5% and the archive grew by 2.26%.
+
+[Method and results](benchmarks/streaming-zip-export/README.md) · [Raw measurements](benchmarks/streaming-zip-export/results.jsonl)
+
+### ZIP export memory
+
+For 200 JPEGs, both exporters produced a ZIP of about 941 MiB. Streaming reduced the median peak **above the idle baseline** by 96.4%, from 4,727.3 to 169.2 MiB. Including the browser’s starting footprint, the peak fell by 92.7%.
+
+Small batches can behave differently. With 20 PPM files, streaming used 82.9 MiB above idle and Blob used 52.8 MiB. The two exporters also differ in compression settings, libraries and how they save files.
+
+[Read the paper](benchmarks/zip-memory/batchpix-zip-memory.pdf) · [Method and results](benchmarks/zip-memory/README.md)
+
 ## Architecture
 
 In the React application, images stay in the browser throughout processing. The server manages accounts and stores reusable pipeline definitions. Sharing a preset lets someone else apply your filters to their own images.
@@ -267,8 +299,6 @@ flowchart TB
     API <-->|Token exchange| Google["Google OAuth"]
 ```
 
-## How it works
-
 ### Image processing in the browser
 
 [useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
@@ -282,27 +312,26 @@ sequenceDiagram
     participant O as OutputStorage
     C->>S: runBatch with onProgress callback
     S->>B: createPipeline(document, names)
-    alt Validation failed
+    break Validation failed
         B-->>S: Validation error
         S-->>C: Reject batch with error
-    else Validation succeeded
-        B-->>S: Pipeline handle and output names
-        S->>O: OutputStorage.create()
-        S-->>C: onProgress(items, 0)
-        loop Each input in selection order
-            S->>F: MemfsAccessor.loadInput(image)
-            S->>B: processImage(pipeline, name, callback)
-            B->>F: Worker writes image and statistics to /output
-            B-->>S: Completion callback
-            S->>O: save(memfs.outputs())
-            S->>O: image(outputs[index])
-            O-->>S: FileSystemFileHandle
-            S->>F: MemfsAccessor.clearTemporaryFiles()
-            S-->>C: onProgress(items, completed)
-        end
-        S->>B: pipeline.delete()
-        S-->>C: Return completed batch storage
     end
+    B-->>S: Pipeline handle and output names
+    S->>O: OutputStorage.create()
+    S-->>C: onProgress(items, 0)
+    loop Each input in selection order
+        S->>F: MemfsAccessor.loadInput(image)
+        S->>B: processImage(pipeline, name, callback)
+        B->>F: Worker writes image and statistics to /output
+        B-->>S: Completion callback
+        S->>O: save(memfs.outputs())
+        S->>O: image(outputs[index])
+        O-->>S: FileSystemFileHandle
+        S->>F: MemfsAccessor.clearTemporaryFiles()
+        S-->>C: onProgress(items, completed)
+    end
+    S->>B: pipeline.delete()
+    S-->>C: Return completed batch storage
 ```
 
 [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
@@ -361,7 +390,7 @@ Fastify checks session expiry and revocation on private routes. A preset can onl
 
 See the [React API clients](frontend/src/api), [Fastify controllers](backend/src/controllers), [OAuth service](backend/src/services/auth.services.js) and [database queries](backend/src/repos).
 
-## Run locally
+## Development
 
 Run the following commands from the repository root after cloning.
 
@@ -427,7 +456,7 @@ The root Makefile keeps the same commands for native and browser builds. Both ta
 
 For a CLI-only build without Catch2, run `cmake -S engine -B build/cli -DBUILD_TESTING=OFF` followed by `cmake --build build/cli`. The executable is `build/cli/imgengine`.
 
-### Rebuild WebAssembly
+### Rebuilding WebAssembly
 
 React loads its own copy of the engine from `frontend/wasm/`. After changing C++ code or bundled assets, activate Emscripten (tested with 4.0.23), rebuild and copy all three files together. Reload the app to pick up the new module.
 
@@ -437,7 +466,15 @@ make wasm-validator
 cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm/
 ```
 
-## Dependencies and testing
+### Demo builds and deployment
+
+Run `npm run build:demo` followed by `npm run preview:demo` to test `frontend/dist-demo/`. Serve the demo over HTTPS or localhost. On hosts without isolation headers, a service worker reloads the page once to enable WebAssembly threads.
+
+[GitHub Actions](.github/workflows/compile-test-deploy.yml) runs on pull requests and pushes to `main`. It runs [Catch2](engine/tests/README.md), tests the PPM decoder, rebuilds WebAssembly, tests the API with PostgreSQL 16 and the rebuilt validator, lints React and builds both modes. Only successful runs on `main` [publish the demo to GitHub Pages](.github/workflows/pages.yml).
+
+The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-frontend) preserves the previous JavaScript interface for reference.
+
+### Dependencies and testing
 
 - **Engine I/O** — nlohmann/json parses pipeline definitions. stb_image and stb_image_write handle PNG and JPEG files.
 - **Browser tools** — CodeMirror provides JSON editing and zip.js streams batch downloads.
@@ -472,7 +509,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Limit row workers to the available WASM thread pool.
 - [x] Store results in OPFS and restore the previous batch on cancellation or failure.
 - [x] Stream ZIPs to a chosen file and benchmark export speed.
-- [ ] Measure peak RAM during streaming export.
+- [x] Compare [peak RAM during ZIP export](#zip-export-memory) for Blob and streaming.
 - [ ] Support direct folder export.
 - [ ] Evaluate export options for browsers without a save picker.
 
