@@ -1,0 +1,80 @@
+.download-dialog {
+	width: min(360px, 92vw);
+	padding: 16px;
+	background: var(--panel);
+	color: var(--text);
+	border: 1px solid var(--border);
+	box-shadow: 0 10px 30px #0008;
+}
+
+.download-dialog::backdrop { background: #06060699; }
+
+.download-dialog header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
+.download-dialog h2 { margin: 0; font-size: 16px; font-weight: 600; }
+
+.download-dialog header button {
+	width: 28px;
+	height: 28px;
+	font-size: 20px;
+	line-height: 1;
+	color: var(--text-muted);
+	background: transparent;
+	border: 0;
+}
+
+.download-option {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	margin-top: 8px;
+	padding: 12px;
+	text-align: left;
+	color: var(--text);
+	font-weight: 600;
+	background: var(--panel-soft);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+}
+
+.download-option svg {
+	width: 24px;
+	flex: none;
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.download-option small {
+	display: block;
+	margin-top: 2px;
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--text-muted);
+}
+
+.download-dialog button:enabled:hover { background: var(--hover); }
+.download-option:enabled:hover { border-color: var(--accent); }
+.download-option:disabled {
+	background: var(--panel-strong);
+	border-color: var(--border-soft);
+	color: var(--text-dim);
+	cursor: not-allowed;
+}
+
+.download-option:disabled svg { stroke: currentColor; }
+
+.download-option[data-unsupported] {
+	background: #392628;
+	border-color: #784448;
+	color: #ff9999;
+}
+
+.download-option[data-unsupported] small { color: #f3b4b4; }

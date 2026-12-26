@@ -11,6 +11,7 @@ module.exports = async function saveZip(page) {
 	});
 	const download = page.getByRole("button", { name: "Download", exact: true });
 	await download.click();
+	await page.getByRole("button", { name: ".zip", exact: true }).click();
 	await download.waitFor();
 	const bytes = await page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();

@@ -1,3 +1,4 @@
+import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
 import { useRef } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
@@ -93,13 +94,7 @@ export default function ImagePanel({
 					{exporting ? (
 						<button className="btn btn-secondary" onClick={onCancel} disabled={completed === exportTotal}>Cancel</button>
 					) : (
-						<button
-							className="btn btn-secondary"
-							onClick={downloadOutputFolder}
-							disabled={busy}
-						>
-							Download
-						</button>
+						<DownloadButton disabled={busy} onZip={downloadOutputFolder} />
 					)}
 				</div>
 			</div>
