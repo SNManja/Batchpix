@@ -1,3 +1,4 @@
+import { capabilities } from "../../compatibility";
 import { useRef, useState } from "react";
 import "./DownloadButton.css";
 
@@ -8,10 +9,10 @@ type Props = {
 
 export function DownloadButton({ disabled, onZip }: Props) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const [zipSupported, setZipSupported] = useState(false);
+	const [zipSupported, setZipSupported] = useState(capabilities.zipExport);
 
 	function open() {
-		setZipSupported("showSaveFilePicker" in window && typeof window.showSaveFilePicker === "function");
+		setZipSupported(capabilities.zipExport);
 		dialog.current?.showModal();
 	}
 

@@ -151,3 +151,5 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
 - **Agregar desde Help.** Insertar un paso con sus valores predeterminados sin modificar el resto del documento ni el portapapeles.
+
+**Nota de diseño · Compatibilidad del navegador.** Mantener las comprobaciones actuales en [compatibility.ts](frontend/src/compatibility.ts). Si al sumar más capacidades se repiten las reglas o los mensajes, podría convenir un registro declarativo que agrupe la comprobación, la criticidad y el mensaje de cada capacidad. Por ahora queda como referencia.
