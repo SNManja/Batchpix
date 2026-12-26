@@ -1,23 +1,26 @@
 :root {
-	--bg: #1a1a1a;
-	--bg-elev: #202020;
-	--panel: #252526;
-	--panel-soft: #2b2b2c;
-	--panel-strong: #1f1f20;
-	--border: #373738;
-	--border-soft: #2f2f30;
-	--text: #dddddd;
-	--text-muted: #a1a1a6;
-	--text-dim: #7f7f84;
-	--accent: #4fc1ff;
-	--accent-hover: #7ad0ff;
+	color-scheme: dark;
+	--bg: #171717;
+	--panel-strong: #212121;
+	--panel: #292929;
+	--panel-soft: #343434;
+	--hover: #404040;
+	--border-soft: var(--panel-soft);
+	--border: #505050;
+	--grip: #737373;
+	--text: #e8e8e8;
+	--text-muted: #b1b1b1;
+	--text-dim: #999;
+	--selection: #294665;
+	--accent: #66afff;
+	--accent-hover: #a4d0ff;
 	--danger: #e05a5a;
 	--success: #67c587;
 	--warning: #d0a85c;
-	--radius-panel: 5px;
-	--radius-control: 6px;
-	--radius-small: 4px;
-	--header-height: 72px;
+	--radius-panel: 0;
+	--radius-control: 2px;
+	--radius-small: 2px;
+	--header-height: 48px;
 	--shadow-none: none;
 }
 
@@ -210,8 +213,8 @@ button {
 }
 
 .btn:hover {
-	background: #343435;
-	border-color: #454546;
+	background: var(--hover);
+	border-color: var(--border);
 }
 
 .btn:disabled {
@@ -242,7 +245,7 @@ button {
 .viewer-mode-switch {
 	display: inline-flex;
 	align-self: flex-start;
-	background: #1d1d1e;
+	background: var(--panel-strong);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-control);
 	padding: 3px;
@@ -260,32 +263,32 @@ button {
 }
 
 .viewer-mode-switch button:hover {
-	background: #333334;
+	background: var(--panel-soft);
 	color: var(--text);
 }
 
 .viewer-mode-switch button.active {
-	background: #3a3a3c;
+	background: var(--hover);
 	color: var(--text);
 }
 
 .viewer-placeholder {
 	flex: 1 1 auto;
 	min-height: 0;
-	border: 1px solid #404042;
+	border: 1px solid var(--border);
 	border-radius: 6px;
 	background:
-		linear-gradient(45deg, #2a2a2c 25%, transparent 25%),
-		linear-gradient(-45deg, #2a2a2c 25%, transparent 25%),
-		linear-gradient(45deg, transparent 75%, #2a2a2c 75%),
-		linear-gradient(-45deg, transparent 75%, #2a2a2c 75%);
+		linear-gradient(45deg, var(--panel) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--panel) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--panel) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--panel) 75%);
 	background-size: 20px 20px;
 	background-position:
 		0 0,
 		0 10px,
 		10px -10px,
 		-10px 0px;
-	background-color: #232325;
+	background-color: var(--panel-strong);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -303,7 +306,6 @@ button {
 	flex-direction: column;
 	flex: 1;
 	min-height: 0;
-	gap: 16px;
 }
 
 .status-row {
@@ -321,7 +323,7 @@ button {
 	padding: 7px 11px;
 	border: 1px solid var(--border);
 	border-radius: 999px;
-	background: #212123;
+	background: var(--panel-strong);
 	color: var(--text-muted);
 	font-size: 0.92rem;
 }
@@ -330,12 +332,12 @@ button {
 	width: 9px;
 	height: 9px;
 	border-radius: 999px;
-	background: #6f6f74;
+	background: var(--grip);
 	flex: 0 0 auto;
 }
 
 .status-dot.idle {
-	background: #73737a;
+	background: var(--grip);
 }
 
 .status-dot.processing {
@@ -355,7 +357,7 @@ button {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;
-	background: #1c1c1d;
+	background: var(--panel-strong);
 	border: 1px solid var(--border);
 	border-radius: 8px;
 	padding: 16px;
@@ -364,7 +366,7 @@ button {
 
 .pipeline-box pre {
 	margin: 0;
-	color: #d7d7db;
+	color: var(--text);
 	font-size: 0.92rem;
 	line-height: 1.6;
 	font-family: "Consolas", "JetBrains Mono", "Fira Code", monospace;
@@ -392,12 +394,12 @@ button {
 /* White action button used for primary action in panels */
 .btn-white {
 	background: #ffffff;
-	color: #111111;
-	border: 1px solid #e6e6e6;
+	color: var(--bg);
+	border: 1px solid var(--text);
 }
 
 .btn-white:hover {
-	background: #f6f6f6;
+	background: var(--text);
 }
 
 /* ERROR */
@@ -424,17 +426,17 @@ button {
 }
 
 *::-webkit-scrollbar-track {
-	background: #1d1d1e;
+	background: var(--panel-strong);
 }
 
 *::-webkit-scrollbar-thumb {
-	background: #3b3b3d;
+	background: var(--border-soft);
 	border-radius: 999px;
-	border: 2px solid #1d1d1e;
+	border: 2px solid var(--panel-strong);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-	background: #4a4a4d;
+	background: var(--border);
 }
 
 /* RESPONSIVE */

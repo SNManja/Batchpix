@@ -36,11 +36,11 @@
 
 .image-chip:hover {
 	background: var(--panel-soft);
-	border-color: #505054;
+	border-color: var(--border);
 }
 
 .image-chip.active {
-	background: #163748;
+	background: var(--selection);
 	border-color: #28688a;
 	color: #dff5ff;
 }

@@ -68,22 +68,22 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **15 · Procesar extensiones en mayúsculas y mixtas.** Solo se normaliza la extensión antes de detectar duplicados y guardar en MEMFS.
   - **Verificado.** En la prueba de 08, `foto.v1.JPG`, `retrato.JpEg` y `mapa.PNG` se procesaron con `invert`. Chromium mostró las tres vistas previas y el ZIP contenía únicamente `foto.v1.jpg`, `retrato.jpeg` y `mapa.png`. La carga de otra `foto.v1.jpg` se omitió sin sobrescribir la original.
 
-- [ ] **16 · Investigar el agotamiento del pool de hilos de WASM.** Emscripten emitió advertencias en Chromium aunque las ejecuciones terminaron. El Makefile configura `PTHREAD_POOL_SIZE=5`. Comparar esa configuración con la cantidad de hilos solicitados por el motor y confirmar qué configuración usa el binario distribuido.
-  - **Prueba.** Repetir ejecuciones con una imagen y con lotes de distintos tamaños. Registrar advertencias, duración, finalización y cantidad de salidas antes y después de cualquier ajuste. Comprobar si se producen bloqueos.
+- [x] **16 · Agotamiento del pool de hilos de WASM.** El motor reserva un hilo para `processImage` y limita el trabajo por filas a cuatro con el pool de cinco. Ver [parallelForRows](engine/include/image.h) y [build.mk](engine/wasm/build.mk).
+  - **Verificado en `e5d9e5f`.** Chromium con el WASM distribuido, 16 procesadores lógicos simulados y una ampliación temporal de [scheduler.cjs](frontend/tests/browser/scheduler.cjs). Con `bridge.png`, blur de tamaño 3 e invert, los lotes de 1, 4, 10 y 10 imágenes completaron 1, 4, 10 y 10 llamadas respectivamente en 305, 381, 492 y 492 ms desde la edición hasta volver a reposo. Se mantuvieron cinco workers sin advertencias de agotamiento ni bloqueos.
 
 - [x] **17 · Corregir los errores de ESLint en `memfs/MemfsAccessor.ts`.** Las operaciones de MEMFS usan tipos explícitos.
   - **Verificado en `27c57df`.** Pasaron ESLint sobre el archivo y la compilación de producción. En Chromium con WASM real se probó Clear, carga, procesamiento y descarga de un ZIP.
 
-- [ ] **18 · Hacer más visible el aviso de imágenes duplicadas.** Se implementó una pila de hasta tres avisos en la esquina inferior derecha. Cada carga indica el archivo omitido o el total de duplicados. Se conservan el contador y el estado del panel.
+- [x] **18 · Hacer más visible el aviso de imágenes duplicadas.** Se implementó una pila de hasta tres avisos en la esquina inferior derecha. Cada carga indica el archivo omitido o el total de duplicados. Se conservan el contador y el estado del panel.
   - **Verificado.** En Chromium con Playwright sobre la base `26d175a`, se repitieron archivos en cargas sucesivas. Se comprobó el resumen de varios duplicados, la espera del cuarto aviso, el cierre individual, la pausa al pasar el mouse y el cierre automático. Se revisaron capturas a 1280 × 720 y 390 × 844.
-  - **Pendiente.** Aprobación visual y comprobación del anuncio con lector de pantalla.
+  - **Revisión en `e5d9e5f`.** El usuario confirmó el aviso visual. El anuncio con lector de pantalla sigue sin comprobarse.
 
 ## Avisos temporales en acciones del usuario
 
 - [x] **19 · Copiar y aplicar presets.** La tarjeta confirma el nombre del preset al copiar o aplicar el pipeline y distingue los fallos de carga, portapapeles y editor. Los presets incorporados de 12 usan el mismo flujo.
   - **Verificado.** Chromium con Playwright y API simulada sobre la base `a2e75e2`. Se comprobó el JSON del portapapeles, el filtro aplicado en CodeMirror y los avisos apilados sobre el modal. Un HTTP 500 y una escritura rechazada mostraron errores sin confirmar éxito. Se probó Apply en My presets a 390 × 844 sin desbordamiento horizontal.
-- [ ] **20 · Publicar presets.** Confirmar la publicación tras la respuesta del servidor. Conservar los errores de validación en el formulario.
-  - **Prueba.** Simular una publicación correcta y otra rechazada. Mostrar el éxito solo en la primera.
+- [x] **20 · Publicar presets.** [PublishModal](frontend/src/components/Modals/PublishModal/PublishModal.tsx) espera la respuesta y muestra los errores en el formulario.
+  - **Verificado en `e5d9e5f`.** Chromium en modo completo con sesión y API simuladas. Un HTTP 400 mostró el error y conservó el nombre del preset. Al reintentar, el mensaje de éxito apareció únicamente después de liberar la respuesta HTTP 201.
 - [x] **21 · Descargas y carga de formatos incompatibles.** El controlador usa avisos para los fallos de descarga y los archivos omitidos.
   - **Verificado en `27c57df`.** En Chromium se intentó descargar con la carpeta de salida vacía y apareció **Download failed**. Al cargar un GIF y un PNG juntos, se avisó del GIF omitido y se pudo procesar y descargar el PNG.
 
@@ -115,8 +115,9 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado sobre `a18a703` con cambios locales.** Se probaron tarjetas repetidas, expansión, cancelación con Escape, orden en Advanced, preservación de metadatos, desplazamiento automático con 15 filtros y aplicación posterior de un preset. El procesamiento final terminó con las advertencias de 16.
 - [ ] **31 · Conservar el historial de CodeMirror.** Al alternar modos se conserva el texto y se pierde el historial de deshacer. Revisar cómo mantenerlo sin reintroducir actualizaciones tardías.
   - **Prueba.** Editar, alternar dos veces y deshacer. Repetir con una edición visual intermedia y comprobar que el editor muestra el último documento.
-- [ ] **32 · Centralizar la validación del motor.** CLI y Process ya ejecutan el [validador del registro](engine/src/registry/REGISTRY.md) antes de procesar el lote. Pipeline reutiliza las funciones y los pasos validados. Las llamadas directas a filtros verifican sus parámetros con el mismo registro. El servidor de Publish usa el mismo validador en WASM y rechaza parámetros desconocidos. Queda evaluar la validación en el cliente.
-  - **Prueba.** Comparar errores, valores omitidos y límites en el CLI y en WASM. Verificar que los presets anteriores con valores válidos sigan funcionando.
+- [x] **32 · Centralizar la validación del motor.** Friendly genera los controles desde el registro. El editor comprueba la estructura del JSON. Al pulsar Process, [runBatch](frontend/src/engine/BatchScheduler.ts) llama a `createPipeline` en WASM para validar los pasos y los nombres de salida antes de cargar la primera imagen. La CLI y el servidor de Publish usan el mismo validador del registro.
+  - **Verificado en `e5d9e5f`.** La CLI recompilada y el WASM distribuido aceptaron los ocho presets incluidos y blur con tamaño omitido, 1 y 255. Ambos rechazaron 4 y 257 con el mismo error. En Chromium, [scheduler.cjs](frontend/tests/browser/scheduler.cjs) registró una validación y cero llamadas a `processImage` para tamaño 4.
+  - **Mejora aparte.** [La propuesta del motor](engine/toDoEngine.md#integración-del-validador) se refiere a comprobar los parámetros antes de enviar un preset a Publish. El formulario ya comprueba la estructura básica y el tamaño. El servidor valida los parámetros.
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
 
@@ -136,13 +137,13 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **37 · Convertir sin filtros.** El array `pipeline` sigue siendo obligatorio. Se acepta vacío si `output_extension` es `png`, `jpg`, `jpeg` o `ppm`.
   - **Verificado en `bad0204`.** La CLI produjo archivos idénticos al ajuste lineal neutro para las cuatro extensiones y rechazó Auto, formatos inválidos y colisiones sin filtros. En la demo se comprobó el JSON de Friendly en Advanced y el ZIP con `mountain.png` y `gato.png`.
 
-- [ ] **38 · Evitar colisiones de estadísticas con Auto.** `calcStatistics` quita la extensión al formar el nombre del JSON. Dar a cada salida un nombre de estadísticas único y actualizar la limpieza individual en `MemfsAccessor.deleteImage`.
-  - **Prueba.** Procesar `foto.jpg` y `foto.png` con Auto, un filtro y estadísticas. Comprobar que el ZIP contiene dos JSON con los valores correctos y que al borrar una entrada se conservan los archivos de la otra.
+- [ ] **38 · Permitir estadísticas con el mismo nombre base y distintas extensiones en Auto.** El motor ya impide sobrescrituras. En Chromium con WASM de `e5d9e5f`, [scheduler.cjs](frontend/tests/browser/scheduler.cjs) confirmó que `0.png` y `0.ppm` generan un conflicto en `stats/0_stats.json` y el lote se rechaza antes de procesar imágenes. Para admitir ambas entradas, asignar nombres únicos a los JSON.
+  - **Prueba.** Procesar `foto.jpg` y `foto.png` con Auto, un filtro y estadísticas. Comprobar ambos JSON en el ZIP y que eliminar una entrada conserve los archivos de la otra.
 
 ## Conectividad de la aplicación completa
 
-- [ ] **39 · Manejar fallos de las consultas de salud al iniciar.** El efecto de `App.tsx` que consulta Fastify y PostgreSQL deja una promesa rechazada si el servicio no responde. En Chromium sobre `27c57df`, con la API desconectada, se observó `Failed to fetch` aunque la biblioteca local siguió funcionando.
-  - **Prueba.** Simular fallos de red y respuestas HTTP de error en `/api/health` y `/api/db-health`. Verificar que no haya rechazos sin manejar, que se pueda aplicar un preset local y que la demo siga sin consultar la API.
+- **39 · Solo versión completa, fuera del flujo de la demo.** En modo demo (incluido GitHub Pages), [App.tsx](frontend/src/App.tsx) omite las consultas de salud. En Chromium con `e5d9e5f` no hubo solicitudes a `/api/health` ni a `/api/db-health` durante el arranque y procesamiento. Para trabajar sin backend se usa `npm run demo`.
+  - **Caso residual.** Si la API falla al iniciar la versión completa, las consultas de diagnóstico aún pueden generar un rechazo sin manejar. En `27c57df` la biblioteca local seguía funcionando. Si se mantienen estas consultas, comprobar errores de red y HTTP en ambos endpoints.
 
 ## Propuestas para evaluar
 
@@ -150,3 +151,5 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
 - **Agregar desde Help.** Insertar un paso con sus valores predeterminados sin modificar el resto del documento ni el portapapeles.
+
+**Nota de diseño · Compatibilidad del navegador.** Mantener las comprobaciones actuales en [compatibility.ts](frontend/src/compatibility.ts). Si al sumar más capacidades se repiten las reglas o los mensajes, podría convenir un registro declarativo que agrupe la comprobación, la criticidad y el mensaje de cada capacidad. Por ahora queda como referencia.

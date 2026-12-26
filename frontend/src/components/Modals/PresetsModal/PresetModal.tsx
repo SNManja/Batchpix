@@ -295,6 +295,7 @@ export function PresetModal({
 						ref={searchRef}
 						type="text"
 						className="preset-modal__search"
+						aria-label="Search presets"
 						placeholder="Search presets..."
 						value={inputValue}
 						onChange={(e) => setInputValue(e.target.value)}
@@ -302,6 +303,7 @@ export function PresetModal({
 
 					{section !== "builtin" && <select
 						className="preset-modal__sort"
+						aria-label="Sort presets"
 						value={sort}
 						onChange={(e) =>
 							handleSortChange(

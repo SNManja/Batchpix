@@ -2,21 +2,34 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
+import "./workspace.css";
 import { initEngine } from "./engineInitializers/initEngine";
 import { isDemo } from "./config";
+import { capabilities, startupIssues } from "./compatibility";
+import { StartupError } from "./components/StartupError";
+
+const root = createRoot(document.getElementById("root")!);
 
 async function boot() {
-	if (isDemo && !window.crossOriginIsolated) {
-		if (!navigator.serviceWorker || navigator.serviceWorker.controller) {
-			throw new Error("WASM threads require isolation. Use HTTPS or localhost and enable service workers.");
+	if (isDemo && !capabilities.isolated && navigator.serviceWorker && !navigator.serviceWorker.controller) {
+		try {
+			await navigator.serviceWorker.register(import.meta.env.BASE_URL + "coi-serviceworker.js");
+			await navigator.serviceWorker.ready;
+			location.reload();
+			return;
+		} catch (error) {
+			console.warn("Could not enable cross-origin isolation", error);
 		}
-		await navigator.serviceWorker.register(import.meta.env.BASE_URL + "coi-serviceworker.js");
-		await navigator.serviceWorker.ready;
-		location.reload();
+	}
+
+	const issues = await startupIssues();
+	if (issues.length) {
+		root.render(<StartupError issues={issues} />);
 		return;
 	}
+
 	const module = await initEngine();
-	createRoot(document.getElementById("root")!).render(
+	root.render(
 		<StrictMode>
 			<App engine={module} />
 		</StrictMode>,
@@ -24,5 +37,8 @@ async function boot() {
 }
 boot().catch((error) => {
 	console.error(error);
-	document.getElementById("root")!.textContent = "Couldn’t start Batchpix. " + error.message;
+	root.render(<StartupError issues={[{
+		title: "Engine initialization failed",
+		detail: error instanceof Error ? error.message : "Reload the page to retry loading the engine.",
+	}]} />);
 });

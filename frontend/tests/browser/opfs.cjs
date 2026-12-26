@@ -36,7 +36,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	await page.locator('input[type="file"]').setInputFiles(
 		["bridge.png", "thinking.jpeg"].map(name => resolve(__dirname, "../../../assets/exportedPics", name)));
 	await click("bridge.png");
-	await page.getByRole("switch").click();
+	await page.getByRole("button", { name: "JSON", exact: true }).click();
 	const pipeline = async filter => {
 		await page.locator(".cm-content").click();
 		await page.keyboard.press("ControlOrMeta+a");
@@ -76,7 +76,12 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		window.showSaveFilePicker = undefined;
 	});
 	await click("Download");
-	await page.getByText(/requires a browser with a file save picker/).waitFor();
+	const zipOption = page.getByRole("button", { name: ".zip", exact: true });
+	await page.getByText(/browser doesn’t support ZIP export/).waitFor();
+	assert.ok(await zipOption.isDisabled());
+	assert.ok(await page.getByRole("button", { name: /Folder.*Coming soon/ }).isDisabled());
+	await page.keyboard.press("Escape");
+	await page.getByRole("dialog").waitFor({ state: "hidden" });
 	await idle();
 	assert.deepEqual(await list(page), first);
 	await page.evaluate(() => {
@@ -85,6 +90,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	const failures = page.getByText("Download failed", { exact: true });
 	await failures.waitFor({ state: "hidden" });
 	await click("Download");
+	await click(".zip");
 	await idle();
 	assert.equal(await failures.count(), 0);
 	await page.evaluate(() => {
@@ -95,6 +101,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		});
 	});
 	await click("Download");
+	await click(".zip");
 	await failures.waitFor();
 	await idle();
 	assert.deepEqual(await list(page), first);
@@ -119,6 +126,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		};
 	});
 	await click("Download");
+	await click(".zip");
 	await page.getByText(/Exporting 1 \/ /).waitFor();
 	await page.waitForFunction(() => !!window.resumeRead);
 	assert.ok(await page.getByRole("button", { name: "Process", exact: true }).isDisabled());

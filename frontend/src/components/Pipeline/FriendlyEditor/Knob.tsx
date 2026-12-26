@@ -63,12 +63,12 @@ export function Knob({ name, value, initial, min, max, step, onChange }: Props) 
 				<svg viewBox="0 0 64 64" aria-hidden="true">
 					<g transform={bounded ? "rotate(135 32 32)" : "rotate(-90 32 32)"}
 						fill="none" strokeWidth="3" strokeLinecap="round">
-						<circle cx="32" cy="32" r="27" pathLength="100" stroke="#454548"
+						<circle cx="32" cy="32" r="27" pathLength="100" stroke="var(--border)"
 							strokeDasharray={bounded ? "75 100" : undefined} />
 						<circle cx="32" cy="32" r="27" pathLength="100" stroke="currentColor"
 							strokeDasharray={String(fraction * (bounded ? 75 : 100)) + " 100"} />
 					</g>
-					<circle cx="32" cy="32" r="21" fill="#303033" stroke="#151516" strokeWidth="2" />
+					<circle cx="32" cy="32" r="21" fill="var(--panel-strong)" />
 					<path d="M32 16v8" stroke="currentColor" strokeLinecap="round" strokeWidth="3"
 						transform={`rotate(${angle} 32 32)`} />
 				</svg>

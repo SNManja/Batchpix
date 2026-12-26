@@ -57,7 +57,24 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 
 ## Frontend
 
-[main.tsx](frontend/src/main.tsx) espera a que [initEngine](frontend/src/engineInitializers/initEngine.ts) cargue el módulo de Emscripten antes de montar React. El inicializador busca la fábrica `createEngine` y resuelve los archivos del motor en `wasm/` desde la URL base de Vite. En producción, el plugin `batchpix-wasm` de [Vite](frontend/vite.config.ts) incluye los tres archivos en `frontend/dist/wasm/`. Los hilos reciben la URL de `wasm/engine.js` mediante `mainScriptUrlOrBlob`. Si la aplicación no llega a montar, conviene revisar la carga de `engine.js`, `engine.wasm` y `engine.data`.
+### Arranque y compatibilidad del navegador
+
+[compatibility.ts](frontend/src/compatibility.ts) exporta `capabilities`, un objeto compartido por los módulos del frontend. Las capacidades críticas se evalúan al cargar la página. Las opcionales se consultan al usar la función correspondiente.
+
+| Requisito | Indicadores | Uso |
+|---|---|---|
+| Contexto seguro y aislamiento entre orígenes | `secure`, `isolated` | Acceso a las API restringidas y a la memoria compartida. |
+| Motor multihilo | `wasm`, `sharedMemory`, `workers` | Ejecución de WebAssembly en workers. La prueba de memoria crea una página compartida y comprueba que su búfer sea un `SharedArrayBuffer`. |
+| Almacenamiento del lote | `storage`, `locks`, `sessionIds` | Escritura en OPFS, protección entre pestañas mediante Web Locks e identificación de sesiones con `crypto.randomUUID()`. |
+| Exportación ZIP (opcional) | `zipExport` | Disponibilidad de `showSaveFilePicker` al abrir Download. |
+
+[main.tsx](frontend/src/main.tsx) comprueba primero el aislamiento. Si falta en la demo y ningún service worker controla la página, intenta registrar [coi-serviceworker.js](frontend/public/coi-serviceworker.js) y recargarla cuando esté listo. Así puede habilitar los hilos en GitHub Pages.
+
+A continuación, `startupIssues()` reúne los errores críticos. Si las comprobaciones iniciales pasan, crea un [espacio de trabajo](frontend/src/storage/workspace.ts) temporal, escribe un archivo de prueba y libera la sesión en un bloque `finally`. Esta prueba detecta restricciones de escritura aunque la API exista. El procesamiento sigue manejando los errores de acceso y cuota que puedan surgir durante un lote.
+
+Si hay errores críticos, [StartupError](frontend/src/components/StartupError.tsx) ocupa la pantalla y muestra los motivos y las acciones sugeridas. El arranque se detiene antes de solicitar el motor. **Try again** recarga la página y repite las comprobaciones.
+
+Si el navegador supera la verificación, [initEngine](frontend/src/engineInitializers/initEngine.ts) carga el módulo de Emscripten antes de montar `App`. Los errores de inicialización también aparecen en `StartupError`. El inicializador busca la fábrica `createEngine` y resuelve los archivos del motor en `wasm/` desde la URL base de Vite. En producción, el plugin `batchpix-wasm` de [Vite](frontend/vite.config.ts) incluye los tres archivos en `frontend/dist/wasm/`. Los hilos reciben la URL de `wasm/engine.js` mediante `mainScriptUrlOrBlob`. Si la aplicación no llega a montar, conviene revisar la carga de `engine.js`, `engine.wasm` y `engine.data`.
 
 | Componente | Responsabilidad |
 |---|---|
@@ -206,7 +223,9 @@ Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`
 
 El controlador entrega las entradas de OPFS a una estrategia [Exporter](frontend/src/export/Exporter.ts). Cada entrada contiene la ruta relativa y el identificador del archivo. Una futura estrategia de carpetas podrá recorrer las mismas entradas y reproducir la jerarquía de `stats/`.
 
-[zipExporter](frontend/src/export/ZipExporter.ts) abre `showSaveFilePicker` durante el clic en Download. Si falta esa API, la interfaz informa la limitación y conserva el lote. Cerrar el selector cancela la operación sin mostrar un error.
+Al abrir Download, [DownloadButton](frontend/src/components/Images/DownloadButton.tsx) consulta `capabilities.zipExport`. Si falta la API, deshabilita la opción .zip y explica el motivo en rojo. El procesamiento y las vistas previas siguen disponibles. Folder permanece deshabilitada en gris mientras se implementa.
+
+Al elegir .zip, [zipExporter](frontend/src/export/ZipExporter.ts) vuelve a comprobar la API y abre `showSaveFilePicker` durante el clic. Cerrar el selector cancela la operación sin mostrar un error.
 
 zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
 
@@ -246,10 +265,10 @@ Con las dependencias del frontend instaladas y `npm run demo` activo en el puert
 tools=$(mktemp -d)
 npm install --prefix "$tools" playwright@1.66.1
 "$tools/node_modules/.bin/playwright" install chromium
-NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{previews,opfs,scheduler}.cjs
+NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{compatibility,previews,opfs,scheduler}.cjs
 ```
 
-Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La prueba cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. La [prueba de OPFS](frontend/tests/browser/opfs.cjs) verifica el contenido de las carpetas, el borrado, el aislamiento entre pestañas y la conservación de resultados ante errores de validación, acceso y cuota simulada. La [prueba del scheduler](frontend/tests/browser/scheduler.cjs) inspecciona las llamadas al motor, los temporales por imagen y la cancelación con recuperación del lote anterior. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.
+Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La [prueba de compatibilidad](frontend/tests/browser/compatibility.cjs) simula fallos críticos, comprueba que el navegador omita la descarga del motor y verifica que la falta del selector ZIP permita iniciar la aplicación. La [prueba de vistas previas](frontend/tests/browser/previews.cjs) cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. La [prueba de OPFS](frontend/tests/browser/opfs.cjs) verifica el contenido de las carpetas, el borrado, el aislamiento entre pestañas y la conservación de resultados ante errores de validación, acceso y cuota simulada. La [prueba del scheduler](frontend/tests/browser/scheduler.cjs) inspecciona las llamadas al motor, los temporales por imagen y la cancelación con recuperación del lote anterior. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.
 
 ## Backend
 

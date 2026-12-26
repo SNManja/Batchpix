@@ -48,10 +48,12 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 				</button>
 				<button className="friendly-title" {...info.trigger} aria-expanded={expanded}
 					onClick={() => { info.hide(); setExpanded(!expanded); }}>
-					<span>{String(index + 1).padStart(2, "0")}</span>
+					<svg className="friendly-chevron" viewBox="0 0 16 16" aria-hidden="true">
+						<path d="m6 4 4 4-4 4" />
+					</svg>
+					<span className="friendly-index">{String(index + 1).padStart(2, "0")}</span>
 					<strong>{step.filter}</strong>
 					<small>{filter?.category}</small>
-					<span>{expanded ? "▾" : "▸"}</span>
 				</button>
 				{info.tooltip}
 				{defaults && !!filter?.params.length && (
@@ -68,11 +70,15 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 						<path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
 					</svg>
 				</button>
-				<button title="Remove filter" aria-label={"Remove " + step.filter} onClick={onRemove}>×</button>
+				<button title="Remove filter" aria-label={"Remove " + step.filter} onClick={onRemove}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m6 6 12 12M18 6 6 18" />
+					</svg>
+				</button>
 			</header>
 			{expanded && (
 				<div className="friendly-fields">
-					{!filter ? <p>Unknown filter. Edit in Advanced.</p> : (
+					{!filter ? <p>Unknown filter. Edit in JSON.</p> : (
 						<>
 							{!filter.params.length && <p>{filter.description}</p>}
 							{filter.params.map(param => (
@@ -81,7 +87,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 									onChange={value => onEdit({ ...step, params: { ...params, [param.name]: value } })}
 								/>
 							))}
-							{!!extra.length && <p>Edit in Advanced: {extra.join(", ")}</p>}
+							{!!extra.length && <p>Edit in JSON: {extra.join(", ")}</p>}
 						</>
 					)}
 				</div>

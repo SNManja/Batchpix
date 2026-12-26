@@ -1,3 +1,4 @@
+import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
 import { useRef } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
@@ -54,14 +55,14 @@ export default function ImagePanel({
 	};
 
 	return (
-		<section className="panel">
+		<section className="panel batch-panel">
 			<div className="panel-header">
 				<div className="panel-title-block">
 					<h2>Images</h2>
-					<p className="panel-subtitle">
+					<p className="panel-subtitle" aria-live="polite">
 						{exporting ? ("Exporting " + completed + " / " + exportTotal) : engineStatus === "processing"
 							? `Processing ${completed} / ${images.length}`
-							: `Total: ${images.length} · Status: ${engineStatus}`}
+							: `${images.length} ${images.length === 1 ? "file" : "files"}`}
 					</p>
 				</div>
 
@@ -93,13 +94,7 @@ export default function ImagePanel({
 					{exporting ? (
 						<button className="btn btn-secondary" onClick={onCancel} disabled={completed === exportTotal}>Cancel</button>
 					) : (
-						<button
-							className="btn btn-secondary"
-							onClick={downloadOutputFolder}
-							disabled={busy}
-						>
-							Download
-						</button>
+						<DownloadButton disabled={busy} onZip={downloadOutputFolder} />
 					)}
 				</div>
 			</div>
