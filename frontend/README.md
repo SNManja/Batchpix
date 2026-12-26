@@ -2,6 +2,8 @@
 
 The demo and full application share this React, TypeScript and Vite frontend. For the standalone demo, run `npm ci --prefix frontend` and `npm run demo` from the repository root.
 
+See [browser requirements](../README.md#browser-requirements) for processing and ZIP export support.
+
 ## Local development
 
 Run these commands from the repository root with Node.js 22.12 or newer, npm and Docker Compose installed.

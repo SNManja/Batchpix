@@ -13,6 +13,18 @@
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
+## Performance
+
+Median results for 100 copies of the same PPM fixture in headless Chromium. The [memory study](benchmarks/memory-management-improvements/README.md) compares the batch architectures. The [ZIP study](benchmarks/streaming-zip-export/README.md) measures export separately using prepared files and a simulated picker with a real OPFS destination.
+
+| Measurement | Before | After | Reduction |
+|---|---:|---:|---:|
+| Peak browser memory during processing (PSS) | 583.3 MiB | 430.5 MiB | 26.2% |
+| Loading and processing | 8.218 s | 4.433 s | 46.1% |
+| ZIP export | 13.01 s | 2.28 s | 82.5% |
+
+Results vary by workload. For 100 JPEGs, loading and processing took 9.06 s versus 8.92 s previously. The faster PPM export produced a 2.26% larger archive. Peak RAM during streaming export remains unmeasured.
+
 ## Run Batchpix
 
 The [live demo](https://snmanja.github.io/Batchpix/) and the full application share the same React editor and WebAssembly engine. Both process images locally in your browser.
@@ -20,7 +32,8 @@ The [live demo](https://snmanja.github.io/Batchpix/) and the full application sh
 | | Standalone demo | Full application |
 |---|---|---|
 | Start locally | `npm run demo` | `npm run dev` |
-| Visual editor, JSON, batch processing and ZIP downloads | Yes | Yes |
+| Visual editor, JSON and batch processing | Yes | Yes |
+| ZIP export | Requires a file save picker | Requires a file save picker |
 | PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
@@ -36,6 +49,10 @@ npm run demo
 ```
 
 For accounts and shared presets, follow the [full application setup](#react-application). For command-line processing, see the [native CLI](#native-cli).
+
+### Browser requirements
+
+Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Saving a ZIP also requires `showSaveFilePicker`. A browser may support processing but lack this picker. Check compatibility before processing a batch you need to save.
 
 ### Demo builds and deployment
 
@@ -58,6 +75,10 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
 
 ![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
+
+While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
+
+**Download** opens a save dialog. Choose a path and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
 
 ### Fine-tune the pipeline
 
