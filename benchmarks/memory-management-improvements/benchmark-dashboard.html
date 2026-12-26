@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batchpix · Comparación de rendimiento</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:890px;padding:36px 20px;color:#19343c;background:#f6f8f7;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+b{font-weight:700} h1{font-size:clamp(22px,5vw,34px);letter-spacing:-.035em;line-height:1.2;margin:24px 0 4px}
+label,p,footer{font-size:14px;color:#516469}
+label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;max-width:100%}
+nav{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0}
+select{min-width:0;width:100%;font:inherit;font-weight:550;padding:10px;color:#19343c;background:white;border:1px solid #bccbc9;border-radius:6px;max-width:100%}
+main{background:white;border:1px solid #dbe4e2;border-radius:15px;padding:clamp(12px,4vw,28px)}
+#legend{display:flex;gap:22px;font-size:14px;flex-wrap:wrap}
+#legend span::before{display:inline-block;content:"";width:10px;height:10px;border-radius:3px;margin-right:8px}
+.old,#legend span:first-child::before{background:#617991}
+.fresh,#legend span:last-child::before{background:#00836e}
+.group{display:grid;align-items:center;grid-template-columns:clamp(52px,12vw,115px) 1fr 66px;gap:12px;padding:19px 0;border-bottom:1px solid #e8eeeb}
+#plot .group:last-child{border-bottom:none}
+.bars{display:grid;gap:5px;padding-right:60px;border-left:1px solid #dbe4e2}
+.bar{height:18px;border-radius:0 4px 4px 0;position:relative}
+.bar span{position:absolute;left:100%;padding-left:7px;font-size:13px;line-height:18px}
+.change{text-align:right;color:#19343c;font-weight:650}
+.negative{color:#007765} small{display:block;color:#63757a;font-size:12px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+details{padding:12px 0;overflow:auto}table{width:100%;text-align:left;font-size:14px;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #dbe4e2}
+footer{margin:16px 0}
+</style>
+<header><b>Batchpix / Rendimiento</b><small id="version"></small></header>
+<h1>Procesamiento por lotes</h1>
+<p id="method"></p>
+<nav><label>Archivo de prueba<select id="fixture"></select></label>
+<label>Medición<select id="metric"></select></label></nav>
+<main>
+<div id="legend"><span></span><span></span></div>
+<div id="plot" aria-live="polite"></div>
+<p id="note"></p>
+<details><summary>Ver todas las mediciones por lote</summary>
+<table><thead><tr><th>Imágenes</th><th>Antes</th><th>Después</th></tr></thead><tbody></tbody></table></details>
+</main>
+<footer>RAM medida con PSS en Linux. Incluye los procesos de Chromium y reparte la memoria compartida entre ellos. Los picos son máximos observados por muestreo. La variación compara las medianas de las dos versiones.</footer>
+<script>
+const sets = [{"fixture":"miles.ppm","chromium":"158.0.8127.0","revisions":["df91d0a","9db0ab2"],"runs":3,"series":[{"name":"RAM · pico al procesar","unit":"MiB","data":[{"n":1,"values":[[328.927734375,332.205078125,333.5810546875],[293.751953125,296.603515625,306.2392578125]],"a":332.205078125,"b":296.603515625,"change":-10.71674241132583},{"n":10,"values":[[381.9208984375,381.9921875,382.728515625],[319.1162109375,325.4658203125,325.9462890625]],"a":381.9921875,"b":325.4658203125,"change":-14.797780959198281},{"n":50,"values":[[458.4794921875,459.373046875,460.69921875],[388.564453125,389.3369140625,391.2783203125]],"a":459.373046875,"b":389.3369140625,"change":-15.246025705891608},{"n":100,"values":[[579.07421875,583.318359375,588.451171875],[424.345703125,430.4814453125,432.4697265625]],"a":583.318359375,"b":430.4814453125,"change":-26.20128641695043}]},{"name":"RAM · aumento desde el inicio hasta el pico de proceso","unit":"MiB","data":[{"n":1,"values":[[23.5166015625,25.14453125,28.5126953125],[25.587890625,27.7392578125,38.3671875]],"a":25.14453125,"b":27.7392578125,"change":10.31924809693956},{"n":10,"values":[[75.6953125,76.080078125,76.9716796875],[52.3798828125,57.0732421875,57.734375]],"a":76.080078125,"b":57.0732421875,"change":-24.982671424537262},{"n":50,"values":[[153.13671875,153.6220703125,155.1494140625],[121.0712890625,121.076171875,122.5361328125]],"a":153.6220703125,"b":121.076171875,"change":-21.185691854884336},{"n":100,"values":[[274.3369140625,277.30078125,281.6982421875],[155.798828125,161.8369140625,163.970703125]],"a":277.30078125,"b":161.8369140625,"change":-41.638493287692455}]},{"name":"RAM · antes de cargar","unit":"MiB","data":[{"n":1,"values":[[305.068359375,305.4111328125,307.060546875],[267.8720703125,268.1640625,268.8642578125]],"a":305.4111328125,"b":268.1640625,"change":-12.195714664850465},{"n":10,"values":[[305.7568359375,305.8408203125,306.296875],[266.736328125,268.2119140625,268.392578125]],"a":305.8408203125,"b":268.2119140625,"change":-12.303428368898494},{"n":50,"values":[[305.3427734375,305.5498046875,305.7509765625],[267.4931640625,268.2607421875,268.7421875]],"a":305.5498046875,"b":268.2607421875,"change":-12.203922872127915},{"n":100,"values":[[304.7373046875,306.017578125,306.7529296875],[268.4990234375,268.546875,268.64453125]],"a":306.017578125,"b":268.546875,"change":-12.244624427977868}]},{"name":"RAM · pico al cargar","unit":"MiB","data":[{"n":1,"values":[[306.857421875,308.576171875,309.001953125],[268.24609375,269.4345703125,269.447265625]],"a":308.576171875,"b":269.4345703125,"change":-12.684583299048679},{"n":10,"values":[[325.7626953125,326.419921875,326.83984375],[275.197265625,276.5517578125,277.1806640625]],"a":326.419921875,"b":276.5517578125,"change":-15.277304086114151},{"n":50,"values":[[369.7255859375,371.3212890625,372.2412109375],[308.0732421875,308.5498046875,309.5517578125]],"a":371.3212890625,"b":308.5498046875,"change":-16.90489778635731},{"n":100,"values":[[430.85546875,433.3525390625,438.583984375],[335.353515625,349.43359375,349.8916015625]],"a":433.3525390625,"b":349.43359375,"change":-19.36505217992892}]},{"name":"RAM · con la comparación abierta","unit":"MiB","data":[{"n":1,"values":[[329.939453125,330.7724609375,332.091796875],[299.712890625,299.7890625,300.724609375]],"a":330.7724609375,"b":299.7890625,"change":-9.366982471782725},{"n":10,"values":[[385.580078125,386.16015625,386.330078125],[331.2744140625,333.240234375,333.3828125]],"a":386.16015625,"b":333.240234375,"change":-13.70413830077789},{"n":50,"values":[[460.2138671875,463.185546875,463.865234375],[400.259765625,400.5947265625,403.140625]],"a":463.185546875,"b":400.5947265625,"change":-13.513120332615081},{"n":100,"values":[[581.75390625,585.8857421875,591.953125],[397.73046875,406.5078125,417.5615234375]],"a":585.8857421875,"b":406.5078125,"change":-30.616537794171816}]},{"name":"RAM · pico al exportar ZIP","unit":"MiB","data":[{"n":1,"values":[[333.91015625,335.931640625,335.9677734375],[303.6875,304.55859375,304.8671875]],"a":335.931640625,"b":304.55859375,"change":-9.339116379936863},{"n":10,"values":[[399.888671875,400.73828125,401.2724609375],[346.2431640625,350.318359375,352.111328125]],"a":400.73828125,"b":350.318359375,"change":-12.581758278177968},{"n":50,"values":[[508.107421875,509.7900390625,520.580078125],[407.603515625,409.0712890625,411.34765625]],"a":509.7900390625,"b":409.0712890625,"change":-19.756908194052013},{"n":100,"values":[[654.7470703125,656.0419921875,661.091796875],[507.3232421875,509.43359375,511.2529296875]],"a":656.0419921875,"b":509.43359375,"change":-22.34741071202628}]},{"name":"RAM · después de Clear","unit":"MiB","data":[{"n":1,"values":[[334.5078125,336.0986328125,336.498046875],[304.51171875,305.73046875,305.78125]],"a":336.0986328125,"b":305.73046875,"change":-9.035491697296349},{"n":10,"values":[[322.9716796875,329.0126953125,329.857421875],[343.076171875,344.1875,345.154296875]],"a":329.0126953125,"b":344.1875,"change":4.612224666007725},{"n":50,"values":[[443.0791015625,445.595703125,504.720703125],[389.5185546875,389.6591796875,390.5234375]],"a":445.595703125,"b":389.6591796875,"change":-12.553200815270992},{"n":100,"values":[[598.6689453125,599.63671875,601.2763671875],[509.3271484375,509.8515625,510.314453125]],"a":599.63671875,"b":509.8515625,"change":-14.973258548470103}]},{"name":"Tiempo · carga","unit":"s","data":[{"n":1,"values":[[0.051,0.06,0.06],[0.028,0.03,0.032]],"a":0.06,"b":0.03,"change":-50},{"n":10,"values":[[0.296,0.297,0.304],[0.048,0.048,0.065]],"a":0.297,"b":0.048,"change":-83.83838383838383},{"n":50,"values":[[1.348,1.385,1.416],[0.164,0.166,0.177]],"a":1.385,"b":0.166,"change":-88.014440433213},{"n":100,"values":[[2.732,2.831,2.944],[0.299,0.314,0.316]],"a":2.831,"b":0.314,"change":-88.90851289297068}]},{"name":"Tiempo · procesamiento","unit":"s","data":[{"n":1,"values":[[0.177,0.183,0.216],[0.106,0.118,0.155]],"a":0.183,"b":0.118,"change":-35.51912568306012},{"n":10,"values":[[0.623,0.632,0.699],[0.491,0.492,0.493]],"a":0.632,"b":0.492,"change":-22.151898734177223},{"n":50,"values":[[2.646,2.799,2.821],[2.123,2.214,2.32]],"a":2.799,"b":2.214,"change":-20.900321543408364},{"n":100,"values":[[5.387,5.443,5.644],[4.102,4.134,4.448]],"a":5.443,"b":4.134,"change":-24.049237552820124}]},{"name":"Tiempo · carga + procesamiento","unit":"s","data":[{"n":1,"values":[[0.228,0.243,0.276],[0.138,0.146,0.185]],"a":0.243,"b":0.146,"change":-39.91769547325104},{"n":10,"values":[[0.927,0.928,0.996],[0.539,0.541,0.557]],"a":0.928,"b":0.541,"change":-41.702586206896555},{"n":50,"values":[[4.031,4.169,4.215],[2.289,2.391,2.484]],"a":4.169,"b":2.391,"change":-42.6481170544495},{"n":100,"values":[[8.175,8.218,8.588],[4.418,4.433,4.762]],"a":8.218,"b":4.433,"change":-46.05743489900219}]},{"name":"Tiempo · exportación ZIP","unit":"s","data":[{"n":1,"values":[[0.226,0.244,0.274],[0.205,0.233,0.248]],"a":0.244,"b":0.233,"change":-4.508196721311464},{"n":10,"values":[[1.301,1.352,1.523],[1.33,1.374,1.385]],"a":1.352,"b":1.374,"change":1.6272189349112454},{"n":50,"values":[[6.079,6.252,6.62],[6.147,6.28,6.56]],"a":6.252,"b":6.28,"change":0.44785668586053706},{"n":100,"values":[[12.183,12.832,12.881],[12.289,13.176,13.378]],"a":12.832,"b":13.176,"change":2.680798004987528}]},{"name":"MEMFS · archivos de trabajo al terminar","unit":"MiB","data":[{"n":1,"values":[[1.5417766571044922,1.5417766571044922,1.5417766571044922],[0,0,0]],"a":1.5417766571044922,"b":0,"change":-100},{"n":10,"values":[[15.417766571044922,15.417766571044922,15.417766571044922],[0,0,0]],"a":15.417766571044922,"b":0,"change":-100},{"n":50,"values":[[77.08883285522461,77.08883285522461,77.08883285522461],[0,0,0]],"a":77.08883285522461,"b":0,"change":-100},{"n":100,"values":[[154.17766571044922,154.17766571044922,154.17766571044922],[0,0,0]],"a":154.17766571044922,"b":0,"change":-100}]},{"name":"WASM · tamaño de memoria lineal al terminar","unit":"MiB","data":[{"n":1,"values":[[1024,1024,1024],[1024,1024,1024]],"a":1024,"b":1024,"change":0},{"n":10,"values":[[1024,1024,1024],[1024,1024,1024]],"a":1024,"b":1024,"change":0},{"n":50,"values":[[1024,1024,1024],[1024,1024,1024]],"a":1024,"b":1024,"change":0},{"n":100,"values":[[1024,1024,1024],[1024,1024,1024]],"a":1024,"b":1024,"change":0}]}]},{"fixture":"thinking.jpeg","chromium":"158.0.8127.0","revisions":["df91d0a","9db0ab2"],"runs":3,"series":[{"name":"RAM · pico al procesar","unit":"MiB","data":[{"n":100,"values":[[411.28515625,412.404296875,412.4814453125],[332.359375,336.71875,339.4208984375]],"a":412.404296875,"b":336.71875,"change":-18.35226922912987}]},{"name":"RAM · aumento desde el inicio hasta el pico de proceso","unit":"MiB","data":[{"n":100,"values":[[106.4755859375,106.48828125,106.927734375],[63.1005859375,68.162109375,69.3857421875]],"a":106.48828125,"b":68.162109375,"change":-35.990976119731485}]},{"name":"RAM · antes de cargar","unit":"MiB","data":[{"n":100,"values":[[304.357421875,305.9287109375,305.9931640625],[267.3330078125,269.2587890625,271.2587890625]],"a":305.9287109375,"b":269.2587890625,"change":-11.986427087090734}]},{"name":"RAM · pico al cargar","unit":"MiB","data":[{"n":100,"values":[[341.6748046875,343.4033203125,343.6513671875],[271.431640625,272.3251953125,273.80078125]],"a":343.4033203125,"b":272.3251953125,"change":-20.69814727921625}]},{"name":"RAM · con la comparación abierta","unit":"MiB","data":[{"n":100,"values":[[414.1142578125,417.0078125,418.30078125],[313.9892578125,343.1806640625,346.521484375]],"a":417.0078125,"b":343.1806640625,"change":-17.704020458249804}]},{"name":"RAM · pico al exportar ZIP","unit":"MiB","data":[{"n":100,"values":[[426.115234375,430.4765625,430.935546875],[366.384765625,367.35546875,369.0361328125]],"a":430.4765625,"b":367.35546875,"change":-14.663073265457982}]},{"name":"RAM · después de Clear","unit":"MiB","data":[{"n":100,"values":[[379.53125,380.6435546875,380.7841796875],[321.1015625,328.5634765625,335.52734375]],"a":380.6435546875,"b":328.5634765625,"change":-13.682112171256023}]},{"name":"Tiempo · carga","unit":"s","data":[{"n":100,"values":[[0.248,0.262,0.279],[0.062,0.065,0.066]],"a":0.262,"b":0.065,"change":-75.19083969465649}]},{"name":"Tiempo · procesamiento","unit":"s","data":[{"n":100,"values":[[8.651,8.654,8.725],[8.754,8.996,9.102]],"a":8.654,"b":8.996,"change":3.9519297434712275}]},{"name":"Tiempo · carga + procesamiento","unit":"s","data":[{"n":100,"values":[[8.899,8.916,9.004],[8.819,9.058,9.168]],"a":8.916,"b":9.058,"change":1.5926424405563022}]},{"name":"Tiempo · exportación ZIP","unit":"s","data":[{"n":100,"values":[[0.501,0.521,0.529],[0.641,0.694,0.707]],"a":0.521,"b":0.694,"change":33.205374280230316}]},{"name":"MEMFS · archivos de trabajo al terminar","unit":"MiB","data":[{"n":100,"values":[[15.912723541259766,15.912723541259766,15.912723541259766],[0,0,0]],"a":15.912723541259766,"b":0,"change":-100}]},{"name":"WASM · tamaño de memoria lineal al terminar","unit":"MiB","data":[{"n":100,"values":[[1024,1024,1024],[1024,1024,1024]],"a":1024,"b":1024,"change":0}]}]}];
+const el = id => document.getElementById(id);
+const fixture = el("fixture"), metric = el("metric");
+function fill(select, names) {
+	select.replaceChildren(...names.map((name, i) => new Option(name, i)));
+}
+function render() {
+	const d = sets[fixture.value], m = d.series[metric.value];
+	el("version").textContent = "Chromium " + d.chromium;
+	el("method").textContent = "Filtro invert · Formato original · Mediana de " + d.runs + " corridas por versión y tamaño.";
+	el("legend").firstElementChild.textContent = "Antes · " + d.revisions[0];
+	el("legend").lastElementChild.textContent = "Después · " + d.revisions[1];
+	const fmt = n => n.toLocaleString("es-AR",{maximumFractionDigits:m.unit==="s"?3:1});
+	const max = Math.max(.001, ...m.data.flatMap(r => [Math.abs(r.a),Math.abs(r.b)]));
+	const bar = (v,c) => '<div class="bar '+c+'" style="width:'+100*Math.abs(v)/max+'%"><span>'+fmt(v)+'</span></div>';
+	el("plot").innerHTML = m.data.map(({n,a,b,change}) =>
+		'<div class="group"><b>'+n+'<small>'+(n===1?"imagen":"imágenes")+'</small></b><div class="bars">'+
+		bar(a,"old")+bar(b,"fresh")+'</div><div class="change '+(change<0?"negative":"")+'">'+
+		(change===null?"—":(change>0?"+":"")+fmt(Math.round(change*10)/10)+"%")+'</div></div>').join("");
+	const note = m.name.startsWith("WASM") ? "La capacidad de la memoria lineal no indica cuánta RAM física ocupa." :
+		m.name.startsWith("MEMFS") ? "Solo se cuentan los archivos de trabajo al finalizar. El valor cero indica que se limpiaron." :
+		m.name.includes("aumento") ? "En cada corrida se resta la RAM inicial al pico durante Process." :
+		m.name.includes("Clear") ? "Lectura puntual 500 ms después de limpiar. Chromium puede conservar memoria para reutilizarla." :
+		"Cada barra muestra la mediana. Un valor menor indica menor consumo o tiempo.";
+	el("note").textContent = "Valores en "+m.unit+". "+note;
+	document.querySelector("tbody").innerHTML = m.data.map(r => "<tr><td>"+r.n+"</td>"+
+		r.values.map(v => "<td>"+v.map(fmt).join(" · ")+"</td>").join("")+"</tr>").join("");
+}
+function changeFile(){
+	fill(metric, sets[fixture.value].series.map(m=>m.name+" ("+m.unit+")"));
+	render();
+}
+fill(fixture,sets.map(d=>d.fixture));
+fixture.onchange=changeFile;metric.onchange=render;changeFile();
+</script>
+</html>

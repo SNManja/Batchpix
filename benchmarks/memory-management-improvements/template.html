@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batchpix · Comparación de rendimiento</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:890px;padding:36px 20px;color:#19343c;background:#f6f8f7;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+b{font-weight:700} h1{font-size:clamp(22px,5vw,34px);letter-spacing:-.035em;line-height:1.2;margin:24px 0 4px}
+label,p,footer{font-size:14px;color:#516469}
+label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;max-width:100%}
+nav{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0}
+select{min-width:0;width:100%;font:inherit;font-weight:550;padding:10px;color:#19343c;background:white;border:1px solid #bccbc9;border-radius:6px;max-width:100%}
+main{background:white;border:1px solid #dbe4e2;border-radius:15px;padding:clamp(12px,4vw,28px)}
+#legend{display:flex;gap:22px;font-size:14px;flex-wrap:wrap}
+#legend span::before{display:inline-block;content:"";width:10px;height:10px;border-radius:3px;margin-right:8px}
+.old,#legend span:first-child::before{background:#617991}
+.fresh,#legend span:last-child::before{background:#00836e}
+.group{display:grid;align-items:center;grid-template-columns:clamp(52px,12vw,115px) 1fr 66px;gap:12px;padding:19px 0;border-bottom:1px solid #e8eeeb}
+#plot .group:last-child{border-bottom:none}
+.bars{display:grid;gap:5px;padding-right:60px;border-left:1px solid #dbe4e2}
+.bar{height:18px;border-radius:0 4px 4px 0;position:relative}
+.bar span{position:absolute;left:100%;padding-left:7px;font-size:13px;line-height:18px}
+.change{text-align:right;color:#19343c;font-weight:650}
+.negative{color:#007765} small{display:block;color:#63757a;font-size:12px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+details{padding:12px 0;overflow:auto}table{width:100%;text-align:left;font-size:14px;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #dbe4e2}
+footer{margin:16px 0}
+</style>
+<header><b>Batchpix / Rendimiento</b><small id="version"></small></header>
+<h1>Procesamiento por lotes</h1>
+<p id="method"></p>
+<nav><label>Archivo de prueba<select id="fixture"></select></label>
+<label>Medición<select id="metric"></select></label></nav>
+<main>
+<div id="legend"><span></span><span></span></div>
+<div id="plot" aria-live="polite"></div>
+<p id="note"></p>
+<details><summary>Ver todas las mediciones por lote</summary>
+<table><thead><tr><th>Imágenes</th><th>Antes</th><th>Después</th></tr></thead><tbody></tbody></table></details>
+</main>
+<footer>RAM medida con PSS en Linux. Incluye los procesos de Chromium y reparte la memoria compartida entre ellos. Los picos son máximos observados por muestreo. La variación compara las medianas de las dos versiones.</footer>
+<script>
+const sets = /*DATA*/;
+const el = id => document.getElementById(id);
+const fixture = el("fixture"), metric = el("metric");
+function fill(select, names) {
+	select.replaceChildren(...names.map((name, i) => new Option(name, i)));
+}
+function render() {
+	const d = sets[fixture.value], m = d.series[metric.value];
+	el("version").textContent = "Chromium " + d.chromium;
+	el("method").textContent = "Filtro invert · Formato original · Mediana de " + d.runs + " corridas por versión y tamaño.";
+	el("legend").firstElementChild.textContent = "Antes · " + d.revisions[0];
+	el("legend").lastElementChild.textContent = "Después · " + d.revisions[1];
+	const fmt = n => n.toLocaleString("es-AR",{maximumFractionDigits:m.unit==="s"?3:1});
+	const max = Math.max(.001, ...m.data.flatMap(r => [Math.abs(r.a),Math.abs(r.b)]));
+	const bar = (v,c) => '<div class="bar '+c+'" style="width:'+100*Math.abs(v)/max+'%"><span>'+fmt(v)+'</span></div>';
+	el("plot").innerHTML = m.data.map(({n,a,b,change}) =>
+		'<div class="group"><b>'+n+'<small>'+(n===1?"imagen":"imágenes")+'</small></b><div class="bars">'+
+		bar(a,"old")+bar(b,"fresh")+'</div><div class="change '+(change<0?"negative":"")+'">'+
+		(change===null?"—":(change>0?"+":"")+fmt(Math.round(change*10)/10)+"%")+'</div></div>').join("");
+	const note = m.name.startsWith("WASM") ? "La capacidad de la memoria lineal no indica cuánta RAM física ocupa." :
+		m.name.startsWith("MEMFS") ? "Solo se cuentan los archivos de trabajo al finalizar. El valor cero indica que se limpiaron." :
+		m.name.includes("aumento") ? "En cada corrida se resta la RAM inicial al pico durante Process." :
+		m.name.includes("Clear") ? "Lectura puntual 500 ms después de limpiar. Chromium puede conservar memoria para reutilizarla." :
+		"Cada barra muestra la mediana. Un valor menor indica menor consumo o tiempo.";
+	el("note").textContent = "Valores en "+m.unit+". "+note;
+	document.querySelector("tbody").innerHTML = m.data.map(r => "<tr><td>"+r.n+"</td>"+
+		r.values.map(v => "<td>"+v.map(fmt).join(" · ")+"</td>").join("")+"</tr>").join("");
+}
+function changeFile(){
+	fill(metric, sets[fixture.value].series.map(m=>m.name+" ("+m.unit+")"));
+	render();
+}
+fill(fixture,sets.map(d=>d.fixture));
+fixture.onchange=changeFile;metric.onchange=render;changeFile();
+</script>
+</html>
