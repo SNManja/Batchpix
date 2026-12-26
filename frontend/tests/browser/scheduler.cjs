@@ -46,7 +46,7 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	});
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
 	const click = name => page.getByRole("button", { name, exact: true }).click();
-	const idle = () => page.getByRole("button", { name: "Download", exact: true }).waitFor();
+	const idle = () => page.getByRole("button", { name: "Process", exact: true, disabled: false }).waitFor();
 	await page.locator(".thumb").first().waitFor();
 	await click("Clear");
 	await click("Yes, delete all");
@@ -79,6 +79,7 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await page.waitForFunction(() => !!window.resume);
 	await page.getByText("Processing 1 / 10").waitFor();
 	await page.locator('img[alt="0.png processed"]').waitFor();
+	assert.ok(await page.getByRole("button", { name: "Download", exact: true }).isDisabled());
 	await click("Cancel");
 	await page.evaluate(() => window.resume());
 	await idle();

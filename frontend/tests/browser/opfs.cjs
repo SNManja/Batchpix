@@ -121,9 +121,10 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	await click("Download");
 	await page.getByText(/Exporting 1 \/ /).waitFor();
 	await page.waitForFunction(() => !!window.resumeRead);
+	assert.ok(await page.getByRole("button", { name: "Process", exact: true }).isDisabled());
 	await click("Cancel");
 	await page.evaluate(() => window.resumeRead());
-	await page.getByRole("button", { name: "Download" }).waitFor();
+	await page.getByRole("button", { name: "Download", exact: true }).waitFor();
 	assert.equal(await page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
 		const handle = await root.getFileHandle("existing.zip");
@@ -133,6 +134,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	}), "original");
 	assert.deepEqual(await list(page), first);
 	const zip = await saveZip(page);
+	await page.getByText("Saved test.zip", { exact: true }).waitFor();
 	for (const name of expected) {
 		const bytes = await zip.file(name).async("nodebuffer");
 		assert.equal(bytes.length, first[session + "/" + name]);
