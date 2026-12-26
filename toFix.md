@@ -4,6 +4,15 @@ Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `
 
 Marcar cada casilla solo después de implementar el cambio y pasar la prueba indicada. Al cerrarla, anotar debajo qué se probó, el resultado y la revisión o commit si existe. Revisar el código o compilar sin probar el comportamiento no alcanza. Los casos pendientes se basan en la lectura del código.
 
+## [PRIORIDAD MÁXIMA] Procesamiento de lotes con memoria acotada
+
+- [ ] **40 · Conservar Original / Processed y fullscreen al procesar una imagen por vez.** Coordinar con el [pendiente del motor](engine/toDoEngine.md). El usuario elige el destino de los resultados y puede seguir comparándolos en la misma interfaz.
+  - **Entrada y progreso.** Conservar referencias `File[]` del selector. En [useEngineController](frontend/src/hooks/useEngineController.ts), pasar solo la imagen activa a MEMFS, guardar su salida y estadísticas, liberar los temporales y actualizar el progreso. Permitir revisar resultados disponibles mientras continúa el lote.
+  - **Destino.** Ofrecer espacio de trabajo interactivo o exportación a una carpeta elegida por el usuario. Encapsular tres estrategias detrás de `OutputStorage`. Usar OPFS para almacenamiento privado, Blobs en memoria para lotes pequeños o como alternativa con aviso por consumo de RAM, y Directory para exportación directa cuando el navegador lo permita.
+  - **Previews.** Desacoplar [ImageItem](frontend/src/types.ts) de las rutas de MEMFS. Cargar ambas vistas bajo demanda, reutilizar el decoder PPM y revocar las URLs al dejar de usarlas. Evitar decodificar todo el lote.
+  - **Archivos.** Adaptar [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) y la descarga ZIP para escribir por partes cuando el destino lo permita. Manejar cuotas, permisos revocados, archivos externos eliminados y limpieza de OPFS. Evitar sobrescribir archivos existentes sin autorización.
+  - **Prueba.** Probar las tres estrategias con PNG, JPEG y PPM. Comparar originales y resultados en vista normal y fullscreen durante y después del procesamiento. Verificar reprocesamiento, descarga, cancelación y recuperación ante errores. Medir por separado la memoria de procesamiento, previews y ZIP con lotes crecientes. En modo Blob, contabilizar los resultados retenidos en memoria.
+
 ## Cambios chicos verificados
 
 Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`, antes del commit. Se usó el WASM del proyecto y se simularon las respuestas HTTP de presets y sesión. La compilación de producción y ESLint sobre los archivos TypeScript modificados pasaron.

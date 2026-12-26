@@ -1,5 +1,15 @@
 # Pendientes del motor
 
+## [PRIORIDAD MÁXIMA] Procesar el lote con una sola imagen en MEMFS
+
+El objetivo es que la memoria de trabajo del motor dependa de la imagen activa y sus buffers. El [frontend, punto 40](../toFix.md) conserva los originales y decide dónde guardar cada resultado.
+
+- [ ] Extraer de [batchPipelineViaJson](src/cli/pipeline_via_JSON.cpp) la preparación del lote. Validar la pipeline una vez, conservar `ValidatedPipeline` y comprobar las colisiones de imágenes y estadísticas con la lista completa de nombres antes de modificar salidas previas.
+- [ ] Exponer en [wasm_bridge.cpp](wasm/wasm_bridge.cpp) operaciones para iniciar el lote, procesar una imagen con `processSingleImage()` y cerrar la sesión. Compartir la lógica con la CLI y mantener la conversión sin filtros.
+- [ ] Notificar al frontend al terminar cada imagen. Esperar a que guarde el resultado y sus estadísticas y libere los archivos temporales antes de recibir la siguiente. Liberar la sesión al finalizar, cancelar o fallar.
+
+**Prueba de aceptación.** Comparar imágenes y estadísticas con la CLI en lotes mixtos. Probar colisiones, fallos y cancelación. Medir el pico de memoria y el contenido de MEMFS al aumentar la cantidad de archivos de igual tamaño. Verificar que no se acumulen entradas ni salidas de imágenes anteriores.
+
 ## [HECHO] Antes urgente - Unificar los valores predeterminados del registro y los filtros
 
 Cada parámetro debe tener una sola definición de su valor predeterminado. Omitirlo en el JSON debe producir el mismo resultado que pasar explícitamente el valor publicado por el registro.
