@@ -448,6 +448,17 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [ ] Investigate JPEG examples that fail to load.
 - [ ] Add batch size limits based on available browser memory.
 
+### Memory management and export
+
+- [x] Load previews on demand and release object URLs.
+- [x] Validate once per batch and stage one image at a time in MEMFS.
+- [x] Limit row workers to the available WASM thread pool.
+- [x] Store results in OPFS and restore the previous batch on cancellation or failure.
+- [x] Stream ZIPs to a chosen file and benchmark export speed.
+- [ ] Measure peak RAM during streaming export.
+- [ ] Support direct folder export.
+- [ ] Evaluate export options for browsers without a save picker.
+
 ### Engine
 
 - [x] Bound Bayer matrix allocation in the engine.

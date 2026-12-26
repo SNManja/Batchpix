@@ -1,13 +1,13 @@
 # Pendientes del motor
 
-## [PRIORIDAD MÁXIMA] Procesar el lote con una sola imagen en MEMFS
+## [HECHO] Procesar el lote con una sola imagen en MEMFS
 
 El objetivo es que la memoria de trabajo del motor dependa de la imagen activa y sus buffers. El [frontend, punto 40](../toFix.md) conserva los originales y decide dónde guardar cada resultado.
 
 - [x] Construir una [Pipeline](src/pipeline.cpp) con el documento completo. Validar los filtros al construirla y comprobar colisiones de imágenes y estadísticas antes de modificar salidas.
 - [x] Exponer `createPipeline` y `processImage` en [wasm_bridge.cpp](wasm/wasm_bridge.cpp). Reutilizar `processSingleImage` en CLI y WASM, incluida la conversión sin filtros.
 - [x] Recorrer la selección en [BatchScheduler](../frontend/src/engine/BatchScheduler.ts). Esperar cada escritura en OPFS y liberar los archivos temporales antes de cargar la siguiente imagen. Liberar la pipeline al terminar, cancelar o fallar.
-- [ ] Medir el pico de memoria de procesamiento, vistas y exportación con lotes crecientes de archivos del mismo tamaño.
+- [x] [Medir memoria durante procesamiento, vistas y exportación con JSZip](../benchmarks/memory-management-improvements/README.md). La medición del nuevo exportador pertenece al [frontend](../toFix.md).
 
 **Verificación.** Las pruebas de [procesamiento individual](tests/batch/validation_test.cpp) comparan imágenes y estadísticas con la CLI. La [prueba de Chromium](../frontend/tests/browser/scheduler.cjs) comprueba la cancelación, las colisiones y una sola entrada activa en cada llamada a WASM. El lote de diez archivos terminó con los directorios de trabajo vacíos.
 
