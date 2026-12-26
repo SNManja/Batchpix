@@ -147,6 +147,20 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Propuestas para evaluar
 
+### Procesamiento y edición
+
+- **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
+- **Procesamiento en tiempo real de una imagen.** Evaluar una vista previa que se actualice al ajustar filtros sobre la imagen seleccionada, sin reprocesar el lote. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
+- **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
+
+### Presets y comunidad
+
+- **Me gusta.** Permitir que los usuarios valoren únicamente presets publicados. Definir cómo dar y quitar un voto y evitar duplicados por usuario.
+- **Popularidad.** Evaluar una sección «Populares» o un criterio de orden en Presets → Community. Comparar los votos acumulados por cada preset con los recibidos durante el período elegido.
+- **Filtro por tiempo.** Permitir explorar períodos como la última semana, el último mes o todo el historial. Distinguir la fecha de publicación del preset de la fecha de los votos para poder encontrar, por ejemplo, presets antiguos que ganaron popularidad esta semana.
+
+### Otras propuestas del editor
+
 - **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
