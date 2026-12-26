@@ -1,0 +1,400 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,charter}
+\usepackage[margin=26mm,top=24mm,bottom=24mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,fancyhdr,caption,tikz}
+\usetikzlibrary{arrows.meta,positioning,plotmarks}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{172F43}
+\definecolor{muted}{HTML}{456070}
+\definecolor{teal}{HTML}{006C65}
+\definecolor{rust}{HTML}{A44927}
+\definecolor{grid}{HTML}{D5E1E6}
+\hypersetup{colorlinks,linkcolor=teal,urlcolor=teal,citecolor=teal,
+ pdftitle={Memory Management Improvements in Batchpix},
+ pdfauthor={Batchpix project},pdfsubject={Browser memory and latency in two WebAssembly image pipelines}}
+\input{results.tex}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}BATCHPIX\quad\textcolor{teal}{/}\quad SYSTEMS STUDY}
+\fancyhead[R]{\small\sffamily\color{muted}Browser-based image processing}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted}Batchpix technical report\quad\textbullet\quad December 2026}
+\fancyfoot[R]{\small\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.23}
+\linespread{1.11}
+\captionsetup{hypcap=false,font=small,labelfont={bf,sf,color=teal},labelsep=period,skip=5pt,
+ justification=raggedright,singlelinecheck=false}
+\newcommand{\heading}[1]{\par\vspace{5pt}\refstepcounter{section}\pdfbookmark[1]{#1}{paper.\thesection}%
+ {\sffamily\bfseries\fontsize{16}{19}\selectfont\textcolor{teal}{\thesection}\enspace #1\par}\nobreak}
+\newcommand{\subhead}[1]{\par\vspace{3pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\term}[1]{\textbf{#1.}\enspace}
+\newcommand{\old}{\textcolor{rust}{\textbf{Before}}}
+\newcommand{\new}{\textcolor{teal}{\textbf{After}}}
+\newcommand{\tabled}[1]{\par\begingroup\centering\small #1\par\endgroup}
+
+\begin{document}
+\color{ink}
+{\raggedright\fontsize{27}{29}\selectfont\bfseries Memory Management Improvements in Batchpix\par}
+{\large\sffamily\color{muted}Memory and latency across two WebAssembly architectures\par}
+\vspace{5pt}
+{\small\sffamily Batchpix project \quad\textbullet\quad Comparative study of revisions
+\texttt{df91d0a} and \texttt{9db0ab2}\par}
+\vspace{5pt}
+\hrule
+\vspace{5pt}
+{\small
+\term{Abstract}Batchpix applies a filter pipeline to local images in a browser. We study what
+happens when a TypeScript scheduler moves one file at a time through a C++ engine
+and saves each result in browser-private storage. Across 54 Chromium runs, we
+measure memory and elapsed time from file selection through ZIP export.
+With 100 PPM files, median peak proportional set size during processing fell
+from 583.3 to 430.5 MiB. Loading and processing together took 4.43 seconds,
+down from 8.22. With 100 JPEGs, peak memory fell by 18.4\%, while the same
+two stages took slightly longer. Exporting the PPM results took 13.18 seconds
+in the revised application. The largest remaining cost depends on the output format.\par}
+\vspace{5pt}\hrule
+
+\heading{Why the lifetime of a file matters}
+A user may want to compare one original with its result while hundreds of
+other images wait for the same filter. The original design retained all inputs and accumulated results in memory. The viewer and the engine shared
+Emscripten's in-memory file system, MEMFS~\cite{memfs}. Selecting a large batch
+therefore incurred work even for images the user never opened.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small,
+ box/.style={draw=grid,rounded corners=2pt,align=center,minimum height=1.12cm,
+ text width=2.78cm,inner sep=3pt},
+ arr/.style={-{Stealth[length=2mm]},semithick,draw=muted}]
+\node[anchor=west,font=\sffamily\bfseries\small,rust] at (0,0) {BEFORE\quad One call for the whole directory};
+\node[box] (a) at (1.57,-.88) {Read all\\originals};
+\node[box,fill=rust!6,draw=rust] (b) at (5.53,-.88) {MEMFS\\all inputs};
+\node[box] (c) at (9.49,-.88) {C++ loop\\over files};
+\node[box,fill=rust!6,draw=rust] (d) at (13.45,-.88) {MEMFS\\all results};
+\foreach \i/\j in {a/b,b/c,c/d}{\draw[arr] (\i)--(\j);}
+\node[anchor=west,font=\sffamily\bfseries\small,teal] at (0,-2.02) {AFTER\quad One image per call, one pipeline per batch};
+\node[box] (e) at (1.57,-2.90) {File references\\in selection order};
+\node[box,fill=teal!6,draw=teal] (f) at (5.53,-2.90) {MEMFS\\one input};
+\node[box] (g) at (9.49,-2.90) {C++ processes\\one image};
+\node[box,fill=teal!6,draw=teal] (h) at (13.45,-2.90) {Save result\\in OPFS};
+\foreach \i/\j in {e/f,f/g,g/h}{\draw[arr] (\i)--(\j);}
+\draw[arr,teal] (h.south)--++(0,-.62) -| (f.south);
+\node[fill=white,font=\sffamily\footnotesize,text=teal] at (9.49,-4.08) {Close writes, clear scratch files, advance};
+\end{tikzpicture}
+\captionof{figure}{The web scheduler controls file lifetimes. The filter engine remains in C++.
+Both versions process files sequentially. Only the revised path releases the working files after each image.}
+\end{center}
+
+The baseline (\texttt{df91d0a}) exposes a batch call to JavaScript. The revised
+build (\texttt{9db0ab2}) exposes a reusable pipeline and a single-image call.
+It stores outputs in the Origin Private File System (OPFS) and keeps the
+original files accessible through the browser's file picker references.
+
+The design raises two questions. How much of the browser's memory footprint
+disappears when the working directory holds only one image and its outputs?
+And does waiting for storage before starting the next file slow the user down?
+We examine both questions at the point where results become available and
+again when the user downloads them.
+
+The distinction matters for a local editor. A user checking a filter can stop
+as soon as the comparison is visible. A user exporting a collection must also
+wait for compression and download. We report these costs separately so that
+a change in one stage cannot hide the cost of another.
+
+\newpage
+\heading{Design decisions}
+\term{Keep validation outside the image loop}The baseline already validated
+filter steps once per batch. Moving the loop into TypeScript risked losing that
+property because the old standalone C++ entry point validated its argument
+on every call. The revised \texttt{Pipeline} constructor owns the complete
+configuration, validates the steps and resolves filter functions once.
+The bridge then checks the full list of output names, including statistics.
+If either check fails, the UI displays the error before the scheduler copies an input.
+
+\term{Keep one execution path}The CLI still enumerates a directory. The browser
+iterates over an ordered selection of \texttt{File} references. Both call
+\texttt{processSingleImage} with a constant reference to the same kind of pipeline.
+Only the browser has to track progress, handle cancellation and await private
+storage. These responsibilities stay in TypeScript. The engine needs no batch
+session object or knowledge of browser storage.
+
+\term{Make each write part of scheduling}The scheduler awaits writes to the
+OPFS directory, a quota-limited storage area for the site's
+origin~\cite{opfs}. This prevents a queue of pending results from growing faster
+than storage can absorb them. Each run gets a fresh directory. Keeping the last
+complete run until the new one succeeds makes rollback possible after cancellation
+or quota failure, at the cost of temporary space for both sets of outputs.
+Cancellation takes effect between operations, after any active filter returns.
+
+\term{Decode the selected pair}The original frontend created preview URLs
+for all images, including temporary PNG conversions of binary PPM files.
+The new viewer reads the selected original and completed result on demand.
+The enlarged view shares those URLs. Moving off the image releases them.
+This changes the work done during both upload and processing.
+
+\term{Respect the worker budget}The WebAssembly build provisions five
+workers. One runs the outer image call. The revised row loop uses at most
+four more, avoiding the previous request for as many row workers as the
+machine reported logical CPUs. The native CLI retains hardware-based sizing.
+This change can affect throughput independently of file storage.
+
+\subhead{What the design actually bounds}
+Let $x_i$ be the encoded input size for image $i$ and $y_i$ the size of its
+saved files. Assuming successful writes, unique paths and no unrelated files,
+the two designs have different bounds on their working file sizes.
+\[
+ B_{\rm before,end}=\sum_{i=1}^{N}(x_i+y_i)
+ \qquad
+ B_{\rm after,peak}\leq\max_{1\leq i\leq N}(x_i+y_i).
+\]
+These bounds describe the files in MEMFS. They exclude decoded pixels, filter
+buffers, the catalog, preloaded examples, temporary copies, browser caches and
+ZIP construction. The design therefore predicts zero retained working files
+after cleanup and leaves the physical memory question to measurement.
+
+For example, the P6 file in the scaling test holds 808,335 bytes. Inversion
+preserves both its dimensions and its encoded length. At 100 files the baseline
+therefore retains 161,667,000 bytes (154.18 MiB) in the working directories.
+One input and its output together require just 1.54 MiB there. OPFS still
+needs room for the entire set of results.
+
+\newpage
+\heading{Experimental design}
+We compared production demo builds using the WebAssembly (WASM) binary
+supplied by each revision. The host ran Linux under WSL2 on an
+Intel Core i7-4790K with eight logical CPUs and 7.7 GiB visible RAM.
+Playwright 1.66.1 launched headless Chromium 158.0.8127.0 with a fresh
+temporary disk profile for each run. Local route interception served the
+bundles without a backend. The harness measured browser processes only.
+
+\tabled{
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrr@{}}
+\toprule
+Experiment & Input dimensions & Filter & Images per run & Runs\\
+\midrule
+Batch size & PPM, $640\times421$ & Invert & 1, 10, 50, 100 & 24\\
+JPEG workload & JPEG, $688\times682$ & Invert & 100 & 6\\
+Same pixels & PPM and PNG, $640\times421$ & Invert, box blur & 20 & 24\\
+\bottomrule
+\end{tabular*}}
+\begin{minipage}{\linewidth}\captionof{table}{Each combination of workload, filter and batch size ran three times per
+revision. The order of the two revisions alternated. Every file kept its original format.}\end{minipage}
+
+\subhead{Workloads and output checks}
+Each batch used uniquely named copies of one file. This holds image content
+constant as the batch grows. The first two experiments used \texttt{miles.ppm}
+and \texttt{thinking.jpeg}. Since the photographs differ, their contrast mixes
+format, dimensions and content. The third experiment re-encoded the PPM as
+lossless PNG, verified equality of the RGB samples, and repeated both formats
+with inversion and the default $3\times3$ box blur.
+
+Each run cleared the example selection, selected a filter, waited 350 ms and
+recorded a baseline. The harness timed file selection through upload completion,
+the Process action through return to idle, and the Download action through local
+ZIP completion. It opened the last comparison before export, verified archive
+entry counts, and sampled again 500 ms after Clear. Image statistics were off.
+
+\subhead{Memory and timing conventions}
+Linux proportional set size (PSS) divides a shared page among the processes
+mapping it~\cite{pss}. Each sample sums PSS from \texttt{smaps\_rollup} for the
+processes Chromium reports over the DevTools Protocol. The sampler waits
+80 ms between reads and includes an end-of-stage sample. A short spike may
+escape detection. The observations include browser overhead and exclude Node,
+dedicated GPU memory and any page cache outside those mappings.
+
+We separately recorded the logical file sizes in \texttt{/pics}, \texttt{/output}
+and \texttt{/output/stats}, plus the length of the WebAssembly memory buffer.
+For each run, the processing rise is its sampled process peak minus its own
+pre-upload baseline. We sum stage times within each run before taking medians.
+The sum excludes preview inspection and deliberate waits between stages. With
+three replicates per cell, we report descriptive differences and observed ranges.
+
+\subhead{Checks against measurement artifacts}
+In the matched experiment we hashed the sorted filenames and uncompressed
+entry bytes after timing. For each of the four format--filter combinations,
+all six runs shared one SHA-256 digest. This tests output agreement across
+revisions without relying on ZIP timestamps. A diagnostic browser overlapped
+part of the first matched PPM inversion block. We excluded that entire block
+and repeated all six runs in isolation because an extra browser can change PSS.
+
+\newpage
+\heading{Memory across the batch lifecycle}
+At 100 PPM images the revised build's processing peak was 152.8 MiB lower.
+Some of this gap existed before upload. The two builds started at 306.0 and
+268.5 MiB, respectively, after clearing the example selection. The within-run
+increase from baseline to processing peak fell by 41.6\%. At one image the
+increase was slightly larger in the revised build, despite its lower absolute peak.
+
+\newcommand{\panel}[3]{%
+\begin{tikzpicture}[x=.061cm,y=.0076cm,font=\sffamily\footnotesize]
+\node[anchor=west,font=\sffamily\bfseries\small] at (-10,752) {#1};
+\foreach \y in {0,200,400,600}{
+  \draw[grid] (0,\y)--(100,\y);
+  \node[anchor=east,muted] at (0,\y) {\y};
+}
+\foreach \x in {1,10,50,100}{\node[anchor=north,muted] at (\x,0) {\x};}
+\draw[rust,line width=1.15pt,dashed] plot[mark=square*,mark size=2pt,mark options={solid}] coordinates {#2};
+\draw[teal,line width=1.3pt] plot[mark=*,mark size=2.1pt] coordinates {#3};
+\node[muted] at (50,-105) {Images in batch};
+\end{tikzpicture}}
+\begin{center}
+\panel{A\quad Process peak (MiB)}{\OldProcess}{\NewProcess}\hfill
+\panel{B\quad ZIP peak (MiB)}{\OldZip}{\NewZip}\\[-1pt]
+{\small\sffamily\old{} \textcolor{rust}{(dashed, squares)}\qquad
+\new{} \textcolor{teal}{(solid, circles)}}
+\captionof{figure}{Median peak Chromium PSS for the PPM inversion series. The four markers
+per line represent measured sizes. Lines connect observations without fitting a scaling model.}
+\end{center}
+
+\tabled{
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Process peak (MiB)}&\multicolumn{2}{c}{Rise (MiB)}&\multicolumn{2}{c}{Load + process (s)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+$N$ &\old&\new&Change&\old&\new&\old&\new\\
+\midrule
+\ScalingRows
+\bottomrule
+\end{tabular*}}
+\begin{minipage}{\linewidth}
+\captionof{table}{PPM inversion. Rise includes the effect of loading the batch. Percentages use
+unrounded medians. Times include the work needed to make all results available.}
+\end{minipage}
+
+\subhead{The working directory and the browser tell different stories}
+At 100 PPM files, the baseline retained the predicted 154.18 MiB in MEMFS.
+The revised build retained zero working bytes at completion in all runs. Its
+processing peak still grew from 296.6 to 430.5 MiB. We cannot attribute that
+rise to specific allocations. For 100 JPEGs, the peak fell from 412.4 to 336.7 MiB
+across builds, with the median rise dropping from 106.5 to 68.2 MiB.
+
+The WebAssembly buffer measured 1,024 MiB at every checkpoint. Its length
+measures addressable capacity. Adding it to PSS would count resident pages
+twice and treat uncommitted space as physical memory.
+
+\newpage
+\heading{Where the time went}
+With 100 PPM images, the median time to load and process the batch fell
+46.1\%. Once ZIP export was included, the reduction across the three timed
+stages was 15.5\%. The JPEG workload showed a different pattern. Faster
+loading saved about 0.19 seconds, while processing took about 0.35 seconds
+longer. The resulting load-plus-process time increased by 1.6\%.
+
+\tabled{
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{100 PPM}&\multicolumn{2}{c}{100 JPEG}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Stage or sum (s) & \old & \new & \old & \new\\
+\midrule
+\PhaseRows
+\bottomrule
+\end{tabular*}}
+\begin{minipage}{\linewidth}
+\captionof{table}{Inversion with the original format preserved. Each row is the median of
+three run-level values. The median of sums can differ from the sum of medians.}
+\end{minipage}
+
+The revised build spent a median 73.5\% of measured time exporting PPM and
+7.1\% exporting JPEG. The two archives occupied 18.67 and 5.66 MiB.
+JSZip builds the entire archive in memory~\cite{zip}. In the PPM test, peak
+PSS reached 509.4 MiB during export, almost 79 MiB above the processing peak.
+For JPEG, export reached 367.4 MiB versus 336.7 MiB during processing.
+
+\subhead{Holding the pixels constant}
+We then changed the encoding while keeping the scene, dimensions and input
+pixels fixed. The PPM input was 808,335 bytes per file and the PNG was
+259,340 bytes. In this comparison the storage path, codec work and preview
+strategy all contribute to elapsed time.
+
+\tabled{
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+&&\multicolumn{2}{c}{Peak (MiB)}&\multicolumn{3}{c}{Load + process (s)}&\multicolumn{2}{c}{ZIP (s)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(l){8-9}
+Filter & File & \old & \new & \old & \new & Change & \old & \new\\
+\midrule
+\MatchedRows
+\bottomrule
+\end{tabular*}}
+\begin{minipage}{\linewidth}
+\captionof{table}{Matched RGB samples, 20 files per batch. Peak refers to processing PSS.
+The change column applies to load plus process time. Blur used a $3\times3$ box kernel.}
+\end{minipage}
+
+With both filters, PPM benefited more in time while PNG benefited more in
+absolute peak memory. The earlier viewer converted every PPM preview to a
+temporary PNG. The revised viewer defers that conversion until selection.
+This offers a plausible explanation for the PPM timing result. The experiment
+does not isolate preview creation from the cost of scheduling and storage.
+
+The timing differences also vary in relation to run-to-run noise. For inversion,
+PPM took 1.609--1.688 s before and 0.921--0.932 s after. The PNG intervals
+overlapped (1.420--1.461 s and 1.447--1.630 s). These data support a timing
+gain for PPM on this host. They give weaker evidence for a PNG slowdown.
+
+\newpage
+\heading{Interpretation and next experiments}
+The revised architecture reduced observed processing peaks in every tested
+workload. The magnitude depends on what the comparison holds fixed. For
+20 PPM files with inversion, the peak difference was 36.8 MiB, close to
+the initial gap between the builds. The median rise was 89.1 MiB before
+and 89.0 MiB after. With 100 PPM files, the rise fell from 277.3 to 161.8 MiB.
+The larger batch shows savings well beyond the difference at startup.
+
+\tabled{
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Input & Stage & \old{} (MiB) & \new{} (MiB)\\
+\midrule
+\RangeRows
+\bottomrule
+\end{tabular*}}
+\begin{minipage}{\linewidth}
+\captionof{table}{Minimum to maximum sampled peak PSS over the three 100-file runs
+per revision. These intervals describe the observed runs only.}
+\end{minipage}
+
+\subhead{Limits of the evidence}
+This is a comparison of two complete builds on one machine. The changes
+include preview lifetimes, thread limits, file storage and scheduling. A claim
+that OPFS alone produced the savings would require controlled builds that
+vary one component at a time. Three runs cannot establish a small speed
+difference reliably. Repeated copies of two modest photographs also leave
+high-resolution images, diverse content and mobile browsers untested.
+
+The revised PPM run still showed 509.9 MiB at the median Clear checkpoint.
+That reading, taken 500 ms after cleanup, cannot distinguish a leak from
+allocator reuse or delayed garbage collection. Repeated cycles in the same
+profile would test retention more directly.
+
+\subhead{Priorities for improvement}
+\term{1\quad Export}Compare the existing ZIP path with direct directory writes
+and a streaming ZIP sink. Measure time to the first saved file, total export
+time, peak PSS and final bytes. Keep a download option for browsers that
+cannot write to a user-selected directory.
+
+\term{2\quad Memory}Vary initial WASM memory from 64 to 1,024 MiB with the
+same growth ceiling. Include large photographs and repeated Clear cycles.
+Record growth events, allocation failures and peak PSS separately.
+
+\term{3\quad Parallelism}Sweep worker counts with one slot reserved for image
+coordination. Cross that sweep with blur sizes and pixel counts. Measure
+throughput and UI responsiveness before changing the default.
+
+\vspace{2pt}\hrule
+{\footnotesize
+\renewcommand{\refname}{\normalsize\sffamily References and artifacts}
+\begin{thebibliography}{4}
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{memfs} Emscripten. \href{https://emscripten.org/docs/api_reference/Filesystem-API.html}{File System API, MEMFS}.
+\bibitem{opfs} MDN Web Docs. \href{https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system}{Origin private file system}.
+\bibitem{pss} Linux kernel documentation. \href{https://www.kernel.org/doc/html/latest/filesystems/proc.html}{The /proc filesystem, smaps and proportional set size}.
+\bibitem{zip} JSZip. \href{https://stuk.github.io/jszip/documentation/limitations.html}{Limitations and performance, memory usage}.
+\end{thebibliography}
+\textbf{Replication.} \href{https://github.com/SNManja/Batchpix}{Batchpix repository}, \texttt{benchmarks/memory-management-improvements/}. Raw runs, analysis and build instructions accompany this report.\par}
+\end{document}
