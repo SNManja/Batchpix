@@ -44,8 +44,8 @@ def load(path, sizes):
     return rows
 
 groups = {}
-load(HERE.parent / 'ppm.jsonl', SIZES)
-load(HERE.parent / 'jpeg.jsonl', [100])
+load(HERE / 'ppm.jsonl', SIZES)
+load(HERE / 'jpeg.jsonl', [100])
 matched = ['ppm-invert','png-invert','ppm-blur','png-blur']
 for name in matched:
     rows = load(HERE / 'data' / (name+'.jsonl'), [20])

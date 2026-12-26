@@ -29,11 +29,28 @@ The matched PPM inversion block was rerun in full to exclude overlap with a diag
 
 ## Repeat the experiment
 
-Follow the [benchmark setup](../README.md) from the repository root to install the frontend dependencies, set `NODE_PATH` for Playwright and prepare `builds`. Run the two original experiments with the repository root as the working directory. For the matched block, use Python with Pillow (13.0.0 in this study) and an empty destination.
+Run from the repository root on Linux with Node 22, Git history for both revisions and access to Chromium process counters in `/proc`. The original runs used Chromium 158.0.8127.0. Set `CHROMIUM_PATH` to select a specific executable. The scripts build both revisions in temporary directories and use the frontend dependencies installed in this checkout.
 
-```sh
-matched=$(mktemp -d)
-bash benchmarks/memory-management-improvements/matched.sh "$builds" "$matched"
+```bash
+npm ci --prefix frontend
+tools=$(mktemp -d)
+npm install --prefix "$tools" playwright@1.66.1
+"$tools/node_modules/.bin/playwright" install chromium
+export NODE_PATH="$tools/node_modules"
+study=benchmarks/memory-management-improvements
+builds=$(bash "$study/build.sh")
+results=$(mktemp -d)
+node "$study/run.cjs" "$builds" "$results/ppm.jsonl"
+SIZES=100 FIXTURE=assets/exportedPics/thinking.jpeg node "$study/run.cjs" "$builds" "$results/jpeg.jsonl"
+node "$study/report.cjs" "$results/ppm.jsonl" "$results/jpeg.jsonl" > "$results/dashboard.html"
+```
+
+For the matched block, continue in the same shell with Pillow installed (13.0.0 in this study). Use a fresh results directory for each experiment because the runner appends observations.
+
+```bash
+bash "$study/matched.sh" "$builds" "$results/data"
+cp "$study/analyze.py" "$results/"
+python3 "$results/analyze.py"
 ```
 
 The script verifies identical RGB samples before timing. It runs the two formats and two filters sequentially and alternates revision order within each block. Keep other Chromium instances and CPU-intensive tasks closed during measurement. Use a separate copy of the benchmark directory when analyzing new data to preserve the recorded runs.

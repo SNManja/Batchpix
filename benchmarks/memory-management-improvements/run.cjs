@@ -7,11 +7,11 @@ const assert = require("node:assert/strict");
 const { setTimeout: sleep } = require("node:timers/promises");
 const { performance } = require("node:perf_hooks");
 const { createRequire } = require("node:module");
-const zip = createRequire(resolve("../../frontend/package.json"))("jszip");
+const zip = createRequire(resolve(__dirname, "../../frontend/package.json"))("jszip");
 const [builds, report, before = "df91d0a", after = "9db0ab2"] = process.argv.slice(2);
 const sizes = (process.env.SIZES || "1,10,50,100").split(",").map(Number);
 const repeats = Number(process.env.REPEATS || 3);
-const source = resolve(process.env.FIXTURE || "../../assets/exportedPics/miles.ppm");
+const source = resolve(process.env.FIXTURE || resolve(__dirname, "../../assets/exportedPics/miles.ppm"));
 const filter = process.env.FILTER || "invert";
 const origin = "http://127.0.0.1:5175/";
 const mime = { ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm",

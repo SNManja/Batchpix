@@ -9,9 +9,18 @@ This study measures elapsed export time from a prepared OPFS batch to a complete
 | miles.ppm | 20 | 2,629.5 | 448.0 | 83.0% | +2.26% |
 | miles.ppm | 100 | 13,009.5 | 2,275.5 | 82.5% | +2.26% |
 
+### Reduction in median export time
+
+```text
+20 JPEG   █████                    24.9%
+20 PNG    ████████████████         78.0%
+20 PPM    █████████████████        83.0%
+100 PPM   █████████████████        82.5%
+```
+
 ## Method
 
-[run.cjs](run.cjs) bundles the original OutputStorage from commit `4e0de73` and the [streaming exporter](../../frontend/src/export/ZipExporter.ts) with esbuild. Both receive the same OPFS handles. Each fixture is copied under distinct names without image processing. Playwright alternates which method runs first in each pair and reuses one headless Chromium instance. All trials, including first runs, are in [results.jsonl](results.jsonl).
+[run.cjs](run.cjs) bundles the original OutputStorage from commit `4e0de73` and the [streaming exporter](../../frontend/src/export/ZipExporter.ts) from the checkout with esbuild. The recorded streaming implementation is in commit `6cedbb1`. Both receive the same OPFS handles. Each fixture is copied under distinct names without image processing. Playwright alternates which method runs first in each pair and reuses one headless Chromium instance. All trials, including first runs, are in [results.jsonl](results.jsonl).
 
 - **Blob** uses JSZip 3.10.1 with DEFLATE level 9. Timing ends when Playwright reports a completed browser download.
 - **Stream** uses zip.js 2.29.0 with STORE for JPEG and PNG and DEFLATE requested at level 6 for PPM. A simulated picker returns a real writable OPFS handle. Timing ends when the destination closes.
