@@ -22,6 +22,9 @@ export const capabilities = {
 	storage: typeof navigator.storage?.getDirectory === "function" &&
 		typeof FileSystemFileHandle !== "undefined" &&
 		typeof FileSystemFileHandle.prototype.createWritable === "function",
+	get folderExport() {
+		return "showDirectoryPicker" in window && typeof window.showDirectoryPicker === "function";
+	},
 	get zipExport() {
 		return "showSaveFilePicker" in window && typeof window.showSaveFilePicker === "function";
 	},

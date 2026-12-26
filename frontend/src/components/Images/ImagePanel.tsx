@@ -1,3 +1,5 @@
+import type { useExport } from "../../hooks/useExport";
+import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
 import { useRef } from "react";
@@ -12,10 +14,9 @@ type ImagePanelProps = {
 	onRemoveImage: (id: string) => Promise<boolean>;
 	busy: boolean;
 	completed: number;
-	exportTotal: number;
+	download: ReturnType<typeof useExport>;
 	onCancel: () => void;
 	engineStatus: EngineStatus;
-	downloadOutputFolder: () => Promise<void>;
 	onOpenClearModal: () => void;
 	onUploadFiles?: (files: FileList | null) => void; // nuevo prop opcional
 };
@@ -27,17 +28,20 @@ export default function ImagePanel({
 	onRemoveImage,
 	busy,
 	completed,
-	exportTotal,
+	download,
 	onCancel,
 	engineStatus,
-	downloadOutputFolder,
 	onOpenClearModal,
 	onUploadFiles,
 }: ImagePanelProps) {
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? null;
 
-	const exporting = exportTotal > 0;
+	const exporting = download.status;
+	const labels = { selecting: "Choosing destination…", checking: "Checking files…", reviewing: "Reviewing conflicts…" };
+	const progress = exporting?.phase === "writing"
+		? "Exporting " + exporting.completed + " / " + exporting.total
+		: exporting && labels[exporting.phase];
 	const uploadButtonRef = useRef<HTMLButtonElement>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -56,11 +60,13 @@ export default function ImagePanel({
 
 	return (
 		<section className="panel batch-panel">
+			{download.prompt && <ConflictDialog prompt={download.prompt} onClose={download.dismissBlocked}
+				onRetry={() => download.exportResults("folder")} />}
 			<div className="panel-header">
 				<div className="panel-title-block">
 					<h2>Images</h2>
 					<p className="panel-subtitle" aria-live="polite">
-						{exporting ? ("Exporting " + completed + " / " + exportTotal) : engineStatus === "processing"
+						{exporting ? progress : engineStatus === "processing"
 							? `Processing ${completed} / ${images.length}`
 							: `${images.length} ${images.length === 1 ? "file" : "files"}`}
 					</p>
@@ -92,9 +98,9 @@ export default function ImagePanel({
 						multiple
 					/>
 					{exporting ? (
-						<button className="btn btn-secondary" onClick={onCancel} disabled={completed === exportTotal}>Cancel</button>
+						<button className="btn btn-secondary" onClick={onCancel} disabled={exporting.phase === "writing" && exporting.completed === exporting.total}>Cancel</button>
 					) : (
-						<DownloadButton disabled={busy} onZip={downloadOutputFolder} />
+						<DownloadButton disabled={busy} onExport={download.exportResults} />
 					)}
 				</div>
 			</div>

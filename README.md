@@ -22,7 +22,7 @@
 - **[Performance](#performance)**<br>
   [Memory management](#memory-management) · [ZIP export speed](#zip-export-speed) · [ZIP export memory](#zip-export-memory)
 - **[Architecture](#architecture)**<br>
-  [Image processing in the browser](#image-processing-in-the-browser) · [Storage and previews](#storage-and-previews) · [Streaming ZIP export](#streaming-zip-export) · [Accounts and presets](#accounts-and-presets)
+  [Image processing in the browser](#image-processing-in-the-browser) · [Storage and previews](#storage-and-previews) · [Streaming export](#streaming-export) · [Accounts and presets](#accounts-and-presets)
 - **[Development](#development)**<br>
   [Native CLI](#native-cli) · [React application](#react-application) · [Web directories](#web-directories) · [Engine layout](#engine-layout) · [Rebuilding WebAssembly](#rebuilding-webassembly) · [Demo builds and deployment](#demo-builds-and-deployment) · [Dependencies and testing](#dependencies-and-testing)
 - **[Roadmap](#roadmap)**<br>
@@ -50,6 +50,7 @@ The [live demo](https://snmanja.github.io/Batchpix/) and the full application sh
 | Start locally | `npm run demo` | `npm run dev` |
 | Visual editor, JSON and batch processing | Yes | Yes |
 | ZIP export | Requires a file save picker | Requires a file save picker |
+| Folder export | Requires a directory picker | Requires a directory picker |
 | PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
@@ -68,7 +69,7 @@ For accounts and shared presets, follow the [full application setup](#react-appl
 
 ### Browser requirements
 
-Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Saving a ZIP also requires `showSaveFilePicker`. A browser may support processing but lack this picker. Check compatibility before processing a batch you need to save.
+Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Open **Download** to check the two optional export methods. ZIP uses `showSaveFilePicker` and Folder uses `showDirectoryPicker`. The browser can support processing even if both export options are unavailable.
 
 ### Processing your first batch
 
@@ -86,13 +87,18 @@ To keep each input format, select **Auto (original format)**. You can also [conv
 
 While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
 
-**Download** opens the export options. Choose **.zip** to open the browser’s save dialog. If the browser lacks `showSaveFilePicker`, the ZIP option appears in red and explains why it’s unavailable. **Folder** is disabled while direct folder export is in development.
+**Download** checks support for each option independently. Unavailable options appear in red.
 
 <p align="center">
-  <img src="docs/images/download.png" alt="Download results dialog with .zip available and Folder marked Coming soon" width="360">
+  <img src="docs/images/download.png" alt="Download results as one ZIP or as files in a folder" width="360">
 </p>
 
-Choose a destination and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
+- **.zip** opens the browser’s save dialog. Batchpix confirms the filename after closing the archive. The browser may omit direct writes from its downloads list.
+- **Folder** saves directly into the selected directory. Images keep their output names and statistics go into `stats/`. Choose a separate destination to protect your originals.
+
+If files already exist, choose **Replace all**, **Skip existing**, **Ask for each file** or **Cancel**. Individual review also offers **Keep both**, which previews a free name such as `bridge (1).png`. Decisions apply to each file, including statistics. Cancelling during review leaves the folder untouched.
+
+After writing starts, **Cancel** stops the export and keeps files already saved. Check for incomplete files before retrying. Both export methods keep the processed batch available in this tab.
 
 ### Fine-tuning the pipeline
 
@@ -287,11 +293,12 @@ flowchart TB
         Files --> Viewer[useImagePreview]
         OPFS --> Viewer
         Viewer --> ImageViewer[ImageViewer] --> UI
-        Controller --> Export[zipExporter]
+        Controller --> Export[useExport]
         Store -->|Paths and handles| Export
         OPFS -->|File streams| Export
     end
-    Export -->|ZIP stream| Disk[User-selected file]
+    Export -->|zipExporter| Disk[User-selected ZIP file]
+    Export -->|folderExporter| Folder[User-selected directory]
     subgraph Server
         API["Fastify API"] <-->|Knex.js| DB[("PostgreSQL")]
     end
@@ -342,7 +349,9 @@ Processing requires HTTPS or localhost, the Origin Private File System (OPFS) an
 
 [useImagePreview](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
 
-### Streaming ZIP export
+### Streaming export
+
+[useExport](frontend/src/hooks/useExport.ts) coordinates both destinations. The [folder exporter](frontend/src/export/FolderExporter.ts) checks paths and resolves conflicts before opening a writer. It streams each OPFS file separately and rechecks the destination before closing. Concurrent changes can still occur between a check and a write.
 
 Choosing **Download → .zip** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. [zipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app disables ZIP export and retains the results in the current tab.
 
@@ -510,7 +519,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Store results in OPFS and restore the previous batch on cancellation or failure.
 - [x] Stream ZIPs to a chosen file and benchmark export speed.
 - [x] Compare [peak RAM during ZIP export](#zip-export-memory) for Blob and streaming.
-- [ ] Support direct folder export.
+- [x] Support direct folder export with conflict review.
 - [ ] Evaluate export options for browsers without a save picker.
 
 ### Engine

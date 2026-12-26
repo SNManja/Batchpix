@@ -23,7 +23,7 @@ function App({ engine }: { engine: EngineModule }) {
 	const {
 		busy,
 		completed,
-		exportTotal,
+		download,
 		cancelOperation,
 		images,
 		potentialNameConflict,
@@ -31,7 +31,6 @@ function App({ engine }: { engine: EngineModule }) {
 		engineError,
 		handleUploadFiles,
 		handleEngineStart,
-		downloadOutputFolder,
 		deleteImage,
 		deleteAllImages,
 	} = useEngineController(engine, showToast);
@@ -112,7 +111,7 @@ function App({ engine }: { engine: EngineModule }) {
 			<main className="workspace">
 				<ImagePanel
 					completed={completed}
-					exportTotal={exportTotal}
+					download={download}
 					onCancel={cancelOperation}
 					images={images}
 					selectedImageId={selectedImageId}
@@ -120,7 +119,6 @@ function App({ engine }: { engine: EngineModule }) {
 					onRemoveImage={handleRemoveImage}
 					busy={busy}
 					engineStatus={engineStatus}
-					downloadOutputFolder={downloadOutputFolder}
 					onOpenClearModal={() =>
 						setActiveModal({ type: "clear-images" })
 					}

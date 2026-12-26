@@ -1,4 +1,4 @@
-import { zipExporter } from "../export/ZipExporter";
+import { useExport } from "./useExport";
 import { PipelineError, StorageError, runBatch } from "../engine/BatchScheduler";
 import type { OutputStorage } from "../storage/OutputStorage";
 import { cleanAbandonedSessions } from "../storage/workspace";
@@ -9,26 +9,10 @@ import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
-type UseEngineControllerResult = {
-	images: ImageItem[];
-	potentialNameConflict: boolean;
-	engineStatus: EngineStatus;
-	engineError: string | null;
-	handleUploadFiles: (files: FileList | null) => Promise<void>;
-	downloadOutputFolder: () => Promise<void>;
-	deleteAllImages: () => Promise<boolean>;
-	deleteImage: (id: string) => Promise<boolean>;
-	busy: boolean;
-	completed: number;
-	exportTotal: number;
-	cancelOperation: () => void;
-	handleEngineStart: (jsonPipeline: string) => void;
-};
-
 export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
-): UseEngineControllerResult {
+) {
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
 	const [images, setImages] = useState<ImageItem[]>(() => memfs.examples());
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
@@ -36,10 +20,11 @@ export function useEngineController(
 	const [engineError, setEngineError] = useState<string | null>(null);
 
 	const [transferring, setTransferring] = useState(false);
-	const [exportTotal, setExportTotal] = useState(0);
-	const busy = exportTotal > 0 || transferring || engineStatus === "processing";
 	const storage = useRef<OutputStorage | null>(null);
 	const active = useRef<AbortController | null>(null);
+	const unavailable = transferring || engineStatus === "processing";
+	const download = useExport(storage, active, unavailable, showToast);
+	const busy = unavailable || download.status !== null;
 	const [completed, setCompleted] = useState(0);
 
 	useEffect(() => {
@@ -94,54 +79,6 @@ export function useEngineController(
 			});
 		} finally {
 			setTransferring(false);
-		}
-	}
-
-	function formattedTimestamp(): string {
-		const d = new Date();
-		const pad = (n: number, w = 2) => String(n).padStart(w, "0");
-
-		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
-			d.getDate(),
-		)}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(
-			d.getSeconds(),
-		)}-${pad(d.getMilliseconds(), 3)}`;
-	}
-
-	async function downloadOutputFolder() {
-		if (busy || active.current) return;
-		const results = storage.current;
-		if (!results?.size) {
-			showToast({ type: "warning", title: "No results", message: "Process images before downloading." });
-			return;
-		}
-		const controller = new AbortController();
-		active.current = controller;
-		setCompleted(0);
-		setExportTotal(results.size);
-		try {
-			const saved = await zipExporter.export(results.entries(), {
-				suggestedName: "output-" + formattedTimestamp(),
-				signal: controller.signal,
-				onProgress: setCompleted,
-			});
-			if (saved) {
-				showToast({
-					type: "success",
-					title: "Export completed",
-					message: `Saved ${saved.name}`,
-				});
-			}
-		} catch (error) {
-			if (controller.signal.aborted) return;
-			showToast({
-				type: "error",
-				title: "Download failed",
-				message: error instanceof Error ? error.message : "Try downloading again.",
-			});
-		} finally {
-			active.current = null;
-			setExportTotal(0);
 		}
 	}
 
@@ -235,14 +172,13 @@ export function useEngineController(
 	return {
 		busy,
 		completed,
-		exportTotal,
+		download,
 		cancelOperation: () => active.current?.abort(),
 		images,
 		potentialNameConflict,
 		engineStatus,
 		engineError,
 		handleUploadFiles,
-		downloadOutputFolder,
 		deleteImage,
 		deleteAllImages,
 		handleEngineStart,
