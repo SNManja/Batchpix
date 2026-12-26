@@ -19,6 +19,7 @@ export type PipelinePanelProps = {
 	// ahora el pipeline es requerido (no opcional) para coincidir con la firma de App
 	handleEngineStart: (json_pipeline: string) => void;
 	busy: boolean;
+	onCancel: () => void;
 	potentialNameConflict: boolean;
 	engineStatus: EngineStatus;
 	engineError: string | null;
@@ -31,6 +32,7 @@ export type PipelinePanelProps = {
 
 export default function PipelinePanel({
 	handleEngineStart,
+	onCancel,
 	busy,
 	potentialNameConflict,
 	engineStatus,
@@ -43,6 +45,8 @@ export default function PipelinePanel({
 }: PipelinePanelProps) {
 	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict);
 	const advanced = !friendly;
+	const processing = engineStatus === "processing";
+	const actionDisabled = busy && !processing;
 	const error = pipelineError(text, getOutputFormats(engine));
 
 	function handleProcessClick() {
@@ -141,15 +145,14 @@ export default function PipelinePanel({
 						</FeatureButton>
 						<button
 							className="btn btn-white"
-							onClick={handleProcessClick}
-							disabled={busy}
-							aria-disabled={busy}
+							onClick={processing ? onCancel : handleProcessClick}
+							disabled={actionDisabled}
 							style={{
-								opacity: busy ? 0.5 : 1,
-								cursor: busy ? "not-allowed" : "pointer",
+								opacity: actionDisabled ? 0.5 : 1,
+								cursor: actionDisabled ? "not-allowed" : "pointer",
 							}}
 						>
-							Process
+							{processing ? "Cancel" : "Process"}
 						</button>
 					</div>
 				</div>

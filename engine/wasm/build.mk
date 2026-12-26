@@ -8,10 +8,11 @@ SRCS = $(shell find engine/src -name "*.cpp")
 CLI_MAIN = engine/src/main.cpp
 CORE_SRCS = $(filter-out $(CLI_MAIN), $(SRCS))
 
+WASM_POOL_SIZE = 5
 WASM_FLAGS = -std=c++17 -O3 -Iengine/include \
             -pthread \
             -s USE_PTHREADS=1 \
-            -s PTHREAD_POOL_SIZE=5 \
+            -s PTHREAD_POOL_SIZE=$(WASM_POOL_SIZE) -DBATCHPIX_WASM_POOL_SIZE=$(WASM_POOL_SIZE) \
             -s MODULARIZE=1 \
             -s EXPORT_NAME='createEngine' \
             -s EXPORTED_RUNTIME_METHODS='["cwrap", "ccall", "FS"]' \
@@ -19,7 +20,7 @@ WASM_FLAGS = -std=c++17 -O3 -Iengine/include \
             -s ASSERTIONS=1 \
             --bind \
             --preload-file assets/presets@/presets \
-            --preload-file assets/exportedPics@/pics
+            --preload-file assets/exportedPics@/examples
 
 WASM_FLAGS += -s INITIAL_MEMORY=1024MB
 WASM_FLAGS += -s ALLOW_MEMORY_GROWTH=1

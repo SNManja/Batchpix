@@ -21,6 +21,9 @@ function App({ engine }: { engine: EngineModule }) {
 	const { showToast, ...stack } = useToast();
 	const {
 		busy,
+		completed,
+		exportTotal,
+		cancelOperation,
 		images,
 		potentialNameConflict,
 		engineStatus,
@@ -41,8 +44,8 @@ function App({ engine }: { engine: EngineModule }) {
 	const needsUsernameOnboarding =
 		authStatus === "authenticated" && !user?.username;
 
-	function handleRemoveImage(id: string) {
-		if (!deleteImage(id)) return false;
+	async function handleRemoveImage(id: string) {
+		if (!(await deleteImage(id))) return false;
 		if (selectedImageId === id) {
 			const index = images.findIndex((image) => image.id === id);
 			setSelectedImageId(images[index + 1]?.id ?? images[index - 1]?.id ?? null);
@@ -107,6 +110,9 @@ function App({ engine }: { engine: EngineModule }) {
 			/>
 			<main className="workspace">
 				<ImagePanel
+					completed={completed}
+					exportTotal={exportTotal}
+					onCancel={cancelOperation}
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}
@@ -121,6 +127,7 @@ function App({ engine }: { engine: EngineModule }) {
 				/>
 
 				<PipelinePanel
+					onCancel={cancelOperation}
 					potentialNameConflict={potentialNameConflict}
 					engine={engine}
 					showToast={showToast}
@@ -140,8 +147,8 @@ function App({ engine }: { engine: EngineModule }) {
 				showToast={showToast}
 				activeModal={activeModal}
 				onClose={() => setActiveModal(null)}
-				onConfirmClearImages={() => {
-					if (deleteAllImages()) setSelectedImageId(null);
+				onConfirmClearImages={async () => {
+					if (await deleteAllImages()) setSelectedImageId(null);
 					setActiveModal(null);
 				}}
 				onPresetApply={handlePresetApply}

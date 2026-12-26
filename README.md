@@ -13,6 +13,18 @@
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
+## Performance
+
+Median results for 100 copies of the same PPM fixture in headless Chromium. The [memory study](benchmarks/memory-management-improvements/README.md) compares the batch architectures. The [ZIP study](benchmarks/streaming-zip-export/README.md) measures export separately using prepared files and a simulated picker with a real OPFS destination.
+
+| Measurement | Before | After | Reduction |
+|---|---:|---:|---:|
+| Peak browser memory during processing (PSS) | 583.3 MiB | 430.5 MiB | 26.2% |
+| Loading and processing | 8.218 s | 4.433 s | 46.1% |
+| ZIP export | 13.01 s | 2.28 s | 82.5% |
+
+Results vary by workload. For 100 JPEGs, loading and processing took 9.06 s versus 8.92 s previously. The faster PPM export produced a 2.26% larger archive. Peak RAM during streaming export remains unmeasured.
+
 ## Run Batchpix
 
 The [live demo](https://snmanja.github.io/Batchpix/) and the full application share the same React editor and WebAssembly engine. Both process images locally in your browser.
@@ -20,7 +32,8 @@ The [live demo](https://snmanja.github.io/Batchpix/) and the full application sh
 | | Standalone demo | Full application |
 |---|---|---|
 | Start locally | `npm run demo` | `npm run dev` |
-| Visual editor, JSON, batch processing and ZIP downloads | Yes | Yes |
+| Visual editor, JSON and batch processing | Yes | Yes |
+| ZIP export | Requires a file save picker | Requires a file save picker |
 | PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
@@ -36,6 +49,10 @@ npm run demo
 ```
 
 For accounts and shared presets, follow the [full application setup](#react-application). For command-line processing, see the [native CLI](#native-cli).
+
+### Browser requirements
+
+Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Saving a ZIP also requires `showSaveFilePicker`. A browser may support processing but lack this picker. Check compatibility before processing a batch you need to save.
 
 ### Demo builds and deployment
 
@@ -55,9 +72,13 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
-To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). Use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
+To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
 
 ![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
+
+While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
+
+**Download** opens a save dialog. Choose a path and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
 
 ### Fine-tune the pipeline
 
@@ -148,7 +169,7 @@ Consider a pipeline that requests `blur` with `size: 3`.
 
 1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
-3. **Execution.** [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) keeps the checked steps and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
+3. **Execution.** [Pipeline](engine/src/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
 
 **Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
@@ -197,7 +218,7 @@ For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and
 
 **Sampling and borders.** Convolutions use centered padding to preserve image dimensions at stride 1. Increase `stride` to sample fewer positions, use `scale` and `offset` to adjust the response, and choose a border mode to control how the kernel samples beyond the image.
 
-**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime.
+**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/image.h) caps parallel work at four workers to avoid exhausting the pool.
 
 ### Color and precision
 
@@ -215,16 +236,23 @@ In the React application, images stay in the browser throughout processing. The 
 ```mermaid
 flowchart TB
     subgraph Browser
-        UI["React + TypeScript"]
-        Bridge["WebAssembly bridge"]
-        Engine["C++ processing engine"]
-        FS[("MEMFS")]
-        UI <-->|Filter metadata, pipeline JSON and callbacks| Bridge
-        Bridge <-->|Batch call and return| Engine
-        UI <-->|Originals and previews| FS
-        Bridge -->|Write pipeline.json| FS
-        Engine <-->|Read inputs and write results| FS
+        UI[React] <-->|Actions and progress| Controller[useEngineController]
+        Controller --> Scheduler[BatchScheduler]
+        Files[Selected files] --> Scheduler
+        Scheduler <-->|Create pipeline once, process one image per call| Bridge[WebAssembly bridge]
+        Bridge --> Engine[C++ Pipeline]
+        Scheduler <-->|Stage and remove temporary files| FS[(MEMFS)]
+        Engine <-->|Active image and statistics| FS
+        Scheduler -->|Save each result| Store[OutputStorage]
+        Store --> OPFS[(Origin private file system)]
+        Files --> Viewer[Selected comparison]
+        OPFS --> Viewer
+        Viewer --> UI
+        Controller --> Export[ZipExporter]
+        Store -->|Paths and handles| Export
+        OPFS -->|File streams| Export
     end
+    Export -->|ZIP stream| Disk[User-selected file]
     subgraph Server
         API["Fastify API"] <-->|Knex.js| DB[("PostgreSQL")]
     end
@@ -236,29 +264,56 @@ flowchart TB
 
 ### Image processing in the browser
 
-React and the C++ engine share Emscripten’s in-memory filesystem (MEMFS). The bridge receives the pipeline as JSON. The images travel through MEMFS, and the completion callback tells React when to read the results.
+The [React controller](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, the [scheduler](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [WebAssembly bridge](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
 
 ```mermaid
 sequenceDiagram
-    participant UI as React
-    participant FS as MEMFS
-    participant B as WebAssembly bridge
-    participant C as C++ engine
-    UI->>FS: Write input files to /pics
-    UI->>B: run_pipeline(json)
-    B->>FS: Write /pipeline.json
-    B->>C: Run batchPipelineViaJson on a worker thread
-    C->>FS: Read /pipeline.json and inputs from /pics
-    C->>FS: Write results to /output
-    C-->>B: Return from batchPipelineViaJson
-    B-->>UI: window.onEngineFinished() on the main thread
-    UI->>FS: Read processed files from /output
-    FS-->>UI: Image bytes
+    participant S as BatchScheduler
+    participant B as WASM bridge
+    participant F as MEMFS
+    participant O as OutputStorage in OPFS
+    S->>B: createPipeline(document, names)
+    B-->>S: Pipeline handle and output names or error
+    opt Validation succeeded
+        loop Each input in selection order
+            S->>F: Stage one file in /pics
+            S->>B: processImage(pipeline, name, callback)
+            B->>F: Worker writes image and statistics to /output
+            B-->>S: Completion callback
+            S->>O: Save outputs and await file closure
+            S->>F: Remove temporary files
+            S-->>S: Publish progress and result handle
+        end
+        S->>B: Release pipeline handle
+    end
 ```
 
-On completion, React creates preview URLs for available outputs. The viewer uses temporary PNG previews for PPM files and leaves the P6 bytes in MEMFS intact. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
+The [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
 
-Follow the code in the [React controller](frontend/src/hooks/useEngineController.ts), [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](engine/wasm/wasm_bridge.cpp) and [C++ batch pipeline](engine/src/cli/pipeline_via_JSON.cpp).
+### Storage and previews
+
+Processing requires HTTPS or localhost, the Origin Private File System (OPFS) and Web Locks. Each batch has its own [workspace](frontend/src/storage/workspace.ts). A lock protects active batches in other tabs during startup cleanup. [OutputStorage](frontend/src/storage/OutputStorage.ts) saves images at the workspace root and optional statistics under `stats/`. Once every file is saved, the controller releases the previous workspace. **Clear** removes the current workspace. After a tab closes, the next launch can remove its abandoned files.
+
+The [viewer hook](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
+
+### Streaming ZIP export
+
+**Download** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. The current [ZipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app shows a warning and retains the results in the current tab.
+
+```mermaid
+flowchart LR
+    A[Choose destination] --> B[Open writable file]
+    B --> C[Read one OPFS entry as a stream]
+    C --> D[Append ZIP entry and report progress]
+    D -->|More entries| C
+    D -->|Last entry| E[Write central directory and close file]
+    C -->|Cancel or failure| F[Abort pending writes and retain batch]
+    D -->|Cancel or failure| F
+```
+
+zip.js stores JPEG and PNG bytes directly and requests DEFLATE level 6 for PPM and JSON. The counter includes statistics. Each write can wait for the destination to catch up. Buffers hold data in transit and ZIP metadata grows with the entry count. The app never assembles a complete ZIP Blob. Cancel before finalization to discard pending writes and retry from the same results.
+
+See the [batch memory study](benchmarks/memory-management-improvements/README.md) and [ZIP export comparison](benchmarks/streaming-zip-export/README.md) for measurements and reproduction steps.
 
 ### Accounts and presets
 
@@ -368,7 +423,7 @@ cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm
 ## Dependencies and testing
 
 - **Engine I/O** — nlohmann/json parses pipeline definitions. stb_image and stb_image_write handle PNG and JPEG files.
-- **Browser tools** — CodeMirror provides JSON editing and JSZip packages batch downloads.
+- **Browser tools** — CodeMirror provides JSON editing and zip.js streams batch downloads.
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
 - **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. The deployment job publishes the demo after both jobs pass.
 
@@ -392,6 +447,17 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Preview PPM files directly and validate P6 inputs.
 - [ ] Investigate JPEG examples that fail to load.
 - [ ] Add batch size limits based on available browser memory.
+
+### Memory management and export
+
+- [x] Load previews on demand and release object URLs.
+- [x] Validate once per batch and stage one image at a time in MEMFS.
+- [x] Limit row workers to the available WASM thread pool.
+- [x] Store results in OPFS and restore the previous batch on cancellation or failure.
+- [x] Stream ZIPs to a chosen file and benchmark export speed.
+- [ ] Measure peak RAM during streaming export.
+- [ ] Support direct folder export.
+- [ ] Evaluate export options for browsers without a save picker.
 
 ### Engine
 

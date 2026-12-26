@@ -2,7 +2,7 @@
 
 Esta guía describe la aplicación React y el motor de Batchpix. El [README](README.md) cubre el motor, la demo pública y la instalación. [toFix.md](toFix.md) registra las tareas de la migración a React.
 
-**Las imágenes se procesan en el navegador.** El navegador ejecuta el motor C++ compilado a WebAssembly y conserva los archivos en memoria. Fastify gestiona cuentas, sesiones y presets. Al compartir un preset se publica la secuencia de filtros. Cada usuario la aplica a sus propias imágenes.
+**Las imágenes se procesan en el navegador.** El navegador ejecuta el motor C++ compilado a WebAssembly y combina MEMFS con almacenamiento privado local (OPFS). Fastify gestiona cuentas, sesiones y presets. Al compartir un preset se publica la secuencia de filtros. Cada usuario la aplica a sus propias imágenes.
 
 ## Mapa del sistema
 
@@ -14,14 +14,25 @@ flowchart TB
         Bridge["Bridge de Emscripten"]
         Engine["Motor C++ en WASM"]
         FS[("MEMFS")]
+        Files["File del selector"] -->|Original| Preview["useImagePreview"]
+        FS -->|Ejemplo seleccionado| Preview
+        FS -->|Salidas de la imagen activa| Storage["OutputStorage"]
+        Storage --> OPFS[("OPFS")]
+        OPFS -->|Resultado seleccionado| Preview
+        Preview -->|URL temporal| UI
         UI <-->|Acciones y estado| Hook
         UI <-->|Filtros y formatos de salida| Bridge
-        Hook <-->|JSON y callbacks| Bridge
-        Bridge <-->|Ejecución del lote| Engine
-        Hook <-->|MemfsAccessor| FS
-        Bridge -->|Escribe pipeline.json| FS
+        Hook <-->|Selección y progreso| Scheduler["BatchScheduler"]
+        Scheduler <-->|Pipeline e imagen activa| Bridge
+        Bridge <-->|Una imagen por llamada| Engine
+        Scheduler <-->|MemfsAccessor| FS
+        Hook -->|Download| Zip["ZipExporter"]
+        Storage -->|Rutas y referencias| Zip
+        OPFS -->|Lectura por bloques| Zip
+        Scheduler --> Storage
         Engine <-->|Lee entradas y escribe resultados| FS
     end
+    Zip -->|ZIP| Disk["Archivo elegido por el usuario"]
     subgraph Server["Servidor"]
         API["Fastify"] <-->|Knex| DB[("PostgreSQL")]
     end
@@ -50,8 +61,12 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 | Componente | Responsabilidad |
 |---|---|
 | [App](frontend/src/App.tsx) | Mantiene el usuario, el estado de autenticación, la imagen seleccionada, el modal activo y la referencia al editor. |
-| [useEngineController](frontend/src/hooks/useEngineController.ts) | Coordina el lote, el estado del motor y los callbacks. Mantiene una referencia a la lista actual de imágenes para las operaciones asíncronas. |
-| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, crea URL de objetos para las vistas previas y arma el ZIP con JSZip. |
+| [useEngineController](frontend/src/hooks/useEngineController.ts) | Mantiene el catálogo, permite cancelar la ejecución y restaura el lote anterior si algo falla. |
+| [BatchScheduler](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
+| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, lee ejemplos bajo demanda y entrega las salidas temporales una por una. |
+| [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
+| [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
+| [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM y administra la URL temporal de cada vista. |
 | [ImagePanel](frontend/src/components/Images/ImagePanel.tsx) | Gestiona la selección de archivos, la descarga y la comparación del original con el resultado. |
 | [PipelinePanel](frontend/src/components/Pipeline/PipelinePanel.tsx) | Alterna entre User friendly y Advanced, valida el documento al procesar y abre Help y Publish. |
 | [ModalsHost](frontend/src/components/Modals/ModalsHost.tsx) | Abre la referencia de filtros, la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
@@ -78,7 +93,7 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 
 ### Formato de salida y conversión sin filtros
 
-La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector, la validación de React y `MemfsAccessor.processedPathFor()` consultan esa misma lista.
+La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector y la validación de React consultan esa misma lista. C++ devuelve los nombres definitivos al scheduler.
 
 **Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. El sufijo opcional `output_suffix` se inserta entre el nombre base y la extensión.
 
@@ -94,8 +109,7 @@ La conversión usa la misma lectura RGB en coma flotante y la misma escritura qu
 ### Prevención de colisiones
 
 - **Al cambiar el lote.** [useEngineController](frontend/src/hooks/useEngineController.ts) calcula `potentialNameConflict` a partir de los nombres originales sin la última extensión. Si coinciden, Friendly bloquea el selector en **Auto** y explica el motivo con un candado y un mensaje accesible. Si había un formato fijo, actualiza el JSON y muestra un aviso. Al resolver el conflicto vuelve a habilitar el selector y conserva **Auto**.
-- **Al procesar.** Advanced permite editar el JSON libremente. Si hay nombres base repetidos, el controlador compara las rutas de salida del documento que se va a ejecutar. Si coinciden, identifica las dos entradas y el destino en un aviso y conserva los resultados anteriores.
-- **En C++ (CLI y WASM).** [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) valida las rutas de todo el lote con `validateOutputNames` antes de limpiar estadísticas o procesar imágenes. La comprobación y la escritura comparten `buildOutputFileName`. La CLI devuelve un código de error y el bridge comunica la excepción a React.
+- **Al procesar.** La CLI y WASM llaman a [Pipeline::validateOutputNames](engine/src/pipeline.cpp) con la lista completa de entradas. La comprobación y la escritura comparten `Pipeline::outputName`. Si dos entradas generan la misma imagen o el mismo JSON de estadísticas, el error identifica ambos archivos y la ruta en conflicto. La CLI devuelve un código de error y el navegador conserva el lote anterior. Con Auto se pueden procesar `foto.jpg` y `foto.png` juntas si se omiten las estadísticas.
 
 ### Parámetros y tarjetas
 
@@ -120,7 +134,7 @@ En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a
 
 [PipelineValidator](engine/src/validation/pipeline_validator.cpp) valida los pasos sin procesar imágenes. Las cotas flotantes se comparan en double antes del redondeo a float. En las convoluciones, el registro exige un stride entero positivo.
 
-[ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) conserva los pasos inmutables y resuelve las funciones del registro una vez por lote. Para cada imagen, `processSingleImage()` llama a `ValidatedPipeline::apply()`. Solo esta clase puede crear un contexto validado. En ese contexto, `ctx.read()` recupera valores y defaults sin repetir las reglas de stride, tamaño de blur, niveles de Bayer, profundidad de dithering, modo de threshold ni canales de alpha. Una llamada directa a un filtro C++ usa las mismas reglas del registro al leer cada valor explícito. Las dimensiones y los buffers se comprueban durante el procesamiento.
+[Pipeline](engine/include/pipeline.hpp) conserva el documento completo e inmutable y resuelve las funciones del registro una vez por lote. Para cada imagen, `processSingleImage()` llama a `Pipeline::apply()`. Solo esta clase puede crear un contexto validado. En ese contexto, `ctx.read()` recupera valores y defaults sin repetir las reglas de stride, tamaño de blur, niveles de Bayer, profundidad de dithering, modo de threshold ni canales de alpha. Una llamada directa a un filtro C++ usa las mismas reglas del registro al leer cada valor explícito. Las dimensiones y los buffers se comprueban durante el procesamiento.
 
 Al cambiar el catálogo o las reglas, ejecutar `make wasm-validator` y reiniciar Fastify. Para el navegador, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
@@ -138,22 +152,103 @@ Usar avisos para confirmar acciones breves cuando el resultado no sea evidente. 
 
 El generador combina el ID con una clave distinta por atributo para calcular la familia de curvas, el tono, la orientación, la rotación entre trazos y el número de lados. Dibuja 14 elipses, ondas o polígonos con una variación gradual de color. El mismo ID conserva el dibujo al cambiar de nombre, ordenar la lista o volver a abrirla. Dos presets pueden tener dibujos parecidos. La aplicación usa el ID para distinguirlos y el nombre para identificarlos ante el usuario.
 
+### Ciclo de vida de los recursos
+
+| Recurso | Ubicación | Cuándo se libera |
+|---|---|---|
+| Original seleccionado | Referencia a `File` | Al quitarlo o vaciar el lote |
+| Ejemplos | MEMFS en `/examples` | Al destruir el módulo WASM |
+| Pipeline validada | C++ mediante Embind | Al salir del scheduler, incluso si falla |
+| Entrada y salidas activas | MEMFS en `/pics` y `/output` | En el bloque `finally` de cada imagen |
+| Resultados y estadísticas | OPFS | Al eliminar, reemplazar o limpiar el lote |
+| Vista previa | URL temporal | Al cambiar de selección o desmontar el visor |
+| ZIP confirmado | Archivo elegido por el usuario | Lo administra el usuario |
+
+El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen debe terminar de guardar y limpiar la anterior. Durante el reprocesamiento, el lote previo sigue disponible para restaurarlo ante un error. Estos límites se aplican al área de trabajo. Las referencias del catálogo, los metadatos del ZIP y los buffers del navegador también consumen memoria.
+
 ### Del editor a la imagen procesada
 
-1. El usuario carga imágenes. `MemfsAccessor` escribe las entradas aceptadas en `/pics` y crea vistas previas para PNG, JPEG y PPM P6. Al iniciar también lee los ejemplos que ya están en MEMFS.
-2. El editor y el botón Process comparten [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Validan la estructura y la combinación de pasos y formato descrita arriba. El motor resuelve los filtros durante la ejecución.
-3. React guarda las opciones pendientes, pasa a `processing` y llama a `run_pipeline`. El [bridge C++](engine/wasm/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo.
-4. El motor valida los pasos antes de abrir la carpeta de imágenes y después comprueba los nombres de salida. Si hay errores, `onEngineError` devuelve el controlador a `idle` y muestra los problemas sin borrar los resultados anteriores.
-5. El bridge espera a que `window.onEngineReady(warnings)` muestre los avisos, confirme las opciones y limpie las salidas anteriores. El motor procesa las imágenes y guarda resultados y estadísticas en `/output`.
-6. Al recibir `window.onEngineFinished()`, React comprueba las salidas en MEMFS, actualiza las vistas y vuelve a `idle`. Un error posterior a la confirmación pasa a `error` y puede dejar resultados parciales.
+1. El catálogo conserva las referencias `File` del selector. Los ejemplos se leen bajo demanda desde `/examples`. La validación P6 al cargar un PPM lee sus bytes temporalmente.
+2. El editor verifica la estructura con [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Al pulsar Process, [runBatch](frontend/src/engine/BatchScheduler.ts) envía el documento y los nombres de entrada a `createPipeline` en el [bridge](engine/wasm/wasm_bridge.cpp).
+3. El constructor de [Pipeline](engine/src/pipeline.cpp) valida los filtros y resuelve sus funciones una vez. El bridge comprueba los nombres antes de devolver a React la referencia de Embind, los nombres de salida y las advertencias. Ante un error se muestra el motivo y se detiene la cola antes de abrir una carpeta de resultados o copiar imágenes.
+4. El scheduler crea una carpeta en OPFS y copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
+5. Tras cerrar los archivos en OPFS, el scheduler limpia los temporales y publica el progreso. La comparación y la vista ampliada pueden consultar los resultados disponibles mientras continúa el lote.
+6. Cancel se comprueba entre operaciones asíncronas. Un filtro en curso termina antes de liberar sus archivos. Ante cancelación o fallo se descarta la carpeta parcial y se restaura la selección con sus resultados anteriores. El bloque `finally` libera la referencia de Embind al terminar el lote, también en caso de error.
 
-**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. La protección contra colisiones cubre las imágenes. Con `auto`, `foto.jpg` y `foto.png` generan imágenes distintas, pero ambas escriben `foto_stats.json` si se solicitan estadísticas. El segundo JSON sobrescribe el primero (punto 38 de [toFix.md](toFix.md)).
+La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Comparte la misma clase `Pipeline` y la misma función de procesamiento individual con la web.
+
+### Vistas previas bajo demanda
+
+[ImageItem](frontend/src/types.ts) identifica cada entrada por su nombre con la extensión normalizada. Su campo `original` contiene una fuente de vista previa. El campo `processedName` indica qué resultado se espera después de validar el lote. El campo `processed` se completa solo cuando se comprueba que existe esa salida. Esta distinción permite indicar si falta un resultado o falló su lectura.
+
+| Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
+|---|---|---|
+| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG y JPEG. |
+| Ejemplo precargado | Nombre y función `getFile()` | Lee el archivo correspondiente de `/examples`. |
+| Resultado disponible | `FileSystemFileHandle` | Obtiene el archivo de OPFS mediante `getFile()`. |
+
+[ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
+
+### Resultados en OPFS
+
+Tras validar la pipeline en WASM, el scheduler abre el espacio OPFS antes de procesar la primera imagen. Requiere un contexto seguro (HTTPS o localhost), OPFS y Web Locks. Si el navegador bloquea el acceso, muestra un aviso y permite volver a intentarlo.
+
+Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`. Las imágenes quedan en la raíz de esa carpeta y los JSON e histogramas en `stats/`. El generador `MemfsAccessor.outputs()` entrega un archivo por vez. El scheduler limpia los temporales de esa imagen en un bloque `finally`. El controlador conserva la sesión anterior hasta que se completa la nueva. Durante el reprocesamiento se necesita espacio para ambas. Si falla la escritura o se agota la cuota, se descarta la carpeta incompleta y se conserva el último lote descargable.
+
+**Sesiones.** Cada carpeta activa tiene un bloqueo exclusivo. Al arrancar, la aplicación intenta tomar cada bloqueo sin esperar y elimina las carpetas abandonadas que logra bloquear. Al cerrar la pestaña el navegador libera el bloqueo. Los archivos pueden permanecer en disco hasta el siguiente inicio. Para borrarlos durante la sesión se puede usar Clear. La aplicación no recupera sesiones anteriores.
+
+**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. Los directorios de trabajo contienen una sola entrada y sus salidas. Los ejemplos y presets precargados permanecen en directorios independientes. El catálogo crece con la cantidad de archivos. La memoria lineal de WASM puede conservar su tamaño máximo. El grupo de cinco hilos de WASM reserva uno para el procesamiento de la imagen y admite hasta cuatro para distribuir las filas de cada filtro.
+
+**Borrado.** Al quitar una imagen, React suelta la referencia al original y `OutputStorage.removeImage` elimina el resultado y sus estadísticas. Al quitar la última entrada se elimina la carpeta privada completa.
+
+### Exportación por streaming
+
+El controlador entrega las entradas de OPFS a una estrategia [Exporter](frontend/src/export/Exporter.ts). Cada entrada contiene la ruta relativa y el identificador del archivo. Una futura estrategia de carpetas podrá recorrer las mismas entradas y reproducir la jerarquía de `stats/`.
+
+[ZipExporter](frontend/src/export/ZipExporter.ts) abre `showSaveFilePicker` durante el clic en Download. Si falta esa API, la interfaz informa la limitación y conserva el lote. Cerrar el selector cancela la operación sin mostrar un error.
+
+zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
+
+El contador incluye estadísticas. Cancel interrumpe la exportación antes del cierre final. El controlador bloquea cambios al lote durante la escritura. El exportador cierra el destino después de completar el directorio central y solicita abortar la escritura ante error o cancelación. Las pruebas sustituyen el selector por un destino OPFS real y verifican el ZIP con JSZip.
+
+
+Durante el procesamiento, Cancel sustituye a Process. Durante la exportación, sustituye a Download. La otra acción queda desactivada. Tras cerrar el destino, el controlador muestra el nombre elegido en un aviso de éxito. El selector cancelado devuelve `null`.
+
+```mermaid
+classDiagram
+    class Exporter {
+        <<interface>>
+        export(entries, options)
+    }
+    class DirectoryExporter {
+        <<planned>>
+    }
+    Exporter <|.. ZipExporter
+    Exporter <|.. DirectoryExporter
+    useEngineController --> OutputStorage : entries
+    useEngineController --> ZipExporter : export
+```
+
+`ZipExporter` representa el objeto `zipExporter`. La estrategia de carpetas es una propuesta futura.
 
 ### Archivos PPM y vistas previas
 
 El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
 
-[ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Para originales y resultados PPM, `previewURL` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP toma los archivos de salida directamente de MEMFS.
+[ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Al seleccionar un original o resultado PPM, `ppmPreview` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP conserva los bytes P6 guardados en OPFS.
+
+### Pruebas del navegador
+
+Con las dependencias del frontend instaladas y `npm run demo` activo en el puerto 5173, ejecutar desde la raíz en otra terminal. Playwright se instala en una carpeta temporal.
+
+```bash
+tools=$(mktemp -d)
+npm install --prefix "$tools" playwright@1.66.1
+"$tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{previews,opfs,scheduler}.cjs
+```
+
+Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La prueba cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. La [prueba de OPFS](frontend/tests/browser/opfs.cjs) verifica el contenido de las carpetas, el borrado, el aislamiento entre pestañas y la conservación de resultados ante errores de validación, acceso y cuota simulada. La [prueba del scheduler](frontend/tests/browser/scheduler.cjs) inspecciona las llamadas al motor, los temporales por imagen y la cancelación con recuperación del lote anterior. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.
 
 ## Backend
 

@@ -30,7 +30,7 @@ struct filterContext {
 
 private:
     // Only the executor can pair a checked step with its registered function.
-    friend class ValidatedPipeline;
+    friend class Pipeline;
     struct Validated {};
     filterContext(const json& step, const image<float>& original, Validated)
         : data(step), base(original), validated_(true) {}

@@ -68,3 +68,47 @@ TEST_CASE("Batch validation precedes output cleanup and reports warnings once", 
     REQUIRE(warnings.empty());
     REQUIRE(fs::exists(output / "one.png"));
 }
+
+TEST_CASE("Pipeline validates once and owns its configuration", "[batch]") {
+    REQUIRE_THROWS_AS(Pipeline(json::parse(R"({"pipeline":[{"filter":"missing"}]})")), std::invalid_argument);
+    REQUIRE_THROWS_AS(Pipeline(json::parse(R"({"pipeline":[]})")), std::invalid_argument);
+    REQUIRE_THROWS_AS(Pipeline(json::parse(R"({"pipeline":{}})")), std::invalid_argument);
+
+    auto config = json::parse(R"({"pipeline":[{"filter":"invert"}],"output_suffix":"_out","statistics":{}})");
+    const Pipeline pipeline(config);
+    config.clear();
+    REQUIRE(pipeline.outputName("photo.jpeg") == "photo_out.jpeg");
+    REQUIRE_THROWS_AS(pipeline.validateOutputNames({"photo.png", "photo.jpg"}), std::invalid_argument);
+    const Pipeline convert(json::parse(R"({"pipeline":[],"output_extension":"png"})"));
+    REQUIRE_THROWS_AS(convert.validateOutputNames({"photo.png", "photo.jpg"}), std::invalid_argument);
+    REQUIRE(convert.outputName("photo.jpg") == "photo.png");
+}
+
+TEST_CASE("Standalone image processing matches the CLI with one reusable Pipeline", "[batch]") {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        ("batchpix-single-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    REQUIRE(fs::create_directory(root));
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); }
+    } cleanup{root};
+    for (auto dir : {"input", "single", "batch"}) fs::create_directory(root / dir);
+    const auto config = json::parse(R"({"pipeline":[{"filter":"invert"}],"statistics":{},"output_suffix":"_out"})");
+    std::ofstream(root / "config.json") << config;
+    const Pipeline pipeline(config);
+    for (const auto* name : {"a.ppm", "b.ppm"}) {
+        std::ofstream(root / "input" / name, std::ios::binary) << "P6\n1 1\n255\n" << name[0] << "bc";
+        processSingleImage(name, (root / "input").string(), (root / "single").string(), pipeline);
+    }
+    batchPipelineViaJson((root / "input").string(), (root / "batch").string(), (root / "config.json").string());
+    auto read = [](const fs::path& path) {
+        std::ifstream file(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), {});
+    };
+    for (const auto* name : {"a_out.ppm", "b_out.ppm", "stats/a_out_stats.json", "stats/b_out_stats.json"}) {
+        auto bytes = read(root / "single" / name);
+        REQUIRE_FALSE(bytes.empty());
+        REQUIRE(bytes == read(root / "batch" / name));
+    }
+}

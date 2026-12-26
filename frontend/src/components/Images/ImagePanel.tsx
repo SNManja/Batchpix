@@ -1,5 +1,5 @@
 import { imageExtensions } from "../../imageFormats";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
@@ -8,8 +8,11 @@ type ImagePanelProps = {
 	images: ImageItem[];
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
-	onRemoveImage: (id: string) => boolean;
+	onRemoveImage: (id: string) => Promise<boolean>;
 	busy: boolean;
+	completed: number;
+	exportTotal: number;
+	onCancel: () => void;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
 	onOpenClearModal: () => void;
@@ -22,6 +25,9 @@ export default function ImagePanel({
 	onSelectImage,
 	onRemoveImage,
 	busy,
+	completed,
+	exportTotal,
+	onCancel,
 	engineStatus,
 	downloadOutputFolder,
 	onOpenClearModal,
@@ -30,18 +36,9 @@ export default function ImagePanel({
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? null;
 
-	const [downloading, setDownloading] = useState(false);
+	const exporting = exportTotal > 0;
 	const uploadButtonRef = useRef<HTMLButtonElement>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-	const handleDownload = async () => {
-		try {
-			setDownloading(true);
-			await downloadOutputFolder();
-		} finally {
-			setDownloading(false);
-		}
-	};
 
 	const onUploadClick = () => {
 		if (fileInputRef.current) fileInputRef.current.click();
@@ -62,7 +59,9 @@ export default function ImagePanel({
 				<div className="panel-title-block">
 					<h2>Images</h2>
 					<p className="panel-subtitle">
-						Total: {images.length} · Status: {engineStatus}
+						{exporting ? ("Exporting " + completed + " / " + exportTotal) : engineStatus === "processing"
+							? `Processing ${completed} / ${images.length}`
+							: `Total: ${images.length} · Status: ${engineStatus}`}
 					</p>
 				</div>
 
@@ -91,13 +90,17 @@ export default function ImagePanel({
 						onChange={onFilesSelected}
 						multiple
 					/>
-					<button
-						className="btn btn-secondary"
-						onClick={handleDownload}
-						disabled={busy || downloading}
-					>
-						{downloading ? "Downloading..." : "Download"}
-					</button>
+					{exporting ? (
+						<button className="btn btn-secondary" onClick={onCancel} disabled={completed === exportTotal}>Cancel</button>
+					) : (
+						<button
+							className="btn btn-secondary"
+							onClick={downloadOutputFolder}
+							disabled={busy}
+						>
+							Download
+						</button>
+					)}
 				</div>
 			</div>
 
@@ -127,10 +130,10 @@ export default function ImagePanel({
 								aria-label={`Remove ${image.name}`}
 								title="Remove from batch"
 								disabled={busy}
-								onClick={(event) => {
+								onClick={async (event) => {
 									const chip = event.currentTarget.parentElement;
 									const next = chip?.nextElementSibling ?? chip?.previousElementSibling;
-									if (onRemoveImage(image.id) && event.detail === 0) {
+									if (await onRemoveImage(image.id) && event.detail === 0) {
 										const target = next?.querySelector<HTMLButtonElement>(".thumb");
 										(target ?? uploadButtonRef.current)?.focus();
 									}
@@ -144,10 +147,11 @@ export default function ImagePanel({
 					))}
 				</div>
 
-				<ImageViewer
-					imagePresentation={selectedImage}
-					engineStatus={engineStatus}
-				/>
+				{selectedImage ? (
+					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus} />
+				) : (
+					<div className="viewer-placeholder">No image selected</div>
+				)}
 			</div>
 		</section>
 	);

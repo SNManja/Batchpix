@@ -1,15 +1,16 @@
 export type EngineStatus = "idle" | "processing" | "error";
 
+export type PreviewSource = File | {
+	name: string;
+	getFile(): Promise<File>;
+};
+
 export type ImageItem = {
 	id: string;
 	name: string;
-	originalPath: string;
-	processedPath: string | null;
-	hasProcessedFile: boolean;
-	originalURL?: string | null;
-	processedURL?: string | null;
-	width?: number | null;
-	height?: number | null;
+	original: PreviewSource;
+	processedName: string | null;
+	processed: PreviewSource | null;
 };
 
 export type PipelineStep = {

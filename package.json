@@ -1,7 +1,7 @@
 {
   "name": "image-processing-engine",
   "version": "1.0.0",
-  "description": "Batch C++ image processing engine focused on highly configurable, multithreaded float pipelines for technical and artistic workflows, operable in any web browser.",
+  "description": "Batch C++ image processing engine focused on highly configurable, multithreaded float pipelines for technical and artistic workflows, available in compatible browsers and through a native CLI.",
   "main": "index.js",
   "directories": {
     "test": "tests"
@@ -17,5 +17,5 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "MIT"
 }
