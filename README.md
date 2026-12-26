@@ -251,13 +251,19 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 ## Performance
 
-The [benchmark suite](benchmarks/README.md) covers three stages of the workflow. Each study includes the measurements and instructions for reproducing them in Chromium.
+The [benchmark suite](benchmarks/README.md) covers processing, interactive editing and export. Each study includes the measurements and instructions for reproducing them in Chromium.
 
 ### Memory management
 
 For 100 copies of the same PPM image, processing one image at a time reduced median peak browser memory (PSS) from **583.3 to 430.5 MiB** (26.2%). Loading and processing took 4.433 seconds, down from 8.218 seconds. For 100 JPEGs the same operation took 9.06 seconds, up from 8.92 seconds.
 
 [Read the paper](benchmarks/memory-management-improvements/batchpix.pdf) · [Method and results](benchmarks/memory-management-improvements/README.md)
+
+### Live preview
+
+With one inversion, a 720p JPEG took **198 ms** to process and a 4K JPEG took **1,439 ms**. Both times exclude the 350 ms delay after editing. The study compares image count, encoded bytes, pixel count and filter cost as signals for suggesting manual processing.
+
+[Read the paper](benchmarks/live-preview/batchpix-live-preview.pdf) · [Method and results](benchmarks/live-preview/README.md)
 
 ### ZIP export speed
 

@@ -1,0 +1,333 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,charter}
+\usepackage[margin=26mm,top=24mm,bottom=24mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,fancyhdr,caption,tikz}
+\usetikzlibrary{arrows.meta,positioning,plotmarks}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{172F43}
+\definecolor{muted}{HTML}{456070}
+\definecolor{teal}{HTML}{006C65}
+\definecolor{rust}{HTML}{A44927}
+\definecolor{grid}{HTML}{D5E1E6}
+\hypersetup{colorlinks,linkcolor=teal,urlcolor=teal,citecolor=teal,
+ pdftitle={Live preview in Batchpix},
+ pdfauthor={Batchpix project},pdfsubject={Editing latency and batch size in Chromium}}
+\input{results.tex}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}BATCHPIX\quad\textcolor{teal}{/}\quad SYSTEMS STUDY}
+\fancyhead[R]{\small\sffamily\color{muted}Live preview}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted}Batchpix technical report\quad\textbullet\quad December 2026}
+\fancyfoot[R]{\small\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.23}
+\linespread{1.11}
+\captionsetup{hypcap=false,font=small,labelfont={bf,sf,color=teal},labelsep=period,skip=5pt,
+ justification=raggedright,singlelinecheck=false}
+\newcommand{\heading}[1]{\par\vspace{5pt}\refstepcounter{section}\pdfbookmark[1]{#1}{paper.\thesection}%
+ {\sffamily\bfseries\fontsize{16}{19}\selectfont\textcolor{teal}{\thesection}\enspace #1\par}\nobreak}
+\newcommand{\subhead}[1]{\par\vspace{3pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\term}[1]{\textbf{#1.}\enspace}
+\newcommand{\barline}[4]{
+ \node[anchor=east] at (0,#2) {#1};
+ \fill[teal] (0,#2-.27) rectangle (#4,#2+.27);
+ \node[anchor=west] at (#4,#2) {#3};}
+\newcommand{\exhibit}[3]{\begin{center}\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule
+#2\\\midrule #3\bottomrule\end{tabular*}\end{center}}
+\newcommand{\aside}[1]{{\small\color{muted}#1\par}}
+\begin{document}\color{ink}
+{\sffamily\bfseries\fontsize{25}{29}\selectfont
+When should Batchpix suggest\\turning off Live preview?\par}
+{\large\color{muted}Batch latency, image size and the cost of editing in Chromium\par}
+\heading{A warning tied to elapsed time}
+A photographer changes one filter and pauses. Batchpix waits 350 milliseconds,
+processes the entire batch and writes the new results to private browser storage.
+When an edit arrives during processing, the current batch finishes before
+the next countdown begins. With five 720p photos and edits spaced 500 ms apart, the final image loaded
+2.14 seconds after the last edit. With edits 100 ms apart, the same final
+pipeline took 1.32 seconds to appear.
+
+\term{Proposed decision}Offer a dismissible suggestion when two consecutive
+automatic batches each take at least one second. Keep the switch under the user's
+control. A single slow update could reflect a transient stall. A repeated delay
+gives the user a concrete reason to switch to manual processing.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.72cm,font=\sffamily\small]
+\node[anchor=west,teal,font=\sffamily\bfseries] at (0,1.15) {One image, one inversion};
+\node[anchor=east,muted] at (11,1.15) {Median batch time (ms)};
+\bars
+\draw[rust,thick,dashed] (2,.55)--(2,-4.5);
+\node[below,rust] at (2,-4.5) {1,000 ms};
+\end{tikzpicture}
+\end{center}
+\aside{Figure 1. Each file is encoded in its input format. The dashed line marks
+a proposed processing budget. All bars exclude the initial 350 ms wait.}
+
+\subhead{What the experiment establishes}
+A single 4K JPEG exceeded the proposed budget. Five 720p JPEGs finished
+within it. The compressed input size also gave misleading rankings across
+formats. A lossless PPM took less time to process than the smaller PNG carrying
+the same pixels.
+
+The study covers 59 configurations with three timed runs each and 24 editing
+bursts in the real interface. It measures how often a workload crosses a chosen
+budget. Choosing a tolerable delay requires product judgment and ultimately
+user testing. No automatic warning was enabled during this study.
+
+\newpage
+\heading{Where does the batch cross one second?}
+The table follows a photograph through a single inversion at three JPEG
+resolutions and one PNG resolution. Every row uses independent filenames
+and repeated copies of the same encoded image. Batchpix processes these
+files sequentially. The first measured medians above budget occurred at
+six JPEGs at 720p, three at 1080p and a single 4K file. Two 1080p PNGs
+were enough when writing PNG.
+\exhibit{rrrrr}{Files & JPEG 720p & JPEG 1080p & JPEG 4K & PNG 1080p}{\scaleRows}
+\aside{Table 1. Median elapsed milliseconds for three warm runs.
+\textcolor{teal}{Teal} indicates a median below one second and
+\textcolor{rust}{rust} indicates one second or more. Dashes denote untested combinations.}
+
+\subhead{A budget for the last image}
+The selected image can appear as soon as its output is ready. Selecting the
+last file makes the wait depend on all earlier files. Selecting the first can
+make the preview feel fast even while the engine is still busy and the next edit
+is waiting. A warning based on full batch time should therefore describe the
+batch explicitly.
+
+\term{Two different targets}A one-second processing budget allows about
+1.35 seconds from the last edit to batch completion when idle, before display
+overhead. A one-second end-to-end target leaves at most 650 ms of engine time.
+A 1080p PNG already exceeds that smaller allowance on this machine.
+
+\term{Practical implication}A selected-image option would reduce the amount of
+work for a large batch. A single 4K or 8K frame may still require a smaller
+preview resolution. The present measurements use full resolution throughout.
+
+\newpage
+\heading{Compressed bytes and decoded pixels}
+Every 1080p image below represents 2,073,600 pixels. An 8-bit RGB raster
+requires 6,220,800 bytes, regardless of the file format. The first four rows
+use the same source photograph and dimensions. The remaining rows target a
+330,000-byte JPEG by adjusting quality independently at each resolution.
+All seven configurations use inversion and JPEG output.
+\exhibit{lrrrrr}{Input & File bytes & RGB bytes & Output bytes & ms & Range (ms)}{\sizeRows}
+\aside{Table 2. Width labels identify the matched-size series. JPEG quality is
+a browser encoder request. PPM contributes a small header in addition to its RGB
+payload. The RGB column counts one logical raster, excluding scratch buffers.}
+
+\subhead{What the engine holds}
+Batchpix filters use three 32-bit floating-point channels. At 1080p one
+working raster holds 24,883,200 bytes (23.73 MiB), four times the RGB8
+column. At 4K it holds 94.92 MiB. The pipeline keeps the original and can
+use source and destination buffers simultaneously. Summing all images
+describes throughput, while a sequential scheduler reuses memory.
+
+\subhead{A lossless comparison}
+The PPM and PNG inputs carry identical RGB values. PPM needs more input
+bandwidth but avoids PNG decompression. Both yielded the same output length.
+The matched JPEGs differ by less than 2 percent in file length, yet the
+4K case took about 6.5 times as long as 720p. Both quality and resolution
+change in that comparison.
+
+\subhead{Content also changes the output cost}
+\exhibit{lrrrr}{PNG input & File bytes & JPEG (ms) & PNG (ms) & PPM (ms)}{\contentRows}
+\aside{Table 3. Same dimensions and filter. Columns identify the output codec.
+Flat is black. Noise uses a deterministic pseudorandom RGB raster.}
+
+For noise, writing a JPEG took longer than producing a much larger PPM.
+The uncompressed output has fixed length for these dimensions. The JPEG
+encoder must still analyze the image to create a smaller file. A file-size
+warning would miss this work. The photo and noise also produce different
+times at exactly the same logical RGB size.
+
+\newpage
+\heading{Pipeline length and the browser workload}
+The same 720p JPEG passes through repeated inversions or one blur with
+a kernel width of 3 or 9. Every case writes JPEG. Each column gives
+milliseconds per complete batch.
+\exhibit{lrrrrrr}{Pipeline & One & Range & Three & Four & Five & Ten}{\filterRows}
+\aside{Table 4. The range applies to one image. Inversions reverse one another
+in pairs. Even and odd counts can produce different JPEG sizes. The results
+include the cost of encoding those different outputs.}
+
+\subhead{Why counting filters can mislead}
+The one-image ranges for short pipelines overlap. Five files took 853 ms with one inversion and 1,142 ms with ten.
+Blur size 3 took 973 ms and size 9 took 1,037 ms. At five images a modest
+increase in cost per file can push the batch over budget. Kernel size changes
+the amount of work inside a single filter. These two filter families cannot
+represent the full registry.
+
+\subhead{Where the time goes}
+\exhibit{lrrrrrr}{Workload & Read & Engine & Save & Total & Gap & PSS}{\costRows}
+\aside{Table 5. Times in ms. PSS in MiB. Each column is a separate median.
+Rows use one inversion, JPEG unless marked PNG. Read covers input into MEMFS.
+Engine includes decode, filtering, encoding and callback delivery. Save includes
+output extraction and OPFS writes. Total also includes validation, workspace
+creation, cleanup and disposal of the previous result.}
+
+The longest interval between 10 ms timer callbacks gives a coarse indication
+of main-thread availability. A long batch can leave the main thread responsive
+while the user still waits for the image. This probe excludes React rendering.
+
+Browser memory includes the growing WASM heap, shared pages and earlier
+workloads. In particular, the 8K run preceded the PNG tests and the largest
+batches. Absolute sampled peaks describe the session. Subtracting them across
+cases would confound image size with memory retained from earlier runs.
+
+\newpage
+\heading{What happens while editing?}
+Each burst replaces the JSON pipeline five times, adding one inversion per
+edit. The browser runs the actual Live preview switch at 350 ms. The last
+720p JPEG is selected. Each row summarizes three bursts.
+\exhibit{rrrrrrr}{Files & Interval & Runs & Stale & Wait & Load & Busy}{\editorRows}
+\aside{Table 6. Median counts and milliseconds. Interval is the target spacing
+between edits. Wait spans the last edit to the start of its pipeline. Load spans
+the same edit to the final processed image load event. Busy sums
+all engine runs in the burst. Stale counts only time spent finishing a run after
+its configuration was superseded. A completed intermediate result may be useful.}
+
+\subhead{Would another delay help?}
+Replay the five edits at exact intervals with a constant service time per
+batch size, taken from the median of individual runs above. An edit at the
+deadline wins the tie. Every pair gives the number of runs and the final
+completion latency in ms, excluding viewer overhead.
+\exhibit{rrrrrrrr}{Files & Interval & \multicolumn{2}{c}{150 ms} & \multicolumn{2}{c}{350 ms} & \multicolumn{2}{c}{600 ms}}{\replayRows}
+\aside{Table 7. Scheduling simulation. Only the 350 ms setting in Table 6
+was measured in the application. Small timing differences matter when an
+edit coincides with a deadline.}
+
+A longer delay can merge more edits spaced half a second apart, but every
+isolated edit then incurs the longer wait. A shorter delay helps a fast burst
+when no intermediate run starts. There is no single best delay across these
+editing patterns.
+
+\newpage
+\heading{Can the warning be predicted?}
+We classify each configuration by whether its median batch time reaches
+one second. For each held-out configuration, estimate milliseconds per
+unit from the median ratio of time to units in the remaining cases. Multiply
+that rate by the held-out count, input bytes or RGB bytes. The codec variant
+uses RGB bytes and restricts the rate to matching input and output formats,
+falling back to the global rate if necessary.
+\exhibit{lrrrrr}{Signal & Cases & Slow & MdAPE (\%) & False alerts & Misses}{\modelRows}
+\aside{Table 8. Median absolute percentage error and counts at the one-second
+boundary. The single-image method applies only to multi-file cases. It uses
+the median of three separate one-file executions with matching settings
+multiplied by the file count. Its evaluation subset differs from the first four.}
+
+\subhead{Interpreting a prediction}
+The codec and pixel estimate missed four slow cases and raised no false
+alerts. File bytes alone raised seven false alerts and missed five slow cases.
+RGB bytes and megapixels are proportional here. They measure the same
+thing for 8-bit RGB. The model cannot distinguish them. Repeated copies of
+one photo also favor the single-image estimator. A mixed batch may begin
+with an unrepresentative file. Closely related cases share a source and device,
+so these errors describe internal comparisons only.
+
+\subhead{How often would a warning appear?}
+\exhibit{rrrr}{Budget (ms) & Slow medians & Mixed runs & Slow pairs}{\budgetRows}
+\aside{Table 9. Counts out of 59 configurations. Mixed means the three runs
+straddled the budget. Slow pairs counts cases with at least two consecutive slow
+runs. Frequencies depend on this deliberately varied test matrix.}
+
+\newpage
+\heading{A policy to test}
+\term{Before processing}If dimensions are already available, a rough estimate
+could use total pixels and codec. Avoid decoding an entire batch solely to
+compute a warning. A universal file-count cutoff would flag small photos and
+miss individual high-resolution images.
+
+\term{After processing}Time successful automatic runs. After two consecutive
+runs at or above budget, show the observed duration next to the switch and offer
+manual processing. Reset the streak on a faster run or a change of batch.
+Exclude canceled runs, failures and exports. Suppress repeated prompts after
+dismissal for that batch.
+
+\subhead{Why the order of edits matters}
+Waiting for a second slow batch reduces sensitivity to isolated stalls but
+delays the warning for large imports. A progress action could offer to disable
+future automatic runs immediately. Canceling the current run and disabling
+future runs are separate decisions.
+
+\subhead{Choosing between full and selected-image processing}
+\begin{center}
+\begin{tikzpicture}[x=.115cm,y=.95cm,font=\sffamily\small]
+\foreach \y/\label in {0/Full batch,-1/Selected file}{
+ \node[anchor=east] at (0,\y) {\label};
+ \fill[muted] (0,\y-.26) rectangle (22,\y+.26);
+ \node[white] at (11,\y) {Wait};
+}
+\foreach \j in {0,...,4}{
+ \fill[teal] (23+16*\j,-.26) rectangle (38+16*\j,.26);
+ \node[white] at (30.5+16*\j,0) {\the\numexpr\j+1\relax};
+}
+\fill[teal] (23,-1.26) rectangle (38,-.74);
+\node[white] at (30.5,-1) {5};
+\end{tikzpicture}
+\end{center}
+\aside{Figure 2. Conceptual schedule for the last of five images. The second
+row is a proposed mode. Block lengths are illustrative.}
+
+A selected-image result would need a clear label. Otherwise the user might
+mistake an earlier downloadable batch for the latest preview. Processing
+only the selection also changes which output names and conflicts can be
+validated before the final batch.
+
+\term{Next experiment}Test whether the suggestion helps on mobile and
+lower-powered devices with mixed photos. Record whether users dismiss it,
+choose manual processing or keep editing. Compare a selected-image preview
+against full-batch mode, including the time until the final download is ready.
+
+\newpage
+\heading{Measurement protocol}
+\term{Environment}Batchpix \texttt{0b3fd57}, Linux, Intel Core i7-4790K,
+7.7 GiB RAM, Node 22.23.1, Playwright 1.66.1 and headless Chromium
+158.0.8127.0. The demo served the checked-in WebAssembly engine. No network
+transfer of user inputs is part of a timed trial.
+
+\term{Images}Chromium drew the repository's \texttt{mountain.jpg} onto an
+opaque 16:9 canvas at 1280, 1920, 3840 or 7680 pixels wide. Drawing stretched the
+source to fill the canvas. The 8K case therefore measures a resampled image.
+JPEG used quality 0.92 unless specified. The matched series retained the
+closest of nine binary-search candidates. Black, photo and seeded noise
+vary compressibility. Replicas share the same underlying browser Blob.
+
+\term{Scheduler}Two separate Chromium sessions cover the main sweep and
+the smaller boundary cases. Each configuration has one unreported warm-up
+followed by three runs in fixed order. Inputs are prepared in advance.
+The production scheduler loads one file at a time, calls the engine and
+saves outputs to the origin private file system. Every measured run checks
+the number of outputs and their nonzero lengths after timing. The study
+does not verify pixel equivalence.
+
+\term{Memory}A Node process sums proportional set size from Linux
+\texttt{smaps\_rollup} for the processes returned by Chromium. It measures
+a baseline and samples with 40 ms pauses between reads. Short-lived peaks
+can escape observation. Browser storage, canvas setup and garbage collection
+can affect later trials. Dedicated cold-start runs would be needed to compare
+incremental allocations across configurations.
+
+\term{Editor}A separate browser drives the demo through Playwright and
+records timestamps immediately before text insertion, at pipeline creation
+and release, and at the processed image load event. This covers editor and
+viewer overhead. The load event precedes any guarantee of painted pixels.
+A pipeline release can precede disposal of the previous workspace. Keyboard
+automation adds jitter, especially near the debounce interval. Two intervals intended to last a second each lasted only 24 ms. We repeated the entire one-file, 1000 ms
+group in a fresh session with browser-clock scheduling.
+
+\term{Reproduction}The accompanying directory contains both browser runners,
+all trial records and a Python script that validates the datasets and regenerates
+the tables. The archive includes the LaTeX sources and generated exhibits.
+The fixed order, three repeats and single host limit inference. Reported
+ranges are observed extrema, with no claim of statistical significance.
+
+\aside{Source and data directory\quad
+\href{https://github.com/SNManja/Batchpix}{Batchpix} \quad
+\texttt{benchmarks/live-preview/}}
+\end{document}
