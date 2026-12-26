@@ -148,7 +148,7 @@ Consider a pipeline that requests `blur` with `size: 3`.
 
 1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
-3. **Execution.** [ValidatedPipeline](engine/src/cli/pipeline_via_JSON.cpp) keeps the checked steps and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
+3. **Execution.** [Pipeline](engine/src/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
 
 **Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
@@ -221,8 +221,8 @@ flowchart TB
         FS[("MEMFS")]
         UI <-->|Filter metadata, pipeline JSON and callbacks| Bridge
         Bridge <-->|Batch call and return| Engine
-        UI <-->|Originals and previews| FS
-        Bridge -->|Write pipeline.json| FS
+        UI <-->|Inputs and temporary outputs| FS
+        UI <-->|Saved outputs and previews| OPFS[("Private browser storage")]
         Engine <-->|Read inputs and write results| FS
     end
     subgraph Server
@@ -236,27 +236,33 @@ flowchart TB
 
 ### Image processing in the browser
 
-React and the C++ engine share Emscripten’s in-memory filesystem (MEMFS). The bridge receives the pipeline as JSON. The images travel through MEMFS, and the completion callback tells React when to read the results.
+React and the C++ engine share Emscripten’s in-memory filesystem (MEMFS). The bridge receives the pipeline as JSON. The [scheduler](frontend/src/engine/BatchScheduler.ts) creates one validated pipeline and processes the selection in order. You can compare completed images while later images are processing. Cancel waits for the current operation to finish and restores the previous batch.
 
 ```mermaid
 sequenceDiagram
     participant UI as React
     participant FS as MEMFS
+    participant O as OPFS
     participant B as WebAssembly bridge
     participant C as C++ engine
-    UI->>FS: Write input files to /pics
-    UI->>B: run_pipeline(json)
-    B->>FS: Write /pipeline.json
-    B->>C: Run batchPipelineViaJson on a worker thread
-    C->>FS: Read /pipeline.json and inputs from /pics
-    C->>FS: Write results to /output
-    C-->>B: Return from batchPipelineViaJson
-    B-->>UI: window.onEngineFinished() on the main thread
-    UI->>FS: Read processed files from /output
-    FS-->>UI: Image bytes
+    UI->>B: createPipeline(document, names)
+    B->>C: Construct Pipeline and check output names
+    B-->>UI: Handle and output names or validation error
+    loop Each image after successful validation
+        UI->>FS: Load one file into /pics
+        UI->>B: processImage(pipeline, name, callback)
+        B->>C: processSingleImage on a worker
+        C->>FS: Write image and statistics to /output
+        B-->>UI: Notify completion
+        UI->>O: Save files from MEMFS
+        UI->>FS: Remove temporary files
+    end
+    UI->>B: Release pipeline handle
 ```
 
-On completion, React creates preview URLs for available outputs. The viewer uses temporary PNG previews for PPM files and leaves the P6 bytes in MEMFS intact. If the bridge cannot write the pipeline file or catches an exception, it calls `window.onEngineError(message)` on the main thread.
+Processing requires HTTPS or localhost, OPFS and Web Locks. The [output store](frontend/src/storage/OutputStorage.ts) keeps the previous batch available until all new files have been saved. The viewer loads just the selected comparison and converts PPM files to temporary PNG previews. Download reads the saved files into a ZIP. Clear removes the private batch folder. Closing the tab leaves it for cleanup on the next launch.
+
+An invalid pipeline or a duplicate output path stops processing before the first image. When statistics are enabled, use distinct base names even with Auto, since the JSON filenames omit the image extension.
 
 Follow the code in the [React controller](frontend/src/hooks/useEngineController.ts), [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](engine/wasm/wasm_bridge.cpp) and [C++ batch pipeline](engine/src/cli/pipeline_via_JSON.cpp).
 

@@ -1,6 +1,7 @@
 #ifndef IMAGE_H  // "Header Guard" para evitar redefiniciones
 #define IMAGE_H
 
+#include <algorithm>
 #include <vector>
 #include <cstdio>
 #include <type_traits>
@@ -165,6 +166,11 @@ template <class Fn>
 inline void parallelForRows(int height, int threadCount, Fn&& fn) {
     if (threadCount <= 0) threadCount = (int)std::thread::hardware_concurrency();
     if (threadCount <= 0) threadCount = 2;
+#ifdef BATCHPIX_WASM_POOL_SIZE
+    // The outer processImage worker already occupies one slot.
+    static_assert(BATCHPIX_WASM_POOL_SIZE > 1);
+    threadCount = std::min(threadCount, BATCHPIX_WASM_POOL_SIZE - 1);
+#endif
 
     int chunk = (height + threadCount - 1) / threadCount;
 

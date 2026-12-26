@@ -8,8 +8,10 @@ type ImagePanelProps = {
 	images: ImageItem[];
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
-	onRemoveImage: (id: string) => boolean;
+	onRemoveImage: (id: string) => Promise<boolean>;
 	busy: boolean;
+	completed: number;
+	onCancel: () => void;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
 	onOpenClearModal: () => void;
@@ -22,6 +24,8 @@ export default function ImagePanel({
 	onSelectImage,
 	onRemoveImage,
 	busy,
+	completed,
+	onCancel,
 	engineStatus,
 	downloadOutputFolder,
 	onOpenClearModal,
@@ -62,7 +66,9 @@ export default function ImagePanel({
 				<div className="panel-title-block">
 					<h2>Images</h2>
 					<p className="panel-subtitle">
-						Total: {images.length} · Status: {engineStatus}
+						{engineStatus === "processing"
+							? `Processing ${completed} / ${images.length}`
+							: `Total: ${images.length} · Status: ${engineStatus}`}
 					</p>
 				</div>
 
@@ -91,13 +97,17 @@ export default function ImagePanel({
 						onChange={onFilesSelected}
 						multiple
 					/>
-					<button
-						className="btn btn-secondary"
-						onClick={handleDownload}
-						disabled={busy || downloading}
-					>
-						{downloading ? "Downloading..." : "Download"}
-					</button>
+					{engineStatus === "processing" ? (
+						<button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+					) : (
+						<button
+							className="btn btn-secondary"
+							onClick={handleDownload}
+							disabled={busy || downloading}
+						>
+							{downloading ? "Downloading..." : "Download"}
+						</button>
+					)}
 				</div>
 			</div>
 
@@ -127,10 +137,10 @@ export default function ImagePanel({
 								aria-label={`Remove ${image.name}`}
 								title="Remove from batch"
 								disabled={busy}
-								onClick={(event) => {
+								onClick={async (event) => {
 									const chip = event.currentTarget.parentElement;
 									const next = chip?.nextElementSibling ?? chip?.previousElementSibling;
-									if (onRemoveImage(image.id) && event.detail === 0) {
+									if (await onRemoveImage(image.id) && event.detail === 0) {
 										const target = next?.querySelector<HTMLButtonElement>(".thumb");
 										(target ?? uploadButtonRef.current)?.focus();
 									}

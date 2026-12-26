@@ -43,9 +43,9 @@ but mix the red and green channels halfway back toward the original.
 ```
 
 [batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp) constructs a
-`ValidatedPipeline` once for the batch. It checks the steps against the
+`Pipeline` once for the batch. It checks the steps against the
 registry and resolves the functions for `invert` and `alphaBlending`.
-For each image, `processSingleImage()` calls `ValidatedPipeline::apply()`.
+For each image, `processSingleImage()` calls `Pipeline::apply()`.
 It keeps the original and passes each function the current image, a
 destination, and a context containing the checked step and the original.
 
@@ -160,9 +160,7 @@ reads them through the context. The stride is immutable after construction.
 
 ## How validation works
 
-**Process and the CLI** call `validatePipeline()` once per batch in
-[batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp), before opening the
-input directory. The Publish endpoint runs the same validator on the server.
+**Process and the CLI** construct one [Pipeline](../pipeline.cpp) per batch. Its constructor calls `validatePipeline()` before any image is read. The Publish endpoint runs the same validator on the server.
 
 ```text
 Parse document and check output format for empty pipelines
@@ -172,16 +170,15 @@ Parse document and check output format for empty pipelines
     +-- resolve filter functions once and keep the checked steps
     +-- enumerate inputs and check output names
     |
-    +-- onReady(warnings) in WASM or warnings on stderr in the CLI
+    +-- return the handle and warnings in WASM or warnings on stderr in the CLI
     |
-    +-- clear old statistics and process each image
+    +-- process each image with the same pipeline
 ```
 
-The [WASM bridge](../../wasm/wasm_bridge.cpp) waits for
-`window.onEngineReady()` to finish clearing previous outputs before the
-first image runs. If validation fails, the browser keeps the previous
-preview and download. A failure after processing starts can still leave
-partial output.
+The [WASM bridge](../../wasm/wasm_bridge.cpp) returns a pipeline handle
+after checking all output names. The [scheduler](../../../frontend/src/engine/BatchScheduler.ts)
+waits for the current result to reach OPFS before loading the next input.
+If validation or processing fails, the browser retains the previous batch.
 
 **Unknown parameter names** are errors by default. Process and the CLI
 choose `PipelineValidator::UnknownParameter::Warn` so extra keys produce
@@ -220,7 +217,7 @@ When adding a filter, use the same factory as the other descriptors.
 
 ### Why filters can trust a batch
 
-Only `ValidatedPipeline` can create a [filterContext](../../include/filter.h)
+Only `Pipeline` can create a [filterContext](../../include/filter.h)
 marked as validated. It owns the immutable JSON steps and pairs each one
 with its registered function. Each call to `ctx.read(parameter)` still reads
 the typed value or default. It skips `validateJson()` for a checked batch.
@@ -228,7 +225,7 @@ the typed value or default. It skips `validateJson()` for a checked batch.
 A direct C++ call such as `boxblurFilter(src, dst, {step, original})` has
 no validated batch. In this case [FilterParameter::read()](../../include/registry/filter_parameter.hpp)
 checks each supplied value against the same rule before conversion. The
-standalone `processSingleImage()` entry point validates the whole pipeline.
+standalone `processSingleImage()` entry point requires a `const Pipeline&`.
 
 | Rule | Where the registry defines it | What the filter does |
 |---|---|---|

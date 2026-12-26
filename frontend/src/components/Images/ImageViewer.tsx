@@ -23,7 +23,7 @@ export function ImageViewer({
 	engineStatus,
 }: ImageViewerProps) {
 	const original = useImagePreview(imagePresentation.original);
-	const result = useImagePreview(engineStatus === "idle" ? imagePresentation.processed : null);
+	const result = useImagePreview(imagePresentation.processed);
 
 	const { name, processedName, processed } = imagePresentation;
 

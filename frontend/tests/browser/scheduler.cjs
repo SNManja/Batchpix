@@ -1,0 +1,95 @@
+const { chromium } = require("playwright");
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
+const { resolve } = require("node:path");
+
+test("validation gates all I/O, single-image scheduling and cancellation", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(20000);
+	const errors = [];
+	page.on("pageerror", error => errors.push(error.message));
+	// Observe the actual module without exposing the engine in production.
+	await page.route("**/wasm/engine.js", async route => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: await response.text() + `
+			if (typeof window !== "undefined") {
+				const factory = createEngine;
+				createEngine = async options => {
+					const module = await factory(options);
+					const { FS, createPipeline, processImage } = module;
+					const list = dir => FS.analyzePath(dir).exists
+						? FS.readdir(dir).filter(n => ![".", "..", "stats"].includes(n)) : [];
+					window.scratch = () => [list("/pics"), list("/output"), list("/output/stats")];
+					window.trace = { validated: 0, images: [], released: 0 };
+					module.createPipeline = (...args) => {
+						trace.validated++;
+						const result = createPipeline(...args);
+						if (result.pipeline) {
+							const release = result.pipeline.delete.bind(result.pipeline);
+							result.pipeline.delete = () => { trace.released++; release(); };
+						}
+						return result;
+					};
+					module.processImage = (pipeline, name, callback) => {
+						trace.images.push({ name, scratch: scratch() });
+						processImage(pipeline, name, error => {
+							if (window.pauseAt === name) window.resume = () => callback(error);
+							else callback(error);
+						});
+					};
+					return module;
+				};
+			}` });
+	});
+	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	const idle = () => page.getByRole("button", { name: "Download", exact: true }).waitFor();
+	await page.locator(".thumb").first().waitFor();
+	await click("Clear");
+	await click("Yes, delete all");
+	const upload = files => page.locator('input[type="file"]').setInputFiles(files);
+	const buffer = await readFile(resolve(__dirname, "../../../assets/exportedPics/bridge.png"));
+	const names = Array.from({ length: 10 }, (_, i) => i + ".png");
+	await upload(names.map(name => ({ name, mimeType: "image/png", buffer })));
+	await click(names[0]);
+	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
+	await page.getByRole("switch").click();
+	async function start(config) {
+		await page.locator(".cm-content").click();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.insertText(JSON.stringify(config));
+		await click("Process");
+	}
+	await start({ pipeline: [{ filter: "blur", params: { size: 4 } }] });
+	await page.getByText("Pipeline rejected", { exact: true }).waitFor();
+	assert.deepEqual(await page.evaluate(() => trace), { validated: 1, images: [], released: 0 });
+	await start({ pipeline: [], output_extension: "ppm" });
+	await page.locator('img[alt="0.ppm processed"]').waitFor();
+	await idle();
+	const completed = await page.evaluate(() => trace);
+	assert.equal(completed.validated, 2);
+	assert.equal(completed.released, 1);
+	assert.deepEqual(completed.images, names.map(name => ({ name, scratch: [[name], [], []] })));
+	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
+	await page.evaluate(() => { window.pauseAt = "1.png"; });
+	await start({ pipeline: [{ filter: "invert" }] });
+	await page.waitForFunction(() => !!window.resume);
+	await page.getByText("Processing 1 / 10").waitFor();
+	await page.locator('img[alt="0.png processed"]').waitFor();
+	await click("Cancel");
+	await page.evaluate(() => window.resume());
+	await idle();
+	await page.locator('img[alt="0.ppm processed"]').waitFor();
+	assert.equal(await page.evaluate(() => trace.images.length), 12);
+	assert.equal(await page.evaluate(() => trace.released), 2);
+	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
+	await upload([{ name: "0.ppm", mimeType: "image/x-portable-pixmap", buffer: Buffer.from("P6\n1 1\n255\nabc") }]);
+	await page.locator(".thumb").nth(10).waitFor();
+	await start({ pipeline: [{ filter: "invert" }], statistics: {} });
+	await page.getByText(/would both generate stats\/0_stats.json/).waitFor();
+	assert.equal(await page.evaluate(() => trace.images.length), 12);
+	assert.deepEqual(errors, []);
+});

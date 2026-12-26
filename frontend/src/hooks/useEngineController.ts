@@ -1,18 +1,12 @@
+import { PipelineError, StorageError, runBatch } from "../engine/BatchScheduler";
+import type { OutputStorage } from "../storage/OutputStorage";
+import { cleanAbandonedSessions } from "../storage/workspace";
 import type { ShowToast } from "./useToast";
-import { getOutputFormats, hasPotentialNameConflict } from "../imageFormats";
+import { hasPotentialNameConflict } from "../imageFormats";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MemfsAccessor, type OutputOptions } from "../memfs/MemfsAccessor";
-import { pipelineError } from "../components/Pipeline/pipelineValidation";
+import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
-
-declare global {
-	interface Window {
-		onEngineReady?: (warnings: string) => boolean;
-		onEngineFinished?: () => void;
-		onEngineError?: (msg?: string) => void;
-	}
-}
 
 type UseEngineControllerResult = {
 	images: ImageItem[];
@@ -21,9 +15,11 @@ type UseEngineControllerResult = {
 	engineError: string | null;
 	handleUploadFiles: (files: FileList | null) => Promise<void>;
 	downloadOutputFolder: () => Promise<void>;
-	deleteAllImages: () => boolean;
-	deleteImage: (id: string) => boolean;
+	deleteAllImages: () => Promise<boolean>;
+	deleteImage: (id: string) => Promise<boolean>;
 	busy: boolean;
+	completed: number;
+	cancelBatch: () => void;
 	handleEngineStart: (jsonPipeline: string) => void;
 };
 
@@ -31,119 +27,32 @@ export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
 ): UseEngineControllerResult {
-	const [images, setImages] = useState<ImageItem[]>([]);
+	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
+	const [images, setImages] = useState<ImageItem[]>(() => memfs.examples());
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);
 
-	const [transferring, setTransferring] = useState(true);
+	const [transferring, setTransferring] = useState(false);
 	const busy = transferring || engineStatus === "processing";
-	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
-	const pendingOutput = useRef<OutputOptions | null>(null);
-	const imagesRef = useRef<ImageItem[]>([]);
+	const storage = useRef<OutputStorage | null>(null);
+	const active = useRef<AbortController | null>(null);
+	const [completed, setCompleted] = useState(0);
 
 	useEffect(() => {
-		imagesRef.current = images;
-	}, [images]);
-
-	// 1) Bootstrap inicial
-	useEffect(() => {
-		if (!engine) return;
-
-		let cancelled = false;
-
-		(async () => {
-			try {
-				const items = await memfs.buildImageItemsFromOriginals();
-				if (!cancelled) {
-					setImages(items);
-				}
-			} catch (err) {
-				console.error("Failed to build image items:", err);
-			} finally {
-				if (!cancelled) setTransferring(false);
-			}
-		})();
-
+		void cleanAbandonedSessions().catch(error => console.warn("Workspace cleanup unavailable", error));
 		return () => {
-			cancelled = true;
+			active.current?.abort();
+			void storage.current?.dispose().catch(console.warn);
 		};
-	}, [engine, memfs]);
-
-	// 2) Callbacks globales del engine
-	useEffect(() => {
-		if (!engine) return;
-
-		// WASM calls this synchronously only after validating the entire batch.
-		function onReady(warnings: string) {
-			const options = pendingOutput.current;
-			if (!options) return false;
-			pendingOutput.current = null;
-			try {
-				clearPreviousResults(options);
-				if (warnings) showToast({ type: "warning", title: "Pipeline warnings", message: warnings });
-				return true;
-			} catch (err) {
-				console.error("Failed to clear previous results", err);
-				return false;
-			}
-		}
-
-		function clearPreviousResults(options: OutputOptions) {
-			memfs.clearOutputFiles();
-			const originals = imagesRef.current.map(image => ({
-				...image,
-				processedName: memfs.processedNameFor(image.name, options),
-				processed: null,
-			}));
-			imagesRef.current = originals;
-			setImages(originals);
-		}
-
-		function onFinished() {
-			try {
-				const updated = memfs.refreshImageItems(imagesRef.current);
-				imagesRef.current = updated;
-				setImages(updated);
-				setEngineStatus("idle");
-			} catch (err) {
-				onError("Failed to refresh processed images");
-				console.error(
-					"Failed to refresh images after engine finished:",
-					err,
-				);
-			}
-		}
-
-		function onError(msg?: string) {
-			if (pendingOutput.current) {
-				pendingOutput.current = null;
-				setEngineStatus("idle");
-				showToast({ type: "error", title: "Pipeline rejected", message: msg ?? "Engine error" });
-				return;
-			}
-			console.error("engine error", msg);
-			setEngineStatus("error");
-			setEngineError(msg ?? "Engine error");
-		}
-
-		window.onEngineReady = onReady;
-		window.onEngineFinished = onFinished;
-		window.onEngineError = onError;
-
-		return () => {
-			delete window.onEngineReady;
-			delete window.onEngineFinished;
-			delete window.onEngineError;
-		};
-	}, [engine, memfs, showToast]);
+	}, []);
 
 	async function handleUploadFiles(files: FileList | null) {
 		if (busy || !files || files.length === 0) return;
 		setTransferring(true);
 
 		try {
-			const { items, duplicates, unsupported, invalidPpm } = await memfs.uploadFiles(files);
+			const { items, duplicates, unsupported, invalidPpm } = await memfs.uploadFiles(files, images);
 			if (invalidPpm.length) {
 				showToast({
 					type: "warning",
@@ -200,7 +109,8 @@ export function useEngineController(
 		if (busy) return;
 		setTransferring(true);
 		try {
-			await memfs.zipOutputFolder(`output-${formattedTimestamp()}.zip`);
+			if (!storage.current) throw new Error("Process images before downloading.");
+			await storage.current.download(`output-${formattedTimestamp()}.zip`);
 		} catch (error) {
 			showToast({
 				type: "error",
@@ -212,14 +122,19 @@ export function useEngineController(
 		}
 	}
 
-	function deleteImage(id: string): boolean {
+	async function deleteImage(id: string): Promise<boolean> {
 		if (busy) return false;
 		const image = images.find((item) => item.id === id);
 		if (!image) return false;
 		const remaining = images.filter((item) => item.id !== id);
+		setTransferring(true);
 		try {
-			memfs.deleteImage(image, remaining);
-			imagesRef.current = remaining;
+			if (!remaining.length) {
+				await storage.current?.dispose();
+				storage.current = null;
+			} else if (image.processedName) {
+				await storage.current?.removeImage(image.processedName, remaining.map(item => item.processedName));
+			}
 			setImages(remaining);
 			if (!remaining.length) {
 				setEngineError(null);
@@ -230,15 +145,17 @@ export function useEngineController(
 			console.error("Failed to remove image", error);
 			showToast({ type: "error", title: "Couldn’t remove image", message: image.name });
 			return false;
+		} finally {
+			setTransferring(false);
 		}
 	}
 
-	function deleteAllImages(): boolean {
+	async function deleteAllImages(): Promise<boolean> {
 		if (busy) return false;
+		setTransferring(true);
 		try {
-			memfs.clearOutputFiles();
-			memfs.clearInputFiles();
-			imagesRef.current = [];
+			await storage.current?.dispose();
+			storage.current = null;
 			setImages([]);
 			setEngineError(null);
 			setEngineStatus("idle");
@@ -248,51 +165,54 @@ export function useEngineController(
 			setEngineError("Failed to clear images");
 			setEngineStatus("error");
 			return false;
+		} finally {
+			setTransferring(false);
 		}
 	}
 
-	function handleEngineStart(jsonPipeline: string) {
-		if (busy || pipelineError(jsonPipeline, getOutputFormats(engine))) return;
-
+	async function handleEngineStart(document: string) {
+		if (busy || active.current) return;
+		if (!images.length) {
+			showToast({ type: "warning", title: "No images", message: "Upload images before processing." });
+			return;
+		}
+		const controller = new AbortController();
+		active.current = controller;
+		setCompleted(0);
+		setEngineStatus("processing");
+		setEngineError(null);
 		try {
-			const run = engine?.run_pipeline?.bind(engine) ??
-				engine?.cwrap?.("run_pipeline", null, ["string"]);
-			if (typeof run !== "function") {
-				throw new Error("run_pipeline not available on engine");
-			}
-
-			const { output_suffix, output_extension } = JSON.parse(jsonPipeline);
-			const options = { output_suffix, output_extension };
-			if (potentialNameConflict) {
-				const owners = new Map<string, string>();
-				for (const { name } of images) {
-					const output = memfs.processedNameFor(name, options);
-					const previous = owners.get(output);
-					if (previous !== undefined) {
-						showToast({
-							type: "warning",
-							title: "Output filename conflict",
-							message: `${previous} and ${name} would both generate ${output}. Use Auto or rename one of the files.`,
-						});
-						return;
-					}
-					owners.set(output, name);
-				}
-			}
-			pendingOutput.current = options;
-			setEngineStatus("processing");
-			setEngineError(null);
-			run(jsonPipeline);
-		} catch (err) {
-			pendingOutput.current = null;
-			console.error("Processing failed:", err);
-			setEngineStatus("error");
-			setEngineError(err instanceof Error ? err.message : "Processing failed");
+			const saved = await runBatch({
+				engine, memfs, document, images, signal: controller.signal,
+				onWarning: message => showToast({ type: "warning", title: "Pipeline warnings", message }),
+				onProgress: (items, count) => {
+					setImages(items);
+					setCompleted(count);
+				},
+			});
+			const previous = storage.current;
+			storage.current = saved;
+			await previous?.dispose().catch(error => console.warn("Old batch cleanup failed", error));
+		} catch (error) {
+			setImages(images);
+			if (controller.signal.aborted) return;
+			const quota = error instanceof DOMException && error.name === "QuotaExceededError";
+			const title = error instanceof PipelineError ? "Pipeline rejected"
+				: error instanceof StorageError ? "Private storage unavailable"
+				: quota ? "Couldn’t save results" : "Processing failed";
+			const message = quota ? "Browser storage is full. Free up space or process fewer images."
+				: error instanceof Error ? error.message : String(error);
+			showToast({ type: "error", title, message });
+		} finally {
+			active.current = null;
+			setEngineStatus("idle");
 		}
 	}
 
 	return {
 		busy,
+		completed,
+		cancelBatch: () => active.current?.abort(),
 		images,
 		potentialNameConflict,
 		engineStatus,

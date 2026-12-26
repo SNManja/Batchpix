@@ -19,8 +19,7 @@ export default function ImageSlot({
 	missingLabel = "Not available",
 	isOriginal,
 }: ImageSlotProps) {
-	// Priority: if engine is processing, show loading; if error, show error; else show image if present, otherwise placeholder
-	if (loading || (engineStatus === "processing" && !isOriginal)) {
+	if (loading || (engineStatus === "processing" && !isOriginal && !src)) {
 		return (
 			<div className="viewer-placeholder viewer-loading" aria-busy="true">
 				Loading…

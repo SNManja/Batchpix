@@ -1,0 +1,118 @@
+const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
+const { resolve } = require("node:path");
+const { test } = require("node:test");
+const { chromium } = require("playwright");
+const JSZip = require("jszip");
+
+test("OPFS commits complete batches, isolates tabs and rolls back failed writes", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const context = await browser.newContext();
+	const url = process.env.BATCHPIX_URL || "http://127.0.0.1:5173/";
+	const page = await context.newPage();
+	page.setDefaultTimeout(15000);
+	const errors = [];
+	page.on("pageerror", error => errors.push(error.message));
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	const idle = () => page.waitForFunction(() => !document.querySelector(".panel-toolbar button").disabled &&
+		document.querySelector(".status-pill")?.textContent.trim() === "idle");
+	const list = tab => tab.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const sessions = await root.getDirectoryHandle("batchpix-sessions");
+		const files = {};
+		async function walk(dir, prefix) {
+			for await (const [name, entry] of dir) {
+				if (entry.kind === "directory") await walk(entry, prefix + name + "/");
+				else files[prefix + name] = (await entry.getFile()).size;
+			}
+		}
+		await walk(sessions, "");
+		return files;
+	});
+	await page.goto(url);
+	await page.locator(".thumb").first().waitFor();
+	await click("Clear");
+	await click("Yes, delete all");
+	await page.locator('input[type="file"]').setInputFiles(
+		["bridge.png", "thinking.jpeg"].map(name => resolve(__dirname, "../../../assets/exportedPics", name)));
+	await click("bridge.png");
+	await page.getByRole("switch").click();
+	const pipeline = async filter => {
+		await page.locator(".cm-content").click();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.insertText(JSON.stringify({
+			pipeline: [{ filter }], output_suffix: "_out",
+			statistics: { histograms: { greyscale: true } },
+		}));
+		await click("Process");
+		await idle();
+	};
+	await pipeline("invert");
+	await page.locator('img[alt="bridge_out.png processed"]').waitFor();
+	const first = await list(page);
+	const paths = Object.keys(first);
+	const session = paths[0].split("/")[0];
+	const expected = ["bridge_out.png", "thinking_out.jpeg", "stats/bridge_out_stats.json",
+		"stats/thinking_out_stats.json", "stats/bridge_out.png_greyscale.png", "stats/thinking_out.jpeg_greyscale.png"];
+	assert.deepEqual(paths.sort(), expected.map(name => session + "/" + name).sort());
+	assert.ok(Object.values(first).every(size => size > 0));
+	await pipeline("invalid-filter");
+	await page.getByText("Pipeline rejected", { exact: true }).waitFor();
+	assert.deepEqual(await list(page), first);
+	await page.evaluate(() => {
+		const proto = FileSystemWritableFileStream.prototype;
+		const write = proto.write;
+		let count = 0;
+		proto.write = function (bytes) {
+			if (++count !== 2) return write.call(this, bytes);
+			proto.write = write;
+			return Promise.reject(new DOMException("Test quota", "QuotaExceededError"));
+		};
+	});
+	await pipeline("bnw");
+	await page.getByText(/Browser storage is full/).waitFor();
+	assert.deepEqual(await list(page), first);
+	const download = page.waitForEvent("download");
+	await click("Download");
+	const zip = await JSZip.loadAsync(await readFile(await (await download).path()));
+	for (const name of expected) {
+		const bytes = await zip.file(name).async("nodebuffer");
+		assert.equal(bytes.length, first[session + "/" + name]);
+		if (name.endsWith(".json")) assert.ok(JSON.parse(bytes).greyscale);
+	}
+	await t.diagnostic("Rejected pipeline and quota failure retained the previous images, JSON and histograms");
+	await page.evaluate(() => {
+		const root = navigator.storage.getDirectory;
+		navigator.storage.getDirectory = () => {
+			navigator.storage.getDirectory = root;
+			return Promise.reject(new DOMException("Storage disabled", "SecurityError"));
+		};
+	});
+	await pipeline("bnw");
+	await page.getByText("Private storage unavailable", { exact: true }).waitFor();
+	assert.deepEqual(await list(page), first);
+	await pipeline("bnw");
+	const second = await list(page);
+	assert.equal(Object.keys(second).length, 6);
+	assert.ok(Object.keys(second).every(path => !path.startsWith(session)));
+	await click("Remove thinking.jpeg");
+	await page.locator('.thumb[title="thinking.jpeg"]').waitFor({ state: "detached" });
+	const remaining = await list(page);
+	assert.equal(Object.keys(remaining).length, 3);
+	assert.ok(Object.keys(remaining).every(path => path.includes("bridge_out")));
+	const other = await context.newPage();
+	await other.goto(url);
+	await other.locator(".thumb").first().waitFor();
+	assert.deepEqual(await list(other), remaining);
+	await page.close();
+	await other.reload();
+	await other.locator(".thumb").first().waitFor();
+	await other.waitForFunction(async () => {
+		const root = await navigator.storage.getDirectory();
+		const sessions = await root.getDirectoryHandle("batchpix-sessions");
+		return (await sessions.keys().next()).done;
+	});
+	assert.deepEqual(errors, []);
+	await t.diagnostic("Reprocessing, individual removal, concurrent tab and abandoned session cleanup passed");
+});

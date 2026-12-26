@@ -8,8 +8,15 @@ export interface EngineFS {
 	[key: string]: unknown;
 }
 
+interface PipelineHandle {
+	delete(): void;
+}
+
 export interface EngineModule {
-	run_pipeline?: (json: string) => void;
+	createPipeline(document: string, names: string[]):
+		| { error: string }
+		| { pipeline: PipelineHandle; outputs: string[]; warnings: string };
+	processImage(pipeline: PipelineHandle, name: string, done: (error: string) => void): void;
 	// cwrap/ccall are commonly exported by Emscripten builds. Keep them optional
 	// to match what the generated bundle exposes.
 	cwrap?: (
