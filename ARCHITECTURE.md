@@ -104,6 +104,10 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 
 ### Un documento para dos modos
 
+**Friendly es la interfaz principal.** Priorizamos que cualquier persona pueda descubrir filtros, combinarlos y ajustar sus parámetros sin conocer el esquema JSON. Al ampliar el catálogo, los controles y la ayuda deben aprovechar los metadatos del registro para que el editor y el motor compartan las mismas reglas.
+
+**JSON (Advanced) permite inspeccionar y editar el mismo documento.** Sirve para entender cómo se representa cada paso, copiar la pipeline para la CLI y hacer ajustes manuales. Al revisar qué se comparte, conviene distinguir el documento completo de los pasos que publica un preset. Publish extrae únicamente el array `pipeline` y deja fuera las opciones de salida y las estadísticas. Las mejoras específicas de CodeMirror tienen menor prioridad que la edición visual y la conservación del documento al alternar modos.
+
 [usePipelineEditor](frontend/src/hooks/usePipelineEditor.ts) conserva el texto JSON. Al iniciar, un registro disponible activa **User friendly**. Un texto en blanco representa una lista vacía en esta vista. Elegir un formato de salida desde ese estado crea un documento con `pipeline: []` y permite convertir sin agregar filtros.
 
 1. **Advanced → User friendly.** El hook comprueba el array `pipeline`, el nombre de cada filtro y la forma de `params` si existe. Si falla, conserva el texto en Advanced y muestra un aviso. Un filtro desconocido sigue visible y se puede editar desde Advanced.
