@@ -20,7 +20,7 @@
 - **[Features](#features)**<br>
   [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
 - **[Performance](#performance)**<br>
-  [Memory management](#memory-management) · [ZIP export speed](#zip-export-speed) · [ZIP export memory](#zip-export-memory)
+  [Memory management](#memory-management) · [ZIP export speed](#zip-export-speed) · [Export memory](#export-memory)
 - **[Architecture](#architecture)**<br>
   [Image processing in the browser](#image-processing-in-the-browser) · [Storage and previews](#storage-and-previews) · [Streaming export](#streaming-export) · [Accounts and presets](#accounts-and-presets)
 - **[Development](#development)**<br>
@@ -265,13 +265,13 @@ Exporting 100 prepared PPM files took **2.28 seconds** with the streaming export
 
 [Method and results](benchmarks/streaming-zip-export/README.md) · [Raw measurements](benchmarks/streaming-zip-export/results.jsonl)
 
-### ZIP export memory
+### Export memory
 
-For 200 JPEGs, both exporters produced a ZIP of about 941 MiB. Streaming reduced the median peak **above the idle baseline** by 96.4%, from 4,727.3 to 169.2 MiB. Including the browser’s starting footprint, the peak fell by 92.7%.
+For 200 JPEGs (941 MiB), median additional browser memory was **4,727.3 MiB with Blob**, **169.2 MiB with streaming ZIP** and **194.3 MiB with Folder**. Moving from Blob to streaming ZIP reduced the increase above idle by 96.4% and total peak memory by 92.7%.
 
-Small batches can behave differently. With 20 PPM files, streaming used 82.9 MiB above idle and Blob used 52.8 MiB. The two exporters also differ in compression settings, libraries and how they save files.
+Folder used the least additional memory in all three PPM groups. At 200 PPMs it needed 72.1 MiB above idle, compared with 140.2 MiB for streaming ZIP. The trade-off was output size, with 154.18 MiB of individual files versus a 69.31 MiB ZIP. These measurements used simulated pickers and real browser storage.
 
-[Read the paper](benchmarks/zip-memory/batchpix-zip-memory.pdf) · [Method and results](benchmarks/zip-memory/README.md)
+[Read the paper](benchmarks/export-memory/batchpix-export-memory.pdf) · [Method and results](benchmarks/export-memory/README.md)
 
 ## Architecture
 
@@ -518,7 +518,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Limit row workers to the available WASM thread pool.
 - [x] Store results in OPFS and restore the previous batch on cancellation or failure.
 - [x] Stream ZIPs to a chosen file and benchmark export speed.
-- [x] Compare [peak RAM during ZIP export](#zip-export-memory) for Blob and streaming.
+- [x] Compare [peak RAM during export](#export-memory) for Blob, streaming ZIP and direct folder export.
 - [x] Support direct folder export with conflict review.
 - [ ] Evaluate export options for browsers without a save picker.
 

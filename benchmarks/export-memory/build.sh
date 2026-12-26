@@ -10,11 +10,11 @@ for pass in 1 2; do
         exit 1
     }
 done
-cp "$out/main.pdf" batchpix-zip-memory.pdf
+cp "$out/main.pdf" batchpix-export-memory.pdf
 python3 - <<'PY'
 from zipfile import ZIP_DEFLATED, ZipFile
 
-with ZipFile("batchpix-zip-memory-overleaf.zip", "w", compression=ZIP_DEFLATED) as archive:
+with ZipFile("batchpix-export-memory-overleaf.zip", "w", compression=ZIP_DEFLATED) as archive:
     for source in ("main.tex", "results.tex"):
         archive.write(source)
 PY

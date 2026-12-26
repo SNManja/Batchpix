@@ -1,0 +1,198 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,charter}
+\usepackage[margin=26mm,top=24mm,bottom=24mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,booktabs,fancyhdr,caption,tikz}
+\usetikzlibrary{arrows.meta,positioning,plotmarks}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{172F43}
+\definecolor{muted}{HTML}{456070}
+\definecolor{teal}{HTML}{006C65}
+\definecolor{rust}{HTML}{A44927}
+\definecolor{grid}{HTML}{D5E1E6}
+\hypersetup{colorlinks,linkcolor=teal,urlcolor=teal,citecolor=teal,
+ pdftitle={Export Memory in Batchpix},
+ pdfauthor={Batchpix project},pdfsubject={ZIP and folder export in Chromium}}
+\input{results.tex}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}BATCHPIX\quad\textcolor{teal}{/}\quad SYSTEMS STUDY}
+\fancyhead[R]{\small\sffamily\color{muted}Browser export}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted}Batchpix technical report\quad\textbullet\quad December 2026}
+\fancyfoot[R]{\small\sffamily\bfseries\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.23}
+\linespread{1.11}
+\captionsetup{hypcap=false,font=small,labelfont={bf,sf,color=teal},labelsep=period,skip=5pt,
+ justification=raggedright,singlelinecheck=false}
+\newcommand{\heading}[1]{\par\vspace{5pt}\refstepcounter{section}\pdfbookmark[1]{#1}{paper.\thesection}%
+ {\sffamily\bfseries\fontsize{16}{19}\selectfont\textcolor{teal}{\thesection}\enspace #1\par}\nobreak}
+\newcommand{\subhead}[1]{\par\vspace{3pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\term}[1]{\textbf{#1.}\enspace}
+\newcommand{\blob}{\textcolor{rust}{\textbf{Blob}}}
+\newcommand{\stream}{\textcolor{teal}{\textbf{Stream}}}
+\newcommand{\note}[1]{{\small\color{muted}#1\par}}
+\newcommand{\barrow}[6]{%
+  \node[anchor=east] at (0,#2) {#3};
+  \fill[#1] (0,#2-.29) rectangle ({#4/\unit},#2+.29);
+  \draw[ink,line width=.8pt] ({#5/\unit},#2)--({#6/\unit},#2);
+  \foreach \x in {#5,#6} \draw[ink] ({\x/\unit},#2-.19)--({\x/\unit},#2+.19);
+  \node[anchor=west] at ({#6/\unit},#2) {\pgfmathprintnumber[fixed,precision=0,1000 sep={}]{#4}};
+}
+\newcommand{\chart}[3]{%
+  \begin{tikzpicture}[x=1.18cm,y=.38cm,font=\sffamily\footnotesize]
+  \def\unit{#2}
+  \foreach \x in {0,2,4,6,8,10}{
+    \draw[grid] (\x,-.65)--(\x,10.6);
+    \node[muted,below] at (\x,-.65) {\the\numexpr\x*#2\relax};
+  }
+  \node[anchor=west,teal,font=\sffamily\small\bfseries] at (0,11.5) {#1};
+  \node[anchor=east,muted] at (10,11.5) {Extra PSS (MiB)};
+  #3
+  \end{tikzpicture}}
+\definecolor{blueink}{HTML}{3854A0}
+\newcommand{\folder}{\textcolor{blueink}{\textbf{Folder}}}
+\newcommand{\threeway}[1]{%
+\begin{center}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Input & Files & \blob & \stream & \folder \\
+\midrule
+#1
+\bottomrule
+\end{tabular*}
+\end{center}}
+\begin{document}
+\color{ink}
+{\sffamily\bfseries\fontsize{28}{32}\selectfont
+\raggedright ZIP or folder?\\Export memory in Batchpix\par}
+{\large\color{muted}Three ways to save the same batch in Chromium\par}
+\medskip
+
+Batchpix processes one image at a time. A download can undo that memory saving if it brings the entire batch back into RAM. We measured 54 exports to find out how the destination affects memory, elapsed time and output size.
+
+\begin{center}
+\setlength{\fboxsep}{12pt}
+\colorbox{teal!7}{\begin{minipage}{.91\linewidth}
+{\sffamily\bfseries\large\color{teal}200 JPEGs \quad / \quad 941 MiB of input\par}
+Median additional browser memory was \JPEGblob{} MiB for the original Blob download, \JPEGstream{} MiB for a streaming ZIP and \JPEGfolder{} MiB for direct folder export.
+\end{minipage}}
+\end{center}
+
+\heading{What each exporter does}
+\blob{} reads every input into an array buffer. JSZip holds those inputs while building the archive in memory. The browser downloads the finished Blob.
+
+\stream{} opens the destination first. The zip.js writer consumes one file stream at a time and retains the directory metadata needed to finish the ZIP.
+
+\folder{} inspects destination names before writing. It then copies each stream into its own file and checks the destination again before closing. The user can work with the files immediately.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\small, box/.style={rounded corners=2pt, minimum height=9mm,minimum width=33mm},arr/.style={-{Stealth},muted}]
+\foreach \y/\col/\label/\a/\b/\c in {2.4/rust/Blob/Read all files/Build ZIP Blob/Download,1.2/teal/Stream/Open output/Add each entry/Close ZIP,0/blueink/Folder/Inspect paths/Copy each file/Check and close}{
+\node[anchor=east,\col,font=\sffamily\bfseries] at (0,\y) {\label};
+\node[box,fill=\col!10] (a) at (2,\y) {\a};
+\node[box,fill=\col!10] (b) at (6.2,\y) {\b};
+\node[box,fill=\col!10] (c) at (10.4,\y) {\c};
+\draw[arr] (a)--(b);\draw[arr] (b)--(c);}
+\end{tikzpicture}
+\end{center}
+
+\subhead{How to read the results}
+Extra memory measures the increase from the moment the prepared batch is idle. Total peak memory also includes the browser's starting footprint. Both use proportional set size (PSS), which accounts for shared memory across processes.
+
+\note{Scope. The tests compare complete implementations. Compression, library and destination changed together. All results describe one machine and two repeated images.}
+\newpage
+\heading{Memory above the prepared batch}
+Bars show the median extra PSS across three trials. Black marks span the observed minimum and maximum. File counts appear at left. The two charts use different scales so the smaller PPM measurements remain visible.
+
+\begin{center}
+{\sffamily\small\blob{} \quad JSZip \hspace{7mm}\stream{} \quad zip.js \hspace{7mm}\folder{} \quad Direct copy}\par
+\chart{JPEG \quad / \quad mountain.jpg}{500}{\JPEGbars}
+
+\chart{PPM \quad / \quad miles.ppm}{50}{\PPMbars}
+\end{center}
+
+\threeway{\memoryRows}
+\note{Median extra PSS in MiB. Each trial subtracts its own idle reading from its highest completed sample. The table uses one decimal place, while chart labels round to whole MiB.}
+
+For 200 JPEGs, the streaming ZIP cut extra memory by \JPEGsaving{} relative to Blob. For 20 PPM files, the ranking of those two reversed. The streaming ZIP required 82.9 MiB above idle and Blob required 52.8 MiB.
+\newpage
+\heading{Total browser footprint}
+The table includes idle memory and all Chromium processes reported by DevTools. Source shows the total input size on disk.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Input & Files & Source & \blob & \stream & \folder \\
+\midrule
+\peakRows
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{Median total peak PSS and input sizes in MiB ($2^{20}$ bytes). The median of within-run differences can differ from the difference of the two medians.}
+
+For the largest JPEG workload, switching from Blob to streaming ZIP lowered the total peak by \JPEGpeakSaving{}. Folder had the lowest median peak in all PPM groups and for 20 JPEGs. Stream had lower medians for 100 and 200 JPEGs. In the largest group, Folder's extra memory ranged from 148.7 to 196.6 MiB, overlapping Stream's 164.4 to 175.4 MiB. Neither series establishes a constant memory ceiling.
+
+\heading{Elapsed time}
+Timing starts with the prepared files available in browser storage. It ends when the browser download finishes, the ZIP writer closes or the last individual file closes. Folder includes inspection of an empty directory.
+
+\threeway{\timeRows}
+\note{Median seconds per export, including the PSS sampler. No user input, image processing or output verification is timed.}
+
+\subhead{Interpreting the timing differences}
+Folder had the shortest median time in all six groups. Stream took 8.8 to 39.7 seconds for 200 JPEGs. Separate sessions make the ranking sensitive to disk and cache conditions. The earlier \href{https://github.com/SNManja/Batchpix/tree/main/benchmarks/streaming-zip-export}{ZIP timing study} alternated ZIP methods within pairs.
+\newpage
+\heading{Where Folder spends its time}
+On the first pass the destination is empty. Batchpix checks paths and revalidates the plan before starting the first write. The copy phase includes per-file checks and closing the writers. Each phase uses the browser's high-resolution clock.
+
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Empty destination} & Existing files \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-5}
+Input & Files & Inspection & Copy & Conflict scan \\
+\midrule
+\inspectionRows
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{Median milliseconds. The last column is a separate read-only measurement. Phase medians need not add up to the median end-to-end time.}
+
+After verifying each folder, the runner repeats the inspection with every name occupied. It measures time to prepare the conflict list and alternative names, then cancels before writing. For 200 JPEGs the full scan took 294 ms, compared with 159 ms for the empty directory. The directory is warm and the first numbered alternatives are free. Rendering and human decisions are excluded.
+
+\heading{Output size and method choice}
+\threeway{\sizeRows}
+\note{Output in MiB. ZIP columns report archive length. Folder sums the files' logical lengths, excluding directory metadata and filesystem block rounding.}
+
+\term{Choose Folder} Use it when the next step needs individual files. It preserves the source bytes and supports per-file conflict decisions. Completed files remain after cancellation.
+
+\term{Choose Stream} Use it for a single portable archive, especially for compressible PPM data. With 200 PPMs, it reduced 154.18 MiB of input to 69.31 MiB. JPEG sizes barely changed.
+
+\term{Blob as a reference} The historical implementation provides a baseline for these measurements. Its high peak on large JPEG batches makes it a poor default for that workload.
+\newpage
+\heading{Experimental protocol}
+
+\term{Design} Three methods, two fixtures and three counts (20, 100 and 200 files) yielded 18 groups. Three fresh Chromium profiles per group produced 54 exports. Within each method, passes one and three used increasing counts and pass two used decreasing counts. JPEG preceded PPM at each size. The 36 archived ZIP trials ran first, followed by 18 Folder trials and 18 separate conflict scans.
+
+\term{Preparation} Copy the fixture to distinct files in the origin private file system (OPFS). Request renderer garbage collection and wait 250 ms. Use the median of five idle readings separated by 25 ms pauses. A private-context pilot hit a storage quota and was excluded. All reported trials used fresh temporary on-disk profiles.
+
+\term{Sampling} For each snapshot DevTools listed Chromium processes. The runner summed PSS from Linux \texttt{smaps\_rollup} and paused 15 ms between reads. Sequential readings approximate a single instant. The largest observed gap including endpoints was \largestGap{} ms. Short peaks may be missed.
+
+\begin{center}
+\textcolor{teal}{\textbf{Extra PSS per trial}} $=$ highest sampled PSS during export $-$ idle baseline
+\end{center}
+
+\term{Compression and destination} JSZip 3.10.1 requested DEFLATE level 9 for all files and used a browser download. zip.js 2.29.0 used STORE for JPEG and requested DEFLATE level 6 for PPM. Folder copied bytes without compression. Simulated pickers supplied real OPFS handles for Stream and Folder. External drives may behave differently.
+
+\term{Integrity} After sampling, the runner checked file counts, names, lengths and every byte against the source. It also checked ZIP entry CRCs. All 5,760 output files passed. The 18 conflict scans produced no additional files.
+
+\term{Limits} React and image processing were excluded. The Node runner was outside the PSS total. Three observations per group describe local variation, with limited evidence about rare peaks. The study does not establish a general threshold for mixed batches.
+
+\subhead{Reproduction}
+Linux, Intel Core i7-4790K, 7.7 GiB RAM, Chromium 158.0.8127.0, Playwright 1.66.1 and~Node~22.23.1. Exporter revisions were \texttt{4e0de73} (Blob), \texttt{ec42e76} (Stream) and \texttt{bba31bf} (Folder).
+
+\note{The companion directory \texttt{benchmarks/export-memory/} includes the runner, trial records, CSV summary and scripts to regenerate the tables, charts and paper.}
+\end{document}

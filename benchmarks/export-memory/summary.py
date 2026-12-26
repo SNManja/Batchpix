@@ -1,4 +1,4 @@
-"""Validate the two measurement series and generate the paper's tables and charts."""
+"""Validate the three measurement series and generate the paper's tables and charts."""
 import csv
 import json
 import sys
@@ -9,7 +9,7 @@ from statistics import median
 HERE = Path(__file__).resolve().parent
 FIXTURES = {"mountain.jpg": "JPEG", "miles.ppm": "PPM"}
 COUNTS = (20, 100, 200)
-METHODS = ("blob", "stream")
+METHODS = ("blob", "stream", "folder")
 
 
 def summarize(source):
@@ -17,9 +17,16 @@ def summarize(source):
     versions = set()
     for line in source.read_text().splitlines():
         row = json.loads(line)
+        # Preserve the original 36 ZIP records unchanged.
+        if "zipBytes" in row:
+            row["outputBytes"] = row.pop("zipBytes")
+        if row["method"] == "folder":
+            assert row["inputBytes"] == row["outputBytes"]
+            assert min(row[k] for k in ("inspectionMs", "copyMs", "conflictMs")) > 0
+            assert row["inspectionMs"] + row["copyMs"] <= row["ms"] + 1
         versions.add(row["chromium"])
         assert row["deltaKiB"] == row["peakKiB"] - row["baselineKiB"] > 0
-        assert row["samples"] > 0 and row["zipBytes"] > 0 and row["ms"] > 0
+        assert row["samples"] > 0 and row["outputBytes"] > 0 and row["ms"] > 0
         assert row["inputBytes"] == row["count"] * (
             HERE.parent.parent / "assets/exportedPics" / row["fixture"]).stat().st_size
         groups[row["fixture"], row["count"], row["method"]].append(row)
@@ -30,17 +37,20 @@ def summarize(source):
             for method in METHODS:
                 trials = groups.pop((fixture, count, method))
                 assert sorted(r["repeat"] for r in trials) == [1, 2, 3]
-                assert len({r["zipBytes"] for r in trials}) == 1
+                assert len({r["outputBytes"] for r in trials}) == 1
                 extra = [r["deltaKiB"] / 1024 for r in trials]
                 times = [r["ms"] / 1000 for r in trials]
                 results[label, count, method] = dict(
                     fixture=fixture, count=count, method=method,
                     inputMiB=trials[0]["inputBytes"] / 2**20,
-                    zipMiB=trials[0]["zipBytes"] / 2**20,
+                    outputMiB=trials[0]["outputBytes"] / 2**20,
                     idleMiB=median(r["baselineKiB"] for r in trials) / 1024,
                     peakMiB=median(r["peakKiB"] for r in trials) / 1024,
                     extraMiB=median(extra), minExtra=min(extra), maxExtra=max(extra),
                     seconds=median(times), minSeconds=min(times), maxSeconds=max(times),
+                    inspectionMs=median(r["inspectionMs"] for r in trials) if method == "folder" else "",
+                    copyMs=median(r["copyMs"] for r in trials) if method == "folder" else "",
+                    conflictMs=median(r["conflictMs"] for r in trials) if method == "folder" else "",
                     maxGapMs=max(r["maxGapMs"] for r in trials))
     assert not groups
     return results
@@ -51,35 +61,34 @@ def change(a, b, key="extraMiB"):
 
 
 def exhibits(results):
-    memory, costs, peaks = [], [], []
+    tables = {name: [] for name in ("memory", "peak", "time", "size", "inspection")}
     for label in FIXTURES.values():
         bars = []
         for i, n in enumerate(COUNTS):
-            a, b = (results[label, n, m] for m in METHODS)
-            reduction = change(a, b)
-            print(f"{label} {n:3} | {a['extraMiB']:.1f} | {b['extraMiB']:.1f} | {reduction:.1f}%")
-            key = f"{label} & {n}"
-            memory.append(f"{key} & {a['extraMiB']:.1f} & {b['extraMiB']:.1f} & "
-                          f"{reduction:.1f}\\%")
-            costs.append(f"{key} & {a['zipMiB']:.2f} & {b['zipMiB']:.2f} & "
-                         f"{a['seconds']:.2f} & {b['seconds']:.2f}")
-            peaks.append(f"{key} & {a['inputMiB']:.1f} & {a['peakMiB']:.1f} & {b['peakMiB']:.1f} & "
-                         f"{change(a,b,'peakMiB'):.1f}\\%")
-            for j, r in enumerate((a, b)):
-                color = ("rust", "teal")[j]
+            group = [results[label, n, method] for method in METHODS]
+            blob, stream, folder = group
+            prefix = f"{label} & {n} & "
+            for table, metric, digits in (("memory", "extraMiB", 1), ("peak", "peakMiB", 1),
+                                          ("time", "seconds", 2), ("size", "outputMiB", 2)):
+                cells = [f"{r[metric]:.{digits}f}" for r in group]
+                if table == "memory":
+                    print(f"{label} {n} | " + " | ".join(cells))
+                if table == "peak":
+                    cells.insert(0, f"{blob['inputMiB']:.1f}")
+                tables[table].append(prefix + " & ".join(cells))
+            tables["inspection"].append(prefix + " & ".join(
+                f"{folder[k]:.1f}" for k in ("inspectionMs", "copyMs", "conflictMs")))
+            for j, r in enumerate(group):
                 bars.append(r"\barrow{%s}{%d}{%s}{%.2f}{%.2f}{%.2f}" % (
-                    color, 7 - i * 3 - j, n if j == 0 else "",
+                    ("rust", "teal", "blueink")[j], 10 - i * 4 - j, n if j == 1 else "",
                     r["extraMiB"], r["minExtra"], r["maxExtra"]))
         yield label + "bars", "\n".join(bars)
-    for name, rows in [("memoryRows", memory), ("costRows", costs), ("peakRows", peaks)]:
-        yield name, " \\\\\n".join(rows) + r" \\"
-    for label in FIXTURES.values():
-        a, b = (results[label, 200, m] for m in METHODS)
-        yield label + "saving", f"{change(a,b):.1f}\\%"
-        yield label + "peakSaving", f"{change(a,b,'peakMiB'):.1f}\\%"
-        yield label + "blob", f"{a['extraMiB']:.1f}"
-        yield label + "stream", f"{b['extraMiB']:.1f}"
-        yield label + "sizeChange", f"{-change(a,b,'zipMiB'):.2f}\\%"
+        yield label + "saving", f"{change(blob, stream):.1f}\\%"
+        yield label + "peakSaving", f"{change(blob, stream, 'peakMiB'):.1f}\\%"
+        for method, row in zip(METHODS, group):
+            yield label + method, f"{row['extraMiB']:.1f}"
+    for name, rows in tables.items():
+        yield name + "Rows", (" " + r"\\" + "\n").join(rows) + r" \\"
     yield "largestGap", str(max(r["maxGapMs"] for r in results.values()))
 
 

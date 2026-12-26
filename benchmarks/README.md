@@ -4,4 +4,4 @@ Esta carpeta reúne benchmarks automatizados de Batchpix y los informes que se g
 
 - [Manejo de memoria en el procesamiento por lotes](memory-management-improvements/README.md)
 - [Velocidad de exportación ZIP](streaming-zip-export/README.md)
-- [Memoria al exportar ZIP con Blob y streaming](zip-memory/README.md) · [Informe de cuatro páginas](zip-memory/batchpix-zip-memory.pdf)
+- [Memoria de exportación con ZIP y carpeta](export-memory/README.md) · [Informe de cinco páginas](export-memory/batchpix-export-memory.pdf)

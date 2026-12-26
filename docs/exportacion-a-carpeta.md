@@ -55,4 +55,6 @@ Sin conflictos, pasar directamente a la escritura. Si hay coincidencias, mostrar
 
 **Prueba de cierre.** Sustituir el selector por una carpeta real de OPFS en Chromium y comparar byte a byte JPEG, PNG, PPM, JSON e histogramas. Simular cancelación durante la copia, permisos revocados, falta de espacio y cambios externos. Comprobar que los archivos omitidos y ajenos permanecen intactos, que no se reprocesa y que el ZIP sigue disponible. Completar una prueba manual con el selector nativo y una carpeta temporal del sistema.
 
-**Seguimiento.** Evaluar la comparación visual de conflictos y ampliar el [benchmark de memoria](../benchmarks/zip-memory/README.md) con Folder usando los mismos lotes. Medir por separado la inspección y la copia, excluyendo el tiempo de decisión del usuario.
+**Mediciones.** El [benchmark de memoria](../benchmarks/export-memory/README.md) compara Folder con ambos exportadores ZIP. Mide por separado la inspección en vacío, la copia y una segunda inspección con todos los destinos ocupados. Excluye las decisiones del usuario.
+
+**Seguimiento.** Evaluar la comparación visual de conflictos.
