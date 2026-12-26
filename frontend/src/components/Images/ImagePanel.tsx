@@ -54,14 +54,14 @@ export default function ImagePanel({
 	};
 
 	return (
-		<section className="panel">
+		<section className="panel batch-panel">
 			<div className="panel-header">
 				<div className="panel-title-block">
 					<h2>Images</h2>
-					<p className="panel-subtitle">
+					<p className="panel-subtitle" aria-live="polite">
 						{exporting ? ("Exporting " + completed + " / " + exportTotal) : engineStatus === "processing"
 							? `Processing ${completed} / ${images.length}`
-							: `Total: ${images.length} · Status: ${engineStatus}`}
+							: `${images.length} ${images.length === 1 ? "file" : "files"}`}
 					</p>
 				</div>
 

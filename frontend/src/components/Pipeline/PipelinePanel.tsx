@@ -67,7 +67,7 @@ export default function PipelinePanel({
 	}
 
 	return (
-		<section className="panel">
+		<section id="pipeline-panel" className="panel">
 			<div className="panel-header">
 				<div className="panel-title-block">
 					<h2>Pipeline</h2>
@@ -97,12 +97,14 @@ export default function PipelinePanel({
 					</div>
 					<>
 						<button
-							className="btn btn-secondary"
-							title="Help"
+							className="btn help-tool"
+							title="Filter reference"
 							onClick={onOpenHelp}
 							aria-label="Help"
 						>
-							?
+							<svg viewBox="0 0 20 20" aria-hidden="true">
+								<path d="M10 5Q6 2 1.5 4v12Q6 14 10 17q4-3 8.5-1V4Q14 2 10 5v12" />
+							</svg>
 						</button>
 					</>
 				</div>

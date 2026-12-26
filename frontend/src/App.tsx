@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchMe, logout } from "./api/auth";
 import { checkBackendHealth, checkDatabaseHealth } from "./api/health";
 import "./App.css";
+import WorkspaceDivider from "./components/WorkspaceDivider";
 import ImagePanel from "./components/Images/ImagePanel";
 import { ModalsHost } from "./components/Modals/ModalsHost";
 import type { ActiveModal } from "./components/Modals/types";
@@ -126,6 +127,7 @@ function App({ engine }: { engine: EngineModule }) {
 					onUploadFiles={handleUploadFiles}
 				/>
 
+				<WorkspaceDivider />
 				<PipelinePanel
 					onCancel={cancelOperation}
 					potentialNameConflict={potentialNameConflict}

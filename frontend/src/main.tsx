@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App";
+import "./workspace.css";
 import { initEngine } from "./engineInitializers/initEngine";
 import { isDemo } from "./config";
 

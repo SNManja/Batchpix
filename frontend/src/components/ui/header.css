@@ -1,0 +1,56 @@
+.header-actions .header-tool,
+#pipeline-panel .panel-toolbar .help-tool {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 0 9px;
+	background: transparent;
+	color: var(--text);
+	border: 1px solid transparent;
+}
+
+.header-tool svg, .help-tool svg {
+	width: 17px;
+	height: 17px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.header-actions .header-auth,
+#pipeline-panel .panel-toolbar .help-tool {
+	color: var(--text-muted);
+}
+
+#pipeline-panel .panel-toolbar .help-tool { padding: 0; }
+
+.header-actions .header-tool:is(:hover, :focus-visible),
+#pipeline-panel .panel-toolbar .help-tool:is(:hover, :focus-visible) {
+	color: var(--text);
+	background: var(--panel-soft);
+	border-color: var(--border);
+}
+
+.header-actions .header-tool:active,
+#pipeline-panel .panel-toolbar .help-tool:active {
+	background: var(--selection);
+	color: var(--accent-hover);
+}
+
+.header-divider {
+	height: 18px;
+	width: 1px;
+	background: var(--border);
+}
+
+.header-user {
+	max-width: min(24vw, 240px);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+	font-size: 12px;
+	color: var(--text-muted);
+}

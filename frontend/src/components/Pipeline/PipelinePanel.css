@@ -1,3 +1,36 @@
+/* Horizontal rocker for the editor mode only. */
+#pipeline-panel .panel-header .switch {
+	width: 46px;
+	height: 24px;
+	padding: 2px;
+	background: var(--bg);
+	border-color: var(--border);
+}
+
+#pipeline-panel .panel-header .switch:hover {
+	border-color: var(--accent);
+}
+
+#pipeline-panel .panel-header .switch-thumb {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 18px;
+	background: var(--panel-soft);
+}
+
+#pipeline-panel .panel-header .switch-thumb::before {
+	content: "";
+	width: 2px;
+	height: 9px;
+	background: var(--accent);
+}
+
+#pipeline-panel .panel-header .switch.on .switch-thumb {
+	transform: translateX(20px);
+	background: var(--selection);
+}
+
 /* Make the panel fill its parent and layout vertically */
 .panel {
 	display: flex;
@@ -82,8 +115,8 @@
 /* Ensure CodeMirror editor fills the container */
 .pipeline-editor .cm-editor {
 	height: 100% !important;
-	background: #0b0b0c !important;
-	color: #e6eef6 !important;
+	background: var(--bg) !important;
+	color: var(--text) !important;
 	border-radius: 6px;
 	overflow: hidden;
 	/* allow text selection and pointer events */
@@ -115,7 +148,7 @@
 
 /* Line numbers gutter */
 .pipeline-editor .cm-gutters {
-	background-color: #0b0b0c !important;
+	background-color: var(--bg) !important;
 	color: #5b6168 !important;
 	border: none !important;
 	padding-right: 8px !important;

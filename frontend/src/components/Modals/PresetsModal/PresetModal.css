@@ -13,15 +13,15 @@
 }
 
 .preset-modal {
-	width: min(980px, 100%);
-	height: min(700px, calc(100vh - 48px));
+	width: min(960px, 100%);
+	height: min(740px, calc(100dvh - 48px));
 
 	display: flex;
 	flex-direction: column;
 
 	background: var(--panel-strong);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 0;
 	box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 	overflow: hidden;
 }
@@ -30,30 +30,34 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 16px;
+	gap: 10px;
 
-	padding: 16px 18px;
+	padding: 0 12px 0 16px;
 	border-bottom: 1px solid var(--border-soft);
 	background: var(--panel-strong);
 }
 
 .preset-modal__title {
 	margin: 0;
-	font-size: 1rem;
+	font-size: 11px;
 	font-weight: 600;
 	color: var(--text);
+	letter-spacing: .09em;
+	text-transform: uppercase;
 }
 
 .preset-modal__header-actions {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 2px;
 	flex-wrap: wrap;
+	flex: 1;
+	justify-content: center;
 }
 
 .preset-modal__tab {
-	height: 34px;
-	padding: 0 14px;
+	height: 43px;
+	padding: 0 12px;
 	border-radius: var(--radius-control);
 	border: 1px solid var(--border);
 	background: var(--panel-soft);
@@ -68,21 +72,21 @@
 
 /* hover SOLO si NO está activo */
 .preset-modal__tab:not(.preset-modal__tab--active):hover {
-	background: #343435;
-	border-color: #454546;
+	background: var(--hover);
+	border-color: var(--border);
 	color: var(--text);
 }
 
 .preset-modal__tab--active {
-	background: #3a3a3c;
+	background: var(--hover);
 	color: var(--text);
-	border-color: #4a4a4c;
+	border-color: var(--border);
 	cursor: default;
 }
 
 .preset-modal__close {
-	width: 34px;
-	height: 34px;
+	width: 28px;
+	height: 28px;
 	padding: 0;
 	border-radius: var(--radius-control);
 	border: 1px solid transparent;
@@ -90,6 +94,7 @@
 	color: var(--text-muted);
 	font-size: 1.3rem;
 	line-height: 1;
+	margin-left: auto;
 }
 
 .preset-modal__close:hover {
@@ -101,20 +106,20 @@
 .preset-modal__toolbar {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 140px;
-	gap: 12px;
+	gap: 8px;
 
-	padding: 14px 18px;
+	padding: 10px 14px;
 	border-bottom: 1px solid var(--border-soft);
 	background: var(--panel);
 }
 
 .preset-modal__search,
 .preset-modal__sort {
-	height: 40px;
-	padding: 0 14px;
+	height: 32px;
+	padding: 0 10px;
 	border-radius: var(--radius-control);
 	border: 1px solid var(--border);
-	background: #1c1c1d;
+	background: var(--panel-strong);
 	color: var(--text);
 	outline: none;
 }
@@ -125,13 +130,13 @@
 
 .preset-modal__search:focus,
 .preset-modal__sort:focus {
-	border-color: #4a4a4d;
+	border-color: var(--accent);
 }
 
 .preset-modal__content {
 	flex: 1 1 auto;
 	min-height: 0;
-	padding: 18px;
+	padding: 0;
 	overflow: auto;
 	background: var(--panel-strong);
 }
@@ -139,27 +144,30 @@
 .preset-modal__list {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 0;
 }
 
 .preset-card {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
-	gap: 16px;
-	padding: 14px 16px;
-	background: var(--panel);
-	border: 1px solid var(--border);
-	border-radius: 8px;
+	gap: 20px;
+	padding: 18px 22px;
+	background: var(--panel-strong);
+	border: 0;
+	border-radius: 0;
 	transition: border-color 150ms ease;
+	border-bottom: 1px solid var(--border-soft);
 }
 
 .preset-card:hover, .preset-card:focus-within {
-	border-color: #505054;
+	background: var(--panel);
+	box-shadow: inset 2px 0 var(--accent);
+	border-color: var(--border);
 }
 
 .preset-card__mark {
-	width: 56px;
+	width: 64px;
 	border-radius: var(--radius-control);
 }
 
@@ -175,10 +183,10 @@
 }
 
 .preset-card__description {
-	margin: 3px 0 0;
+	margin: 5px 0 0;
 	font-size: 14px;
-	line-height: 1.5;
-	color: #c2c2c6;
+	line-height: 1.4;
+	color: var(--text-muted);
 }
 
 .preset-card__meta {
@@ -198,8 +206,20 @@
 	justify-content: center;
 	gap: 7px;
 	padding: 0 12px;
+	min-height: 34px;
 	font-size: 13px;
 	transition: background-color 120ms, border-color 120ms, transform 120ms, box-shadow 120ms;
+}
+
+.preset-card__actions .btn-primary {
+	background: var(--selection);
+	border-color: transparent;
+	color: var(--accent-hover);
+}
+
+.preset-card__actions .btn-primary:is(:hover, :focus-visible) {
+	border-color: var(--accent);
+	color: var(--text);
 }
 
 .preset-card__actions .btn[aria-disabled="false"]:active {
@@ -235,7 +255,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.preset-card__actions .btn[aria-disabled="false"]:active {
+	.preset-card__actions .btn-primary {
+	background: var(--selection);
+	border-color: transparent;
+	color: var(--accent-hover);
+}
+
+.preset-card__actions .btn-primary:is(:hover, :focus-visible) {
+	border-color: var(--accent);
+	color: var(--text);
+}
+
+.preset-card__actions .btn[aria-disabled="false"]:active {
 		transform: none;
 	}
 	.preset-card__actions [aria-busy="true"] .preset-card__progress {
@@ -257,22 +288,22 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 14px 20px;
-	border-top: 1px solid rgba(255, 255, 255, 0.08);
+	padding: 8px 14px;
+	border-top: 1px solid var(--border-soft);
 	background: inherit;
 }
 
 .preset-modal__page-info {
 	font-size: 0.92rem;
-	color: rgba(255, 255, 255, 0.72);
+	color: var(--text-muted);
 }
 
 .preset-modal__page-btn {
 	min-width: 96px;
 	padding: 8px 14px;
-	border: 1px solid rgba(255, 255, 255, 0.12);
+	border: 1px solid var(--border);
 	border-radius: 10px;
-	background: rgba(255, 255, 255, 0.04);
+	background: var(--panel-soft);
 	color: inherit;
 	cursor: pointer;
 	transition:
@@ -303,6 +334,7 @@
 	}
 
 	.preset-modal__header {
+		padding: 10px 8px 0;
 		flex-direction: column;
 		align-items: stretch;
 	}
@@ -316,7 +348,7 @@
 	}
 
 	.preset-modal__content {
-		padding: 12px;
+		padding: 0;
 	}
 
 	.preset-card {
@@ -327,7 +359,7 @@
 	}
 
 	.preset-card__mark {
-		width: 42px;
+		width: 52px;
 	}
 
 	.preset-card__actions {
@@ -409,7 +441,7 @@
 	padding: 22px;
 	background: var(--panel);
 	color: var(--text);
-	border: 1px solid #454546;
+	border: 1px solid var(--border);
 	border-radius: 12px;
 	box-shadow: 0 16px 60px #0008;
 }
@@ -443,7 +475,7 @@
 
 .preset-delete p {
 	margin: 14px 0 22px;
-	color: #c2c2c6;
+	color: var(--text-muted);
 	line-height: 1.55;
 }
 

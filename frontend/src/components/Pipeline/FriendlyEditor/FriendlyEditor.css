@@ -111,7 +111,7 @@
 	width: min(252px, 94vw);
 	font-size: 12px;
 	line-height: 1.5;
-	border: 1px solid #454548;
+	border: 1px solid var(--border);
 	border-radius: 7px;
 	padding: 10px 12px;
 	box-shadow: 0 5px 18px #0006;
