@@ -74,12 +74,13 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	assert.deepEqual(await list(page), first);
 	await page.evaluate(() => {
 		window.showSaveFilePicker = undefined;
+		window.showDirectoryPicker = undefined;
 	});
 	await click("Download");
 	const zipOption = page.getByRole("button", { name: ".zip", exact: true });
 	await page.getByText(/browser doesn’t support ZIP export/).waitFor();
 	assert.ok(await zipOption.isDisabled());
-	assert.ok(await page.getByRole("button", { name: /Folder.*Coming soon/ }).isDisabled());
+	assert.ok(await page.getByRole("button", { name: "Folder", exact: true }).isDisabled());
 	await page.keyboard.press("Escape");
 	await page.getByRole("dialog").waitFor({ state: "hidden" });
 	await idle();
@@ -141,11 +142,28 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		return text;
 	}), "original");
 	assert.deepEqual(await list(page), first);
+	// Exercise the same processed JPEG, PNG, histograms and JSON through both exporters.
+	await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		window.showDirectoryPicker = () => root.getDirectoryHandle("folder-export", { create: true });
+	});
+	await click("Download");
+	await click("Folder");
+	await idle();
 	const zip = await saveZip(page);
 	await page.getByText("Saved test.zip", { exact: true }).waitFor();
 	for (const name of expected) {
 		const bytes = await zip.file(name).async("nodebuffer");
 		assert.equal(bytes.length, first[session + "/" + name]);
+		const exported = await page.evaluate(async path => {
+			const root = await navigator.storage.getDirectory();
+			let dir = await root.getDirectoryHandle("folder-export");
+			const parts = path.split("/");
+			if (parts.length === 2) dir = await dir.getDirectoryHandle(parts[0]);
+			const file = await (await dir.getFileHandle(parts.at(-1))).getFile();
+			return Array.from(new Uint8Array(await file.arrayBuffer()));
+		}, name);
+		assert.deepEqual(bytes, Buffer.from(exported));
 		if (name.endsWith(".json")) assert.ok(JSON.parse(bytes).greyscale);
 	}
 	await t.diagnostic("Rejected pipeline and quota failure retained the previous images, JSON and histograms");

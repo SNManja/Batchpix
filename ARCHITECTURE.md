@@ -26,14 +26,15 @@ flowchart TB
         Scheduler <-->|Pipeline e imagen activa| Bridge
         Bridge <-->|Una imagen por llamada| Engine
         Scheduler <-->|MemfsAccessor| FS
-        Hook -->|Download| Zip["zipExporter"]
+        Hook -->|Download| Zip["useExport"]
         Storage -->|Rutas y referencias| Zip
         OPFS -->|Lectura por bloques| Zip
         Scheduler --> Storage
         Engine -->|Aplica filtros| Pipeline["Pipeline"]
         Engine <-->|Lee entradas y escribe resultados| FS
     end
-    Zip -->|ZIP| Disk["Archivo elegido por el usuario"]
+    Zip -->|zipExporter| Disk["Archivo ZIP"]
+    Zip -->|folderExporter| Folder["Carpeta elegida"]
     subgraph Server["Servidor"]
         API["Fastify"] <-->|Knex| DB[("PostgreSQL")]
     end
@@ -66,6 +67,7 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 | Contexto seguro y aislamiento entre orígenes | `secure`, `isolated` | Acceso a las API restringidas y a la memoria compartida. |
 | Motor multihilo | `wasm`, `sharedMemory`, `workers` | Ejecución de WebAssembly en workers. La prueba de memoria crea una página compartida y comprueba que su búfer sea un `SharedArrayBuffer`. |
 | Almacenamiento del lote | `storage`, `locks`, `sessionIds` | Escritura en OPFS, protección entre pestañas mediante Web Locks e identificación de sesiones con `crypto.randomUUID()`. |
+| Exportación a carpeta (opcional) | `folderExport` | Disponibilidad de `showDirectoryPicker` al abrir Download. |
 | Exportación ZIP (opcional) | `zipExport` | Disponibilidad de `showSaveFilePicker` al abrir Download. |
 
 [main.tsx](frontend/src/main.tsx) comprueba primero el aislamiento. Si falta en la demo y ningún service worker controla la página, intenta registrar [coi-serviceworker.js](frontend/public/coi-serviceworker.js) y recargarla cuando esté listo. Así puede habilitar los hilos en GitHub Pages.
@@ -221,9 +223,19 @@ Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`
 
 ### Exportación por streaming
 
-El controlador entrega las entradas de OPFS a una estrategia [Exporter](frontend/src/export/Exporter.ts). Cada entrada contiene la ruta relativa y el identificador del archivo. Una futura estrategia de carpetas podrá recorrer las mismas entradas y reproducir la jerarquía de `stats/`.
+[useEngineController](frontend/src/hooks/useEngineController.ts) comparte el lote y la cancelación con [useExport](frontend/src/hooks/useExport.ts). [App](frontend/src/App.tsx) entrega el estado y las acciones a [ImagePanel](frontend/src/components/Images/ImagePanel.tsx). Al abrir Download, [DownloadButton](frontend/src/components/Images/DownloadButton.tsx) consulta `capabilities.zipExport` y `capabilities.folderExport` por separado. El clic llama al selector elegido antes de esperar otras operaciones.
 
-Al abrir Download, [DownloadButton](frontend/src/components/Images/DownloadButton.tsx) consulta `capabilities.zipExport`. Si falta la API, deshabilita la opción .zip y explica el motivo en rojo. El procesamiento y las vistas previas siguen disponibles. Folder permanece deshabilitada en gris mientras se implementa.
+Ambas estrategias reciben `OutputStorage.entries()`, una referencia por archivo y su ruta relativa. El lote permanece ocupado durante la selección del destino, la inspección, la revisión y la escritura. El contador de Folder excluye las entradas omitidas.
+
+#### Carpeta
+
+[FolderExporter](frontend/src/export/FolderExporter.ts) solicita permiso de lectura y escritura en el directorio elegido. [folderPlan](frontend/src/export/folderPlan.ts) inspecciona únicamente las rutas del lote y los nombres alternativos. Reserva también los nombres del lote para evitar colisiones internas. Las rutas se comparan sin distinguir mayúsculas y se normalizan en NFC. Un conflicto entre archivo y directorio permite volver a elegir destino.
+
+Cuando hay coincidencias, [ConflictDialog](frontend/src/components/Modals/ConflictDialog.tsx) devuelve las decisiones mediante una promesa. Los reemplazos se autorizan por archivo. Las estadísticas se resuelven individualmente. Si cambia un destino antes de empezar, se repite la revisión. Cancelar en esta etapa evita toda escritura.
+
+Al copiar, cada archivo se lee con `File.stream()`. La escritura se cierra después de comprobar de nuevo la identidad, el tamaño y la fecha del destino. La API carece de una operación atómica para comprobar y reemplazar. Una modificación simultánea puede pasar inadvertida, especialmente si conserva tamaño y fecha. Si se detecta un cambio, se detiene la copia. Cancelar conserva los archivos terminados y puede dejar una entrada vacía recién creada. El lote en OPFS sigue disponible para exportar.
+
+#### ZIP
 
 Al elegir .zip, [zipExporter](frontend/src/export/ZipExporter.ts) vuelve a comprobar la API y abre `showSaveFilePicker` durante el clic. Cerrar el selector cancela la operación sin mostrar un error.
 
@@ -240,16 +252,14 @@ classDiagram
         <<interface>>
         export(entries, options)
     }
-    class DirectoryExporter {
-        <<planned>>
-    }
     Exporter <|.. zipExporter
-    Exporter <|.. DirectoryExporter
-    useEngineController --> OutputStorage : entries
-    useEngineController --> zipExporter : export
+    Exporter <|.. folderExporter
+    useEngineController --> useExport
+    useExport --> OutputStorage : entries
+    useExport --> Exporter : export
 ```
 
-La estrategia de carpetas es una propuesta futura.
+El [plan de exportación a carpeta](docs/exportacion-a-carpeta.md) detalla los escenarios de prueba y las decisiones ante conflictos.
 
 ### Archivos PPM y vistas previas
 
@@ -265,7 +275,7 @@ Con las dependencias del frontend instaladas y `npm run demo` activo en el puert
 tools=$(mktemp -d)
 npm install --prefix "$tools" playwright@1.66.1
 "$tools/node_modules/.bin/playwright" install chromium
-NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{compatibility,previews,opfs,scheduler}.cjs
+NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{compatibility,folder,previews,opfs,scheduler}.cjs
 ```
 
 Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La [prueba de compatibilidad](frontend/tests/browser/compatibility.cjs) simula fallos críticos, comprueba que el navegador omita la descarga del motor y verifica que la falta del selector ZIP permita iniciar la aplicación. La [prueba de vistas previas](frontend/tests/browser/previews.cjs) cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. La [prueba de OPFS](frontend/tests/browser/opfs.cjs) verifica el contenido de las carpetas, el borrado, el aislamiento entre pestañas y la conservación de resultados ante errores de validación, acceso y cuota simulada. La [prueba del scheduler](frontend/tests/browser/scheduler.cjs) inspecciona las llamadas al motor, los temporales por imagen y la cancelación con recuperación del lote anterior. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.

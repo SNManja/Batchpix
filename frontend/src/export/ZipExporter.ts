@@ -7,7 +7,7 @@ type SavePicker = (options: {
 }) => Promise<FileSystemFileHandle>;
 
 export const zipExporter: Exporter = {
-	async export(entries, { suggestedName, signal, onProgress }) {
+	async export(entries, { suggestedName, signal, onProgress, onPhase }) {
 		const browser = window as Window & { showSaveFilePicker?: SavePicker };
 		if (!browser.showSaveFilePicker) {
 			throw new Error("Saving ZIP files requires a browser with a file save picker. Your results are still available in this tab.");
@@ -25,6 +25,7 @@ export const zipExporter: Exporter = {
 		}
 
 		signal.throwIfAborted();
+		onPhase?.("writing");
 		const output = await destination.createWritable();
 		try {
 			// Commit only after the central directory has been written successfully.
