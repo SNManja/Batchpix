@@ -236,19 +236,20 @@ In the React application, images stay in the browser throughout processing. The 
 ```mermaid
 flowchart TB
     subgraph Browser
-        UI[React] <-->|Actions and progress| Controller[useEngineController]
-        Controller --> Scheduler[BatchScheduler]
+        UI[App] <-->|Actions and progress| Controller[useEngineController]
+        Controller --> Scheduler[BatchScheduler.ts]
         Files[Selected files] --> Scheduler
-        Scheduler <-->|Create pipeline once, process one image per call| Bridge[WebAssembly bridge]
-        Bridge --> Engine[C++ Pipeline]
+        Scheduler <-->|Create pipeline once, process one image per call| Bridge[wasm_bridge.cpp]
+        Bridge --> Engine[processSingleImage]
+        Engine -->|Apply filters| Pipeline[Pipeline]
         Scheduler <-->|Stage and remove temporary files| FS[(MEMFS)]
         Engine <-->|Active image and statistics| FS
         Scheduler -->|Save each result| Store[OutputStorage]
         Store --> OPFS[(Origin private file system)]
-        Files --> Viewer[Selected comparison]
+        Files --> Viewer[useImagePreview]
         OPFS --> Viewer
-        Viewer --> UI
-        Controller --> Export[ZipExporter]
+        Viewer --> ImageViewer[ImageViewer] --> UI
+        Controller --> Export[zipExporter]
         Store -->|Paths and handles| Export
         OPFS -->|File streams| Export
     end
@@ -264,41 +265,51 @@ flowchart TB
 
 ### Image processing in the browser
 
-The [React controller](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, the [scheduler](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [WebAssembly bridge](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
+[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
 
 ```mermaid
 sequenceDiagram
-    participant S as BatchScheduler
-    participant B as WASM bridge
+    participant C as useEngineController
+    participant S as BatchScheduler.ts
+    participant B as wasm_bridge.cpp
     participant F as MEMFS
-    participant O as OutputStorage in OPFS
+    participant O as OutputStorage
+    C->>S: runBatch with onProgress callback
     S->>B: createPipeline(document, names)
-    B-->>S: Pipeline handle and output names or error
-    opt Validation succeeded
+    alt Validation failed
+        B-->>S: Validation error
+        S-->>C: Reject batch with error
+    else Validation succeeded
+        B-->>S: Pipeline handle and output names
+        S->>O: OutputStorage.create()
+        S-->>C: onProgress(items, 0)
         loop Each input in selection order
-            S->>F: Stage one file in /pics
+            S->>F: MemfsAccessor.loadInput(image)
             S->>B: processImage(pipeline, name, callback)
             B->>F: Worker writes image and statistics to /output
             B-->>S: Completion callback
-            S->>O: Save outputs and await file closure
-            S->>F: Remove temporary files
-            S-->>S: Publish progress and result handle
+            S->>O: save(memfs.outputs())
+            S->>O: image(outputs[index])
+            O-->>S: FileSystemFileHandle
+            S->>F: MemfsAccessor.clearTemporaryFiles()
+            S-->>C: onProgress(items, completed)
         end
-        S->>B: Release pipeline handle
+        S->>B: pipeline.delete()
+        S-->>C: Return completed batch storage
     end
 ```
 
-The [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
+[MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
 
 ### Storage and previews
 
 Processing requires HTTPS or localhost, the Origin Private File System (OPFS) and Web Locks. Each batch has its own [workspace](frontend/src/storage/workspace.ts). A lock protects active batches in other tabs during startup cleanup. [OutputStorage](frontend/src/storage/OutputStorage.ts) saves images at the workspace root and optional statistics under `stats/`. Once every file is saved, the controller releases the previous workspace. **Clear** removes the current workspace. After a tab closes, the next launch can remove its abandoned files.
 
-The [viewer hook](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
+[useImagePreview](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
 
 ### Streaming ZIP export
 
-**Download** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. The current [ZipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app shows a warning and retains the results in the current tab.
+**Download** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. [zipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app shows a warning and retains the results in the current tab.
 
 ```mermaid
 flowchart LR

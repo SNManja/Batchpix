@@ -9,27 +9,28 @@ Esta guía describe la aplicación React y el motor de Batchpix. El [README](REA
 ```mermaid
 flowchart TB
     subgraph Browser["Navegador"]
-        UI["React 19 + TypeScript"]
+        UI["App"]
         Hook["useEngineController"]
-        Bridge["Bridge de Emscripten"]
-        Engine["Motor C++ en WASM"]
+        Bridge["wasm_bridge.cpp"]
+        Engine["processSingleImage"]
         FS[("MEMFS")]
         Files["File del selector"] -->|Original| Preview["useImagePreview"]
         FS -->|Ejemplo seleccionado| Preview
         FS -->|Salidas de la imagen activa| Storage["OutputStorage"]
         Storage --> OPFS[("OPFS")]
         OPFS -->|Resultado seleccionado| Preview
-        Preview -->|URL temporal| UI
+        Preview -->|URL temporal| Viewer["ImageViewer"] --> UI
         UI <-->|Acciones y estado| Hook
         UI <-->|Filtros y formatos de salida| Bridge
-        Hook <-->|Selección y progreso| Scheduler["BatchScheduler"]
+        Hook <-->|Selección y progreso| Scheduler["BatchScheduler.ts"]
         Scheduler <-->|Pipeline e imagen activa| Bridge
         Bridge <-->|Una imagen por llamada| Engine
         Scheduler <-->|MemfsAccessor| FS
-        Hook -->|Download| Zip["ZipExporter"]
+        Hook -->|Download| Zip["zipExporter"]
         Storage -->|Rutas y referencias| Zip
         OPFS -->|Lectura por bloques| Zip
         Scheduler --> Storage
+        Engine -->|Aplica filtros| Pipeline["Pipeline"]
         Engine <-->|Lee entradas y escribe resultados| FS
     end
     Zip -->|ZIP| Disk["Archivo elegido por el usuario"]
@@ -62,7 +63,7 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 |---|---|
 | [App](frontend/src/App.tsx) | Mantiene el usuario, el estado de autenticación, la imagen seleccionada, el modal activo y la referencia al editor. |
 | [useEngineController](frontend/src/hooks/useEngineController.ts) | Mantiene el catálogo, permite cancelar la ejecución y restaura el lote anterior si algo falla. |
-| [BatchScheduler](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
+| [runBatch](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
 | [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, lee ejemplos bajo demanda y entrega las salidas temporales una por una. |
 | [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
 | [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
@@ -205,7 +206,7 @@ Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`
 
 El controlador entrega las entradas de OPFS a una estrategia [Exporter](frontend/src/export/Exporter.ts). Cada entrada contiene la ruta relativa y el identificador del archivo. Una futura estrategia de carpetas podrá recorrer las mismas entradas y reproducir la jerarquía de `stats/`.
 
-[ZipExporter](frontend/src/export/ZipExporter.ts) abre `showSaveFilePicker` durante el clic en Download. Si falta esa API, la interfaz informa la limitación y conserva el lote. Cerrar el selector cancela la operación sin mostrar un error.
+[zipExporter](frontend/src/export/ZipExporter.ts) abre `showSaveFilePicker` durante el clic en Download. Si falta esa API, la interfaz informa la limitación y conserva el lote. Cerrar el selector cancela la operación sin mostrar un error.
 
 zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
 
@@ -223,13 +224,13 @@ classDiagram
     class DirectoryExporter {
         <<planned>>
     }
-    Exporter <|.. ZipExporter
+    Exporter <|.. zipExporter
     Exporter <|.. DirectoryExporter
     useEngineController --> OutputStorage : entries
-    useEngineController --> ZipExporter : export
+    useEngineController --> zipExporter : export
 ```
 
-`ZipExporter` representa el objeto `zipExporter`. La estrategia de carpetas es una propuesta futura.
+La estrategia de carpetas es una propuesta futura.
 
 ### Archivos PPM y vistas previas
 
