@@ -90,8 +90,8 @@ export default function ImagePanel({
 						onChange={onFilesSelected}
 						multiple
 					/>
-					{engineStatus === "processing" || exporting ? (
-						<button className="btn btn-secondary" onClick={onCancel} disabled={exporting && completed === exportTotal}>Cancel</button>
+					{exporting ? (
+						<button className="btn btn-secondary" onClick={onCancel} disabled={completed === exportTotal}>Cancel</button>
 					) : (
 						<button
 							className="btn btn-secondary"

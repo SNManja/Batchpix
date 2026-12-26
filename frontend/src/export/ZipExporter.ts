@@ -20,7 +20,7 @@ export const zipExporter: Exporter = {
 				types: [{ description: "ZIP archive", accept: { "application/zip": [".zip"] } }],
 			});
 		} catch (error) {
-			if (error instanceof DOMException && error.name === "AbortError") return;
+			if (error instanceof DOMException && error.name === "AbortError") return null;
 			throw error;
 		}
 
@@ -44,6 +44,7 @@ export const zipExporter: Exporter = {
 			await zip.close();
 			signal.throwIfAborted();
 			await output.close();
+			return { name: destination.name };
 		} catch (error) {
 			await output.abort().catch(() => {});
 			throw error;

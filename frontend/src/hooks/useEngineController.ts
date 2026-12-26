@@ -120,11 +120,18 @@ export function useEngineController(
 		setCompleted(0);
 		setExportTotal(results.size);
 		try {
-			await zipExporter.export(results.entries(), {
+			const saved = await zipExporter.export(results.entries(), {
 				suggestedName: "output-" + formattedTimestamp(),
 				signal: controller.signal,
 				onProgress: setCompleted,
 			});
+			if (saved) {
+				showToast({
+					type: "success",
+					title: "Export completed",
+					message: `Saved ${saved.name}`,
+				});
+			}
 		} catch (error) {
 			if (controller.signal.aborted) return;
 			showToast({

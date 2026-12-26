@@ -127,6 +127,7 @@ function App({ engine }: { engine: EngineModule }) {
 				/>
 
 				<PipelinePanel
+					onCancel={cancelOperation}
 					potentialNameConflict={potentialNameConflict}
 					engine={engine}
 					showToast={showToast}

@@ -7,5 +7,5 @@ export interface ExportOptions {
 }
 
 export interface Exporter {
-	export(entries: Iterable<OutputEntry>, options: ExportOptions): Promise<void>;
+	export(entries: Iterable<OutputEntry>, options: ExportOptions): Promise<{ name: string } | null>;
 }
