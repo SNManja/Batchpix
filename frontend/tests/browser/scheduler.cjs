@@ -57,10 +57,13 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await click(names[0]);
 	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
 	await page.getByRole("button", { name: "JSON", exact: true }).click();
-	async function start(config) {
+	async function edit(config) {
 		await page.locator(".cm-content").click();
 		await page.keyboard.press("ControlOrMeta+a");
 		await page.keyboard.insertText(JSON.stringify(config));
+	}
+	async function start(config) {
+		await edit(config);
 		await click("Process");
 	}
 	await start({ pipeline: [{ filter: "blur", params: { size: 4 } }] });
@@ -92,5 +95,29 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await start({ pipeline: [{ filter: "invert" }], statistics: {} });
 	await page.getByText(/would both generate stats\/0_stats.json/).waitFor();
 	assert.equal(await page.evaluate(() => trace.images.length), 12);
+	await t.test("Live preview debounces edits and runs the entire batch once", async () => {
+		await click("Remove 0.ppm");
+		await idle();
+		await page.evaluate(() => { window.pauseAt = null; });
+		const live = page.getByRole("switch", { name: "Live preview" });
+		assert.equal(await live.isChecked(), false);
+		await page.getByText("Live preview", { exact: true }).hover();
+		await page.getByRole("tooltip").filter({ hasText: "Automatically processes all images" }).waitFor();
+		await live.click();
+		await edit({ pipeline: [] });
+		await page.waitForTimeout(450);
+		const before = await page.evaluate(() => trace.validated);
+		await edit({ pipeline: [{ filter: "invert" }] });
+		await edit({ pipeline: [], output_extension: "ppm" });
+		await page.waitForFunction(() => trace.images.length >= 22);
+		await idle();
+		await page.waitForTimeout(450);
+		assert.equal(await page.evaluate(() => trace.validated), before + 1);
+		assert.deepEqual(await page.evaluate(() => trace.images.slice(12).map(i => i.name)), names);
+		await edit({ pipeline: [{ filter: "invert" }] });
+		await live.click();
+		await page.waitForTimeout(450);
+		assert.equal(await page.evaluate(() => trace.validated), before + 1);
+	});
 	assert.deepEqual(errors, []);
 });

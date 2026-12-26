@@ -226,3 +226,35 @@
 .pipeline-footer {
 	padding-top: 8px;
 }
+
+.live-preview {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin-right: auto;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.live-preview input {
+	appearance: none;
+	margin: 0;
+	width: 30px;
+	height: 17px;
+	border-radius: 12px;
+	background: #586172;
+	cursor: pointer;
+}
+
+.live-preview input::before {
+	content: "";
+	display: block;
+	margin: 3px;
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	background: white;
+}
+
+.live-preview input:checked { background: var(--accent); }
+.live-preview input:checked::before { transform: translateX(13px); }

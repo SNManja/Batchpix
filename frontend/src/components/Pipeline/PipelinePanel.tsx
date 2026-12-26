@@ -1,8 +1,9 @@
+import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
 import { getOutputFormats } from "../../imageFormats";
 import { features } from "../../config";
 import { FeatureButton } from "../ui/FeatureButton";
 import { pipelineError } from "./pipelineValidation";
-import type React from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { EngineModule } from "../../wasm";
 import type { ShowToast } from "../../hooks/useToast";
 import { usePipelineEditor, type EditorHandle } from "../../hooks/usePipelineEditor";
@@ -14,9 +15,12 @@ import { PipelineEditor } from "./PipelineEditor.tsx";
 // Import CSS that enforces the dark theme for the editor container
 import "./PipelinePanel.css";
 
+const liveDelay = 350;
+
 export type PipelinePanelProps = {
 	// ahora el pipeline es requerido (no opcional) para coincidir con la firma de App
 	handleEngineStart: (json_pipeline: string) => void;
+	hasImages: boolean;
 	busy: boolean;
 	onCancel: () => void;
 	potentialNameConflict: boolean;
@@ -32,6 +36,7 @@ export type PipelinePanelProps = {
 export default function PipelinePanel({
 	handleEngineStart,
 	onCancel,
+	hasImages,
 	busy,
 	potentialNameConflict,
 	engineStatus,
@@ -48,7 +53,34 @@ export default function PipelinePanel({
 	const actionDisabled = busy && !processing;
 	const error = pipelineError(text, getOutputFormats(engine));
 
+	const [live, setLive] = useState(false);
+	const liveInfo = useEditorTooltip(
+		`Automatically processes all images ${liveDelay} ms after your last pipeline change. This updates the results available for download.`,
+	);
+	const handled = useRef(text);
+	const runLatest = useEffectEvent(() => {
+		if (!live || busy || error || !hasImages || handled.current === text) return;
+		handled.current = text;
+		handleEngineStart(text);
+	});
+
+	useEffect(() => {
+		if (!live || error || !hasImages) {
+			handled.current = text;
+			return;
+		}
+		// Edits during a batch wait for the engine to become idle.
+		if (busy || handled.current === text) return;
+		const timer = window.setTimeout(runLatest, liveDelay);
+		return () => window.clearTimeout(timer);
+	}, [live, busy, text, error, hasImages]);
+
 	function handleProcessClick() {
+		handled.current = text;
+		if (processing) {
+			onCancel();
+			return;
+		}
 		if (busy) return;
 		if (error) {
 			showToast({ type: "warning", title: "Check your pipeline", message: error });
@@ -126,6 +158,14 @@ export default function PipelinePanel({
 				</div>
 
 				<div className="pipeline-footer">
+					<label className="live-preview" onMouseEnter={liveInfo.trigger.onMouseEnter} onMouseLeave={liveInfo.hide}>
+						<input type="checkbox" role="switch" checked={live}
+							aria-describedby={liveInfo.trigger["aria-describedby"]}
+							onFocus={liveInfo.trigger.onFocus} onBlur={liveInfo.hide} onKeyDown={liveInfo.trigger.onKeyDown}
+							onChange={event => setLive(event.target.checked)} />
+						Live preview
+					</label>
+					{liveInfo.tooltip}
 					<span className="pipeline-meta">{setLog()}</span>
 
 					<div
@@ -146,7 +186,7 @@ export default function PipelinePanel({
 						</FeatureButton>
 						<button
 							className="btn btn-white"
-							onClick={processing ? onCancel : handleProcessClick}
+							onClick={handleProcessClick}
 							disabled={actionDisabled}
 							style={{
 								opacity: actionDisabled ? 0.5 : 1,

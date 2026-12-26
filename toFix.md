@@ -151,7 +151,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 ### Procesamiento y edición
 
 - **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
-- **Procesamiento en tiempo real de una imagen.** Evaluar una vista previa que se actualice al ajustar filtros sobre la imagen seleccionada, sin reprocesar el lote. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
+- **Live preview para una sola imagen.** Evaluar una opción para procesar solo la imagen seleccionada al editar la pipeline. Conservar el último lote descargable hasta pulsar Process. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
 - **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
 
 ### Presets y comunidad
