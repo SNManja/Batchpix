@@ -14,7 +14,8 @@ Pendientes de exportación
 
 - [ ] Evaluar alternativas para navegadores sin `showSaveFilePicker`.
 - [ ] Exportar directamente a una carpeta elegida por el usuario cuando el navegador lo permita. Gestionar permisos revocados y archivos externos eliminados. Evitar sobrescribir archivos existentes sin autorización.
-- [ ] Medir la RAM del exportador por streaming. Se midieron los [picos de memoria](benchmarks/memory-management-improvements/README.md) antes de cambiar el exportador y la [velocidad de escritura por bloques](benchmarks/streaming-zip-export/README.md).
+- [x] Medir la RAM del exportador por streaming.
+  - **Verificado sobre `9663751`.** El [estudio de memoria del ZIP](benchmarks/zip-memory/README.md) comparó Blob y streaming en 36 exportaciones en Chromium con JPEG y PPM, de 20 a 200 archivos. Se verificó cada archivo extraído byte a byte. Para 200 JPEG (ZIP de 941 MiB) la mediana del pico adicional bajó de 4727,3 a 169,2 MiB de PSS. En 20 PPM, Blob consumió menos. Ver también [memoria del procesamiento](benchmarks/memory-management-improvements/README.md) y [velocidad de exportación](benchmarks/streaming-zip-export/README.md).
 
 ## Cambios chicos verificados
 
