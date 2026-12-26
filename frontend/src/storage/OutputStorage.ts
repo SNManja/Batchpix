@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import { createWorkspace, type Workspace } from "./workspace";
 
 type OutputFile = { name: string; stats: boolean; bytes: Uint8Array<ArrayBuffer> };
@@ -63,23 +62,11 @@ export class OutputStorage {
 		this.files.clear();
 	}
 
-	async download(filename: string) {
-		const zip = new JSZip();
-		for (const [path, handle] of this.files) {
-			const file = await handle.getFile();
-			zip.file(path, await file.arrayBuffer());
-		}
-		if (!this.files.size) throw new Error("Process images before downloading.");
-		const blob = await zip.generateAsync({
-			type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 },
-		});
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = filename;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	entries(): IterableIterator<[string, FileSystemFileHandle]> {
+		return this.files.entries();
+	}
+
+	get size() {
+		return this.files.size;
 	}
 }

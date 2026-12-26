@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { resolve } = require("node:path");
 const { readFile } = require("node:fs/promises");
-const JSZip = require("jszip");
+const saveZip = require("./saveZip.cjs");
 
 test("only selected images own preview URLs throughout a WASM batch", async t => {
 	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -114,9 +114,7 @@ test("only selected images own preview URLs throughout a WASM batch", async t =>
 	await select(names[1], 2);
 	await click("Remove thinking.jpeg");
 	await select(names[2], 2);
-	const downloading = page.waitForEvent("download");
-	await click("Download");
-	const zip = await JSZip.loadAsync(await readFile(await (await downloading).path()));
+	const zip = await saveZip(page);
 	assert.deepEqual(Object.keys(zip.files).filter(name => !name.includes("/")).sort(), ["bridge.png", "miles.png"]);
 	await clear();
 	await t.diagnostic("Reprocessing, rapid selection, removal and ZIP contents passed");

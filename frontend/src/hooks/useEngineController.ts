@@ -1,3 +1,4 @@
+import { zipExporter } from "../export/ZipExporter";
 import { PipelineError, StorageError, runBatch } from "../engine/BatchScheduler";
 import type { OutputStorage } from "../storage/OutputStorage";
 import { cleanAbandonedSessions } from "../storage/workspace";
@@ -19,7 +20,8 @@ type UseEngineControllerResult = {
 	deleteImage: (id: string) => Promise<boolean>;
 	busy: boolean;
 	completed: number;
-	cancelBatch: () => void;
+	exportTotal: number;
+	cancelOperation: () => void;
 	handleEngineStart: (jsonPipeline: string) => void;
 };
 
@@ -34,7 +36,8 @@ export function useEngineController(
 	const [engineError, setEngineError] = useState<string | null>(null);
 
 	const [transferring, setTransferring] = useState(false);
-	const busy = transferring || engineStatus === "processing";
+	const [exportTotal, setExportTotal] = useState(0);
+	const busy = exportTotal > 0 || transferring || engineStatus === "processing";
 	const storage = useRef<OutputStorage | null>(null);
 	const active = useRef<AbortController | null>(null);
 	const [completed, setCompleted] = useState(0);
@@ -106,19 +109,32 @@ export function useEngineController(
 	}
 
 	async function downloadOutputFolder() {
-		if (busy) return;
-		setTransferring(true);
+		if (busy || active.current) return;
+		const results = storage.current;
+		if (!results?.size) {
+			showToast({ type: "warning", title: "No results", message: "Process images before downloading." });
+			return;
+		}
+		const controller = new AbortController();
+		active.current = controller;
+		setCompleted(0);
+		setExportTotal(results.size);
 		try {
-			if (!storage.current) throw new Error("Process images before downloading.");
-			await storage.current.download(`output-${formattedTimestamp()}.zip`);
+			await zipExporter.export(results.entries(), {
+				suggestedName: "output-" + formattedTimestamp(),
+				signal: controller.signal,
+				onProgress: setCompleted,
+			});
 		} catch (error) {
+			if (controller.signal.aborted) return;
 			showToast({
 				type: "error",
 				title: "Download failed",
 				message: error instanceof Error ? error.message : "Try downloading again.",
 			});
 		} finally {
-			setTransferring(false);
+			active.current = null;
+			setExportTotal(0);
 		}
 	}
 
@@ -212,7 +228,8 @@ export function useEngineController(
 	return {
 		busy,
 		completed,
-		cancelBatch: () => active.current?.abort(),
+		exportTotal,
+		cancelOperation: () => active.current?.abort(),
 		images,
 		potentialNameConflict,
 		engineStatus,

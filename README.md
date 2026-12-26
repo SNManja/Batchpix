@@ -55,7 +55,7 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
-To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). Use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
+To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
 
 ![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
 
@@ -197,7 +197,7 @@ For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and
 
 **Sampling and borders.** Convolutions use centered padding to preserve image dimensions at stride 1. Increase `stride` to sample fewer positions, use `scale` and `offset` to adjust the response, and choose a border mode to control how the kernel samples beyond the image.
 
-**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime.
+**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/image.h) caps parallel work at four workers to avoid exhausting the pool.
 
 ### Color and precision
 
@@ -215,16 +215,23 @@ In the React application, images stay in the browser throughout processing. The 
 ```mermaid
 flowchart TB
     subgraph Browser
-        UI["React + TypeScript"]
-        Bridge["WebAssembly bridge"]
-        Engine["C++ processing engine"]
-        FS[("MEMFS")]
-        UI <-->|Filter metadata, pipeline JSON and callbacks| Bridge
-        Bridge <-->|Batch call and return| Engine
-        UI <-->|Inputs and temporary outputs| FS
-        UI <-->|Saved outputs and previews| OPFS[("Private browser storage")]
-        Engine <-->|Read inputs and write results| FS
+        UI[React] <-->|Actions and progress| Controller[useEngineController]
+        Controller --> Scheduler[BatchScheduler]
+        Files[Selected files] --> Scheduler
+        Scheduler <-->|Create pipeline once, process one image per call| Bridge[WebAssembly bridge]
+        Bridge --> Engine[C++ Pipeline]
+        Scheduler <-->|Stage and remove temporary files| FS[(MEMFS)]
+        Engine <-->|Active image and statistics| FS
+        Scheduler -->|Save each result| Store[OutputStorage]
+        Store --> OPFS[(Origin private file system)]
+        Files --> Viewer[Selected comparison]
+        OPFS --> Viewer
+        Viewer --> UI
+        Controller --> Export[ZipExporter]
+        Store -->|Paths and handles| Export
+        OPFS -->|File streams| Export
     end
+    Export -->|ZIP stream| Disk[User-selected file]
     subgraph Server
         API["Fastify API"] <-->|Knex.js| DB[("PostgreSQL")]
     end
@@ -236,35 +243,56 @@ flowchart TB
 
 ### Image processing in the browser
 
-React and the C++ engine share Emscripten’s in-memory filesystem (MEMFS). The bridge receives the pipeline as JSON. The [scheduler](frontend/src/engine/BatchScheduler.ts) creates one validated pipeline and processes the selection in order. You can compare completed images while later images are processing. Cancel waits for the current operation to finish and restores the previous batch.
+The [React controller](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, the [scheduler](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [WebAssembly bridge](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
 
 ```mermaid
 sequenceDiagram
-    participant UI as React
-    participant FS as MEMFS
-    participant O as OPFS
-    participant B as WebAssembly bridge
-    participant C as C++ engine
-    UI->>B: createPipeline(document, names)
-    B->>C: Construct Pipeline and check output names
-    B-->>UI: Handle and output names or validation error
-    loop Each image after successful validation
-        UI->>FS: Load one file into /pics
-        UI->>B: processImage(pipeline, name, callback)
-        B->>C: processSingleImage on a worker
-        C->>FS: Write image and statistics to /output
-        B-->>UI: Notify completion
-        UI->>O: Save files from MEMFS
-        UI->>FS: Remove temporary files
+    participant S as BatchScheduler
+    participant B as WASM bridge
+    participant F as MEMFS
+    participant O as OutputStorage in OPFS
+    S->>B: createPipeline(document, names)
+    B-->>S: Pipeline handle and output names or error
+    opt Validation succeeded
+        loop Each input in selection order
+            S->>F: Stage one file in /pics
+            S->>B: processImage(pipeline, name, callback)
+            B->>F: Worker writes image and statistics to /output
+            B-->>S: Completion callback
+            S->>O: Save outputs and await file closure
+            S->>F: Remove temporary files
+            S-->>S: Publish progress and result handle
+        end
+        S->>B: Release pipeline handle
     end
-    UI->>B: Release pipeline handle
 ```
 
-Processing requires HTTPS or localhost, OPFS and Web Locks. The [output store](frontend/src/storage/OutputStorage.ts) keeps the previous batch available until all new files have been saved. The viewer loads just the selected comparison and converts PPM files to temporary PNG previews. Download reads the saved files into a ZIP. Clear removes the private batch folder. Closing the tab leaves it for cleanup on the next launch.
+The [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
 
-An invalid pipeline or a duplicate output path stops processing before the first image. When statistics are enabled, use distinct base names even with Auto, since the JSON filenames omit the image extension.
+### Storage and previews
 
-Follow the code in the [React controller](frontend/src/hooks/useEngineController.ts), [MEMFS accessor](frontend/src/memfs/MemfsAccessor.ts), [WebAssembly bridge](engine/wasm/wasm_bridge.cpp) and [C++ batch pipeline](engine/src/cli/pipeline_via_JSON.cpp).
+Processing requires HTTPS or localhost, the Origin Private File System (OPFS) and Web Locks. Each batch has its own [workspace](frontend/src/storage/workspace.ts). A lock protects active batches in other tabs during startup cleanup. [OutputStorage](frontend/src/storage/OutputStorage.ts) saves images at the workspace root and optional statistics under `stats/`. Once every file is saved, the controller releases the previous workspace. **Clear** removes the current workspace. After a tab closes, the next launch can remove its abandoned files.
+
+The [viewer hook](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
+
+### Streaming ZIP export
+
+**Download** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. The current [ZipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app shows a warning and retains the results in the current tab.
+
+```mermaid
+flowchart LR
+    A[Choose destination] --> B[Open writable file]
+    B --> C[Read one OPFS entry as a stream]
+    C --> D[Append ZIP entry and report progress]
+    D -->|More entries| C
+    D -->|Last entry| E[Write central directory and close file]
+    C -->|Cancel or failure| F[Abort pending writes and retain batch]
+    D -->|Cancel or failure| F
+```
+
+zip.js stores JPEG and PNG bytes directly and requests DEFLATE level 6 for PPM and JSON. The counter includes statistics. Each write can wait for the destination to catch up. Buffers hold data in transit and ZIP metadata grows with the entry count. The app never assembles a complete ZIP Blob. Cancel before finalization to discard pending writes and retry from the same results.
+
+See the [batch memory study](benchmarks/memory-management-improvements/README.md) and [ZIP export comparison](benchmarks/streaming-zip-export/README.md) for measurements and reproduction steps.
 
 ### Accounts and presets
 
@@ -374,7 +402,7 @@ cp build/web/engine.js build/web/engine.wasm build/web/engine.data frontend/wasm
 ## Dependencies and testing
 
 - **Engine I/O** — nlohmann/json parses pipeline definitions. stb_image and stb_image_write handle PNG and JPEG files.
-- **Browser tools** — CodeMirror provides JSON editing and JSZip packages batch downloads.
+- **Browser tools** — CodeMirror provides JSON editing and zip.js streams batch downloads.
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
 - **CI** — GitHub Actions builds the native and WebAssembly targets and runs the native Catch2 suite. The deployment job publishes the demo after both jobs pass.
 

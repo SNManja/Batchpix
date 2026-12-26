@@ -26,9 +26,13 @@ flowchart TB
         Scheduler <-->|Pipeline e imagen activa| Bridge
         Bridge <-->|Una imagen por llamada| Engine
         Scheduler <-->|MemfsAccessor| FS
+        Hook -->|Download| Zip["ZipExporter"]
+        Storage -->|Rutas y referencias| Zip
+        OPFS -->|Lectura por bloques| Zip
         Scheduler --> Storage
         Engine <-->|Lee entradas y escribe resultados| FS
     end
+    Zip -->|ZIP| Disk["Archivo elegido por el usuario"]
     subgraph Server["Servidor"]
         API["Fastify"] <-->|Knex| DB[("PostgreSQL")]
     end
@@ -60,7 +64,7 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 | [useEngineController](frontend/src/hooks/useEngineController.ts) | Mantiene el catálogo, permite cancelar la ejecución y restaura el lote anterior si algo falla. |
 | [BatchScheduler](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
 | [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, lee ejemplos bajo demanda y entrega las salidas temporales una por una. |
-| [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y arma el ZIP con JSZip. |
+| [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
 | [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
 | [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM y administra la URL temporal de cada vista. |
 | [ImagePanel](frontend/src/components/Images/ImagePanel.tsx) | Gestiona la selección de archivos, la descarga y la comparación del original con el resultado. |
@@ -179,9 +183,20 @@ Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`
 
 **Sesiones.** Cada carpeta activa tiene un bloqueo exclusivo. Al arrancar, la aplicación intenta tomar cada bloqueo sin esperar y elimina las carpetas abandonadas que logra bloquear. Al cerrar la pestaña el navegador libera el bloqueo. Los archivos pueden permanecer en disco hasta el siguiente inicio. Para borrarlos durante la sesión se puede usar Clear. La aplicación no recupera sesiones anteriores.
 
-**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. Los directorios de trabajo contienen una sola entrada y sus salidas. Los ejemplos y presets precargados permanecen en directorios independientes. El catálogo crece con la cantidad de archivos. La memoria lineal de WASM puede conservar su tamaño máximo y JSZip arma el ZIP completo en memoria. El grupo de cinco hilos de WASM reserva uno para el procesamiento de la imagen y admite hasta cuatro para distribuir las filas de cada filtro.
+**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. Los directorios de trabajo contienen una sola entrada y sus salidas. Los ejemplos y presets precargados permanecen en directorios independientes. El catálogo crece con la cantidad de archivos. La memoria lineal de WASM puede conservar su tamaño máximo. El grupo de cinco hilos de WASM reserva uno para el procesamiento de la imagen y admite hasta cuatro para distribuir las filas de cada filtro.
 
 **Borrado.** Al quitar una imagen, React suelta la referencia al original y `OutputStorage.removeImage` elimina el resultado y sus estadísticas. Al quitar la última entrada se elimina la carpeta privada completa.
+
+### Exportación por streaming
+
+El controlador entrega las entradas de OPFS a una estrategia [Exporter](frontend/src/export/Exporter.ts). Cada entrada contiene la ruta relativa y el identificador del archivo. Una futura estrategia de carpetas podrá recorrer las mismas entradas y reproducir la jerarquía de `stats/`.
+
+[ZipExporter](frontend/src/export/ZipExporter.ts) abre `showSaveFilePicker` durante el clic en Download. Si falta esa API, la interfaz informa la limitación y conserva el lote. Cerrar el selector cancela la operación sin mostrar un error.
+
+zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
+
+El contador incluye estadísticas. Cancel interrumpe la exportación antes del cierre final. El controlador bloquea cambios al lote durante la escritura. El exportador cierra el destino después de completar el directorio central y solicita abortar la escritura ante error o cancelación. Las pruebas sustituyen el selector por un destino OPFS real y verifican el ZIP con JSZip.
+
 
 ### Archivos PPM y vistas previas
 

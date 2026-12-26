@@ -1,9 +1,8 @@
 const assert = require("node:assert/strict");
-const { readFile } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
-const JSZip = require("jszip");
+const saveZip = require("./saveZip.cjs");
 
 test("OPFS commits complete batches, isolates tabs and rolls back failed writes", async t => {
 	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -73,9 +72,67 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	await pipeline("bnw");
 	await page.getByText(/Browser storage is full/).waitFor();
 	assert.deepEqual(await list(page), first);
-	const download = page.waitForEvent("download");
+	await page.evaluate(() => {
+		window.showSaveFilePicker = undefined;
+	});
 	await click("Download");
-	const zip = await JSZip.loadAsync(await readFile(await (await download).path()));
+	await page.getByText(/requires a browser with a file save picker/).waitFor();
+	await idle();
+	assert.deepEqual(await list(page), first);
+	await page.evaluate(() => {
+		window.showSaveFilePicker = async () => { throw new DOMException("Dismissed", "AbortError"); };
+	});
+	const failures = page.getByText("Download failed", { exact: true });
+	await failures.waitFor({ state: "hidden" });
+	await click("Download");
+	await idle();
+	assert.equal(await failures.count(), 0);
+	await page.evaluate(() => {
+		window.showSaveFilePicker = async () => ({
+			createWritable: async () => new WritableStream({
+				write() { throw new Error("Destination full"); },
+			}),
+		});
+	});
+	await click("Download");
+	await failures.waitFor();
+	await idle();
+	assert.deepEqual(await list(page), first);
+	await t.diagnostic("Unavailable picker, dismissed dialog and failed write retained the batch");
+	// Pause the second input so Cancel runs after one entry was written.
+	await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const target = await root.getFileHandle("existing.zip", { create: true });
+		const stream = await target.createWritable();
+		await stream.write("original");
+		await stream.close();
+		window.showSaveFilePicker = async () => target;
+		const proto = FileSystemFileHandle.prototype;
+		const getFile = proto.getFile;
+		let reads = 0;
+		proto.getFile = async function () {
+			if (++reads === 2) {
+				proto.getFile = getFile;
+				await new Promise(resolve => { window.resumeRead = resolve; });
+			}
+			return getFile.call(this);
+		};
+	});
+	await click("Download");
+	await page.getByText(/Exporting 1 \/ /).waitFor();
+	await page.waitForFunction(() => !!window.resumeRead);
+	await click("Cancel");
+	await page.evaluate(() => window.resumeRead());
+	await page.getByRole("button", { name: "Download" }).waitFor();
+	assert.equal(await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const handle = await root.getFileHandle("existing.zip");
+		const text = await (await handle.getFile()).text();
+		await root.removeEntry("existing.zip");
+		return text;
+	}), "original");
+	assert.deepEqual(await list(page), first);
+	const zip = await saveZip(page);
 	for (const name of expected) {
 		const bytes = await zip.file(name).async("nodebuffer");
 		assert.equal(bytes.length, first[session + "/" + name]);

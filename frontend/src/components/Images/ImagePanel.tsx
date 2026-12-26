@@ -1,5 +1,5 @@
 import { imageExtensions } from "../../imageFormats";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
@@ -11,6 +11,7 @@ type ImagePanelProps = {
 	onRemoveImage: (id: string) => Promise<boolean>;
 	busy: boolean;
 	completed: number;
+	exportTotal: number;
 	onCancel: () => void;
 	engineStatus: EngineStatus;
 	downloadOutputFolder: () => Promise<void>;
@@ -25,6 +26,7 @@ export default function ImagePanel({
 	onRemoveImage,
 	busy,
 	completed,
+	exportTotal,
 	onCancel,
 	engineStatus,
 	downloadOutputFolder,
@@ -34,18 +36,9 @@ export default function ImagePanel({
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? null;
 
-	const [downloading, setDownloading] = useState(false);
+	const exporting = exportTotal > 0;
 	const uploadButtonRef = useRef<HTMLButtonElement>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-	const handleDownload = async () => {
-		try {
-			setDownloading(true);
-			await downloadOutputFolder();
-		} finally {
-			setDownloading(false);
-		}
-	};
 
 	const onUploadClick = () => {
 		if (fileInputRef.current) fileInputRef.current.click();
@@ -66,7 +59,7 @@ export default function ImagePanel({
 				<div className="panel-title-block">
 					<h2>Images</h2>
 					<p className="panel-subtitle">
-						{engineStatus === "processing"
+						{exporting ? ("Exporting " + completed + " / " + exportTotal) : engineStatus === "processing"
 							? `Processing ${completed} / ${images.length}`
 							: `Total: ${images.length} · Status: ${engineStatus}`}
 					</p>
@@ -97,15 +90,15 @@ export default function ImagePanel({
 						onChange={onFilesSelected}
 						multiple
 					/>
-					{engineStatus === "processing" ? (
-						<button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+					{engineStatus === "processing" || exporting ? (
+						<button className="btn btn-secondary" onClick={onCancel} disabled={exporting && completed === exportTotal}>Cancel</button>
 					) : (
 						<button
 							className="btn btn-secondary"
-							onClick={handleDownload}
-							disabled={busy || downloading}
+							onClick={downloadOutputFolder}
+							disabled={busy}
 						>
-							{downloading ? "Downloading..." : "Download"}
+							Download
 						</button>
 					)}
 				</div>

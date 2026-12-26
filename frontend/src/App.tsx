@@ -22,7 +22,8 @@ function App({ engine }: { engine: EngineModule }) {
 	const {
 		busy,
 		completed,
-		cancelBatch,
+		exportTotal,
+		cancelOperation,
 		images,
 		potentialNameConflict,
 		engineStatus,
@@ -110,7 +111,8 @@ function App({ engine }: { engine: EngineModule }) {
 			<main className="workspace">
 				<ImagePanel
 					completed={completed}
-					onCancel={cancelBatch}
+					exportTotal={exportTotal}
+					onCancel={cancelOperation}
 					images={images}
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}

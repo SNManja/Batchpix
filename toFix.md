@@ -9,7 +9,7 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
 - [ ] **40 · Conservar Original / Processed y fullscreen al procesar una imagen por vez.** Coordinar con el [pendiente del motor](engine/toDoEngine.md). El usuario elige el destino de los resultados y puede seguir comparándolos en la misma interfaz.
   - **Verificado en Chromium con WASM.** La selección conserva referencias a los originales. [BatchScheduler](frontend/src/engine/BatchScheduler.ts) procesa una entrada por vez y guarda las salidas en OPFS. Se probaron las dos vistas, el modo ampliado, el progreso, la cancelación, el reprocesamiento y el ZIP. La prueba de cuota simulada conservó el lote anterior.
   - **Pendiente.** Exportar directamente a una carpeta elegida por el usuario cuando el navegador lo permita. Gestionar permisos revocados y archivos externos eliminados. Evitar sobrescribir archivos existentes sin autorización.
-  - **Medición.** Comparar el pico de memoria de procesamiento, vistas y ZIP con lotes crecientes. Evaluar escritura por partes durante la exportación.
+  - **Medición.** Se midieron los [picos de memoria](benchmarks/memory-management-improvements/README.md) antes de cambiar el exportador y la [velocidad de escritura por bloques](benchmarks/streaming-zip-export/README.md). Queda medir el pico de RAM del nuevo exportador.
 
 ## Cambios chicos verificados
 
