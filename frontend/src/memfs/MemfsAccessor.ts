@@ -1,8 +1,8 @@
-import { parsePpm, ppmPreview, type Ppm } from "../ppmDecoder";
+import { parsePpm } from "../ppmDecoder";
 import JSZip from "jszip";
 import { getOutputFormats, imageExtensions, isPpm } from "../imageFormats";
 import guessMimeType from "../components/Images/guessMimeType";
-import type { ImageItem } from "../types";
+import type { ImageItem, PreviewSource } from "../types";
 import type { EngineModule } from "../wasm";
 
 const ORIGINAL_BASE = "/pics"; // ajustar según convención del proyecto
@@ -27,7 +27,6 @@ export type OutputOptions = {
 
 export class MemfsAccessor {
 	private engine: EngineModule;
-	private generatedUrls = new Set<string>();
 
 	constructor(engine: EngineModule) {
 		this.engine = engine;
@@ -88,10 +87,9 @@ export class MemfsAccessor {
 
 			const path = `${ORIGINAL_BASE}/${name}`;
 			const bytes = new Uint8Array(await file.arrayBuffer());
-			let ppm: Ppm | undefined;
 			if (isPpm(name)) {
 				try {
-					ppm = parsePpm(bytes);
+					parsePpm(bytes);
 				} catch (error) {
 					invalidPpm.push(file.name);
 					console.warn("Invalid PPM:", file.name, error);
@@ -100,7 +98,7 @@ export class MemfsAccessor {
 			}
 			FS.writeFile(path, bytes);
 			names.add(name);
-			items.push(await this.getImageItem(path, ppm));
+			items.push(this.getImageItem(name, file));
 		}
 		return { items, duplicates, unsupported, invalidPpm };
 	}
@@ -190,56 +188,18 @@ export class MemfsAccessor {
 		return files;
 	}
 
-	async readFile(path: string): Promise<Uint8Array> {
-		const FS = this.getFS();
-		const bytes = FS.readFile(path);
-		return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-	}
-
-	async readFileAsBlob(path: string, mime?: string): Promise<Blob> {
-		const bytes = await this.readFile(path); // Uint8Array | ArrayBuffer handled by readFile()
-		const type = mime ?? guessMimeType(path) ?? "application/octet-stream";
-
-		// normalizar a Uint8Array
-		const src = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-
-		// crear una copia con ArrayBuffer garantizado (evita SharedArrayBuffer)
-		const copy = new Uint8Array(src.length);
-		copy.set(src);
-
-		// pasar la copia (ArrayBufferView) al Blob constructor
-		return new Blob([copy], { type });
-	}
-
-	private async previewURL(path: string, ppm?: Ppm): Promise<string> {
-		const blob = isPpm(path)
-			? await ppmPreview(ppm ?? parsePpm(await this.readFile(path)))
-			: await this.readFileAsBlob(path);
-		const url = URL.createObjectURL(blob);
-		this.generatedUrls.add(url);
-		return url;
-	}
-
-	revokeObjectURL(url: string | undefined | null) {
-		if (!url) return;
-		try {
-			URL.revokeObjectURL(url);
-			this.generatedUrls.delete(url);
-		} catch (err) {
-			console.error("Failed to revoke ObjectURL:", err);
-		}
-	}
-
-	// revoca todo lo generado por este accessor (usar en cleanup)
-	revokeAll(): void {
-		for (const u of Array.from(this.generatedUrls)) {
-			try {
-				URL.revokeObjectURL(u);
-			} catch (err) {
-				console.error("Failed to revoke ObjectURL:", err);
-			}
-		}
-		this.generatedUrls.clear();
+	// A source retains only a name and path until the viewer requests its bytes.
+	private previewSource(path: string): PreviewSource {
+		const name = path.slice(path.lastIndexOf("/") + 1);
+		return {
+			name,
+			getFile: async () => {
+				const bytes = this.getFS().readFile(path);
+				// File requires an unshared buffer, even with threaded WASM.
+				const data = bytes instanceof Uint8Array ? new Uint8Array(bytes) : bytes;
+				return new File([data], name, { type: guessMimeType(name) });
+			},
+		};
 	}
 
 	private clearDirectory(dir: string): void {
@@ -274,20 +234,17 @@ export class MemfsAccessor {
 			throw new Error("MEMFS cleanup unavailable");
 		}
 
-		const output = image.processedPath;
+		const name = image.processedName;
 		const paths: string[] = [];
-		if (output && !remaining.some((item) => item.processedPath === output)) {
-			const name = output.slice(PROCESSED_BASE.length + 1);
-			if (!output.startsWith(PROCESSED_BASE + "/") || name.includes("/")) {
-				throw new Error("Invalid output path");
-			}
-			paths.push(output);
+		if (name && !remaining.some(item => item.processedName === name)) {
+			if (name.includes("/")) throw new Error("Invalid output name");
+			paths.push(PROCESSED_BASE + "/" + name);
 
 			// C++ includes the extension in histogram names, but omits it for JSON.
 			const statsDir = PROCESSED_BASE + "/stats";
 			const stem = (path: string) => path.slice(0, path.lastIndexOf("."));
-			const sharedStats = remaining.some(({ processedPath }) =>
-				processedPath && stem(processedPath) === stem(output),
+			const sharedStats = remaining.some(({ processedName }) =>
+				processedName && stem(processedName) === stem(name),
 			);
 			if (!sharedStats) paths.push(`${statsDir}/${stem(name)}_stats.json`);
 
@@ -302,12 +259,10 @@ export class MemfsAccessor {
 		}
 
 		// Keep the input available for retry if output cleanup fails.
-		paths.push(image.originalPath);
+		paths.push(ORIGINAL_BASE + "/" + image.name);
 		for (const path of paths) {
 			if (FS.analyzePath(path).exists) FS.unlink(path);
 		}
-		this.revokeObjectURL(image.originalURL);
-		this.revokeObjectURL(image.processedURL);
 	}
 
 	exists(path: string): boolean {
@@ -319,12 +274,7 @@ export class MemfsAccessor {
 		return res;
 	}
 
-	// Construye el path processed a partir del filename y la convención PROCESSED_BASE
-	processedPathFor(
-		originalPath: string,
-		options: OutputOptions = {},
-	): string {
-		const name = originalPath.split("/").pop() ?? originalPath;
+	processedNameFor(name: string, options: OutputOptions = {}): string {
 		const dot = name.lastIndexOf(".");
 		const base = dot >= 0 ? name.slice(0, dot) : name;
 		const { output_suffix, output_extension } = options;
@@ -338,31 +288,11 @@ export class MemfsAccessor {
 				? "." + output_extension
 				: originalExt;
 
-		return `${PROCESSED_BASE}/${base}${suffix}${ext}`;
+		return `${base}${suffix}${ext}`;
 	}
 
-	// Devuelve un ImageItem utilizable por el frontend: metadata + srcs (objectURLs)
-	// El ImageItem debe ajustarse al shape que uses; se rellena con campos comunes.
-	async getImageItem(originalPath: string, ppm?: Ppm): Promise<ImageItem> {
-		const name = originalPath.split("/").pop() ?? originalPath;
-
-		// A new input does not own any files from a previous run.
-		const item: ImageItem = {
-			id: originalPath,
-			name,
-			originalPath,
-			processedPath: null,
-			hasProcessedFile: false,
-			originalURL: null,
-			processedURL: null,
-		};
-
-		try {
-			item.originalURL = await this.previewURL(originalPath, ppm);
-		} catch {
-			item.originalURL = null;
-		}
-		return item;
+	private getImageItem(name: string, original: PreviewSource): ImageItem {
+		return { id: name, name, original, processedName: null, processed: null };
 	}
 
 	// Imprime en consola de forma "pretty" el árbol de ficheros a partir de `root`
@@ -423,94 +353,31 @@ export class MemfsAccessor {
 		traverse(root === "/" ? "/" : root.replace(/\/$/, ""), "");
 	}
 
-	// Actualiza una lista de ImageItem: asegura originalURL (si faltaba) y siempre refresca processedURL.
-	// - Si falta original y no se encuentra en MEMFS -> se descarta el item (no se incluye en el resultado).
-	// - Si processed no existe -> processedURL queda null.
-	// - Si se reemplaza un processedURL anterior, lo revoca para evitar leaks.
-	async refreshImageItems(
-		items: ImageItem[],
-		options: OutputOptions,
-	): Promise<ImageItem[]> {
-		const out: ImageItem[] = [];
-
-		for (const it of items) {
-			const originalPath = it.originalPath;
-			const processedPath = this.processedPathFor(originalPath, options);
-
-			// 1) ORIGINAL: si ya tiene URL, la respetamos; si no, intentamos obtenerla.
-			let originalURL = it.originalURL ?? null;
-			if (!originalURL) {
-				if (!originalPath) {
-					console.warn(
-						"ImageItem missing originalPath, removing from list:",
-						it,
-					);
-					continue; // descartar
-				}
-				if (!this.exists(originalPath)) {
-					console.warn(
-						"Original not found in MEMFS, removing from list:",
-						originalPath,
-					);
-					continue; // descartar
-				}
-				try {
-					originalURL = await this.previewURL(originalPath);
-				} catch (err: unknown) {
-					console.warn(
-						"Failed to preview original:",
-						originalPath,
-						err,
-					);
-				}
-			}
-			const hasProcessedFile = this.exists(processedPath);
-			let processedURL = null;
-			if (hasProcessedFile) {
-				try {
-					processedURL = await this.previewURL(processedPath);
-				} catch (err) {
-					console.warn("Failed to preview output:", processedPath, err);
-				}
-			}
-			this.revokeObjectURL(it.processedURL);
-
-			// 3) construir item actualizado e incluir en la salida
-			const updated: ImageItem = {
-				...it,
-				processedPath,
-				hasProcessedFile,
-				originalURL,
-				processedURL,
-			};
-			out.push(updated);
-		}
-
-		return out;
+	refreshImageItems(items: ImageItem[]): ImageItem[] {
+		return items.map(item => {
+			const path = item.processedName && PROCESSED_BASE + "/" + item.processedName;
+			const processed = path && this.exists(path)
+				? this.previewSource(path)
+				: null;
+			return { ...item, processed };
+		});
 	}
 
 	async buildImageItemsFromOriginals(
 		dir: string = ORIGINAL_BASE,
 	): Promise<ImageItem[]> {
-		const out: ImageItem[] = [];
-		let paths: string[] = [];
+		let paths: string[];
 		try {
 			paths = await this.listImagesInDir(dir);
 		} catch (err: unknown) {
 			console.warn(`Failed to list images in ${dir}:`, err);
-			return out;
+			return [];
 		}
 
-		for (const p of paths) {
-			try {
-				const item = await this.getImageItem(p);
-				out.push(item);
-			} catch (err: unknown) {
-				console.warn(`Skipping image ${p} due to error:`, err);
-			}
-		}
-
-		return out;
+		return paths.map(path => {
+			const original = this.previewSource(path);
+			return this.getImageItem(original.name, original);
+		});
 	}
 
 	// Crea un ZIP con todo el árbol bajo PROCESSED_BASE y fuerza la descarga en el navegador.

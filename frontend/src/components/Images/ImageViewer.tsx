@@ -1,9 +1,10 @@
+import { useImagePreview } from "../../hooks/useImagePreview";
 import type { EngineStatus, ImageItem } from "../../types";
 import ImageSlot from "./ImageSlot";
 import "./ImageViewer.css";
 
 type ImageViewerProps = {
-	imagePresentation: ImageItem | null;
+	imagePresentation: ImageItem;
 	engineStatus: EngineStatus;
 };
 
@@ -21,17 +22,10 @@ export function ImageViewer({
 	imagePresentation,
 	engineStatus,
 }: ImageViewerProps) {
-	if (!imagePresentation) {
-		return <div className="viewer-placeholder">No image selected</div>;
-	}
+	const original = useImagePreview(imagePresentation.original);
+	const result = useImagePreview(engineStatus === "idle" ? imagePresentation.processed : null);
 
-	const {
-		originalURL: originalSrc,
-		processedURL: processedSrc,
-		name,
-		processedPath,
-		hasProcessedFile,
-	} = imagePresentation;
+	const { name, processedName, processed } = imagePresentation;
 
 	return (
 		<div className="image-viewer">
@@ -39,7 +33,8 @@ export function ImageViewer({
 				<div className="viewer-card">
 					<PreviewTitle label="Original" path={name} />
 					<ImageSlot
-						src={originalSrc}
+						src={original.url}
+						loading={original.loading}
 						filename={name}
 						engineStatus={engineStatus}
 						missingLabel="Original preview unavailable"
@@ -48,12 +43,13 @@ export function ImageViewer({
 				</div>
 
 				<div className="viewer-card">
-					<PreviewTitle label="Processed" path={hasProcessedFile ? processedPath : null} />
+					<PreviewTitle label="Processed" path={processed?.name} />
 					<ImageSlot
-						src={processedSrc}
-						filename={processedPath?.split("/").pop() || name}
+						src={result.url}
+						loading={result.loading}
+						filename={processedName ?? name}
 						engineStatus={engineStatus}
-						missingLabel={hasProcessedFile ? "Processed preview unavailable" : processedPath ? "Processed not found" : "Click Process to see the result."}
+						missingLabel={processed ? "Processed preview unavailable" : processedName ? "Processed not found" : "Click Process to see the result."}
 						isOriginal={false}
 					/>
 				</div>

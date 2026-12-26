@@ -144,10 +144,11 @@ export default function ImagePanel({
 					))}
 				</div>
 
-				<ImageViewer
-					imagePresentation={selectedImage}
-					engineStatus={engineStatus}
-				/>
+				{selectedImage ? (
+					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus} />
+				) : (
+					<div className="viewer-placeholder">No image selected</div>
+				)}
 			</div>
 		</section>
 	);

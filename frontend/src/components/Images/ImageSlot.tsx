@@ -3,7 +3,8 @@ import type { EngineStatus } from "../../types";
 import "./ImageSlot.css";
 
 type ImageSlotProps = {
-	src: string | null | undefined;
+	src: string | null;
+	loading: boolean;
 	filename: string;
 	engineStatus: EngineStatus;
 	missingLabel?: string;
@@ -12,13 +13,14 @@ type ImageSlotProps = {
 
 export default function ImageSlot({
 	src,
+	loading,
 	filename,
 	engineStatus,
 	missingLabel = "Not available",
 	isOriginal,
 }: ImageSlotProps) {
 	// Priority: if engine is processing, show loading; if error, show error; else show image if present, otherwise placeholder
-	if (engineStatus === "processing" && !isOriginal) {
+	if (loading || (engineStatus === "processing" && !isOriginal)) {
 		return (
 			<div className="viewer-placeholder viewer-loading" aria-busy="true">
 				Loading…

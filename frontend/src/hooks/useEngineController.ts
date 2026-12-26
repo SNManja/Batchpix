@@ -40,7 +40,6 @@ export function useEngineController(
 	const busy = transferring || engineStatus === "processing";
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
 	const pendingOutput = useRef<OutputOptions | null>(null);
-	const outputRef = useRef<OutputOptions>({});
 	const imagesRef = useRef<ImageItem[]>([]);
 
 	useEffect(() => {
@@ -81,8 +80,7 @@ export function useEngineController(
 			if (!options) return false;
 			pendingOutput.current = null;
 			try {
-				outputRef.current = options;
-				clearPreviousResults();
+				clearPreviousResults(options);
 				if (warnings) showToast({ type: "warning", title: "Pipeline warnings", message: warnings });
 				return true;
 			} catch (err) {
@@ -91,28 +89,21 @@ export function useEngineController(
 			}
 		}
 
-		function clearPreviousResults() {
+		function clearPreviousResults(options: OutputOptions) {
 			memfs.clearOutputFiles();
-			const originals = imagesRef.current.map((image) => {
-				memfs.revokeObjectURL(image.processedURL);
-				return {
-					...image,
-					processedPath: memfs.processedPathFor(image.originalPath, outputRef.current),
-					hasProcessedFile: false,
-					processedURL: null,
-				};
-			});
+			const originals = imagesRef.current.map(image => ({
+				...image,
+				processedName: memfs.processedNameFor(image.name, options),
+				processed: null,
+			}));
 			imagesRef.current = originals;
 			setImages(originals);
 		}
 
-		async function onFinished() {
+		function onFinished() {
 			try {
-				const updated: ImageItem[] = await memfs.refreshImageItems(
-					imagesRef.current,
-					outputRef.current,
-				);
-
+				const updated = memfs.refreshImageItems(imagesRef.current);
+				imagesRef.current = updated;
 				setImages(updated);
 				setEngineStatus("idle");
 			} catch (err) {
@@ -231,7 +222,6 @@ export function useEngineController(
 			imagesRef.current = remaining;
 			setImages(remaining);
 			if (!remaining.length) {
-				outputRef.current = {};
 				setEngineError(null);
 				setEngineStatus("idle");
 			}
@@ -248,8 +238,6 @@ export function useEngineController(
 		try {
 			memfs.clearOutputFiles();
 			memfs.clearInputFiles();
-			memfs.revokeAll();
-			outputRef.current = {};
 			imagesRef.current = [];
 			setImages([]);
 			setEngineError(null);
@@ -277,11 +265,10 @@ export function useEngineController(
 			const options = { output_suffix, output_extension };
 			if (potentialNameConflict) {
 				const owners = new Map<string, string>();
-				for (const { originalPath, name } of images) {
-					const path = memfs.processedPathFor(originalPath, options);
-					const previous = owners.get(path);
+				for (const { name } of images) {
+					const output = memfs.processedNameFor(name, options);
+					const previous = owners.get(output);
 					if (previous !== undefined) {
-						const output = path.slice(path.lastIndexOf("/") + 1);
 						showToast({
 							type: "warning",
 							title: "Output filename conflict",
@@ -289,7 +276,7 @@ export function useEngineController(
 						});
 						return;
 					}
-					owners.set(path, name);
+					owners.set(output, name);
 				}
 			}
 			pendingOutput.current = options;

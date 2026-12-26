@@ -14,6 +14,9 @@ flowchart TB
         Bridge["Bridge de Emscripten"]
         Engine["Motor C++ en WASM"]
         FS[("MEMFS")]
+        Files["File del selector"] -->|Original| Preview["useImagePreview"]
+        FS -->|Ejemplo o resultado seleccionado| Preview
+        Preview -->|URL temporal| UI
         UI <-->|Acciones y estado| Hook
         UI <-->|Filtros y formatos de salida| Bridge
         Hook <-->|JSON y callbacks| Bridge
@@ -51,7 +54,8 @@ React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un 
 |---|---|
 | [App](frontend/src/App.tsx) | Mantiene el usuario, el estado de autenticación, la imagen seleccionada, el modal activo y la referencia al editor. |
 | [useEngineController](frontend/src/hooks/useEngineController.ts) | Coordina el lote, el estado del motor y los callbacks. Mantiene una referencia a la lista actual de imágenes para las operaciones asíncronas. |
-| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, crea URL de objetos para las vistas previas y arma el ZIP con JSZip. |
+| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, ofrece lectura bajo demanda de ejemplos y resultados y arma el ZIP con JSZip. |
+| [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM y administra la URL temporal de cada vista. |
 | [ImagePanel](frontend/src/components/Images/ImagePanel.tsx) | Gestiona la selección de archivos, la descarga y la comparación del original con el resultado. |
 | [PipelinePanel](frontend/src/components/Pipeline/PipelinePanel.tsx) | Alterna entre User friendly y Advanced, valida el documento al procesar y abre Help y Publish. |
 | [ModalsHost](frontend/src/components/Modals/ModalsHost.tsx) | Abre la referencia de filtros, la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
@@ -78,7 +82,7 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 
 ### Formato de salida y conversión sin filtros
 
-La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector, la validación de React y `MemfsAccessor.processedPathFor()` consultan esa misma lista.
+La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector, la validación de React y `MemfsAccessor.processedNameFor()` consultan esa misma lista.
 
 **Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. El sufijo opcional `output_suffix` se inserta entre el nombre base y la extensión.
 
@@ -140,20 +144,44 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 ### Del editor a la imagen procesada
 
-1. El usuario carga imágenes. `MemfsAccessor` escribe las entradas aceptadas en `/pics` y crea vistas previas para PNG, JPEG y PPM P6. Al iniciar también lee los ejemplos que ya están en MEMFS.
+1. Al iniciar, `MemfsAccessor` enumera los ejemplos precargados en `/pics`. Al cargar archivos, conserva cada `File` aceptado en el catálogo y copia sus bytes a `/pics` para el motor.
 2. El editor y el botón Process comparten [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Validan la estructura y la combinación de pasos y formato descrita arriba. El motor resuelve los filtros durante la ejecución.
 3. React guarda las opciones pendientes, pasa a `processing` y llama a `run_pipeline`. El [bridge C++](engine/wasm/wasm_bridge.cpp) escribe `/pipeline.json` y lanza [batchPipelineViaJson](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo.
 4. El motor valida los pasos antes de abrir la carpeta de imágenes y después comprueba los nombres de salida. Si hay errores, `onEngineError` devuelve el controlador a `idle` y muestra los problemas sin borrar los resultados anteriores.
 5. El bridge espera a que `window.onEngineReady(warnings)` muestre los avisos, confirme las opciones y limpie las salidas anteriores. El motor procesa las imágenes y guarda resultados y estadísticas en `/output`.
 6. Al recibir `window.onEngineFinished()`, React comprueba las salidas en MEMFS, actualiza las vistas y vuelve a `idle`. Un error posterior a la confirmación pasa a `error` y puede dejar resultados parciales.
 
-**Ciclo de vida.** El estado de React, las URL de objetos y los archivos de MEMFS son recursos distintos. Revocar una URL libera la referencia del navegador, pero el archivo sigue en MEMFS. Las imágenes nuevas parten con `processedPath` en `null`. Al ejecutar un pipeline, el controlador asigna a sus entradas las rutas calculadas a partir del sufijo y la extensión. Al quitar una imagen, `MemfsAccessor.deleteImage` elimina el original en memoria y revoca sus URL. Las salidas y los histogramas se conservan si otra entrada comparte la misma ruta de salida. Para el JSON de estadísticas se compara la ruta sin extensión, como hace el motor. La protección contra colisiones cubre las imágenes. Con `auto`, `foto.jpg` y `foto.png` generan imágenes distintas, pero ambas escriben `foto_stats.json` si se solicitan estadísticas. El segundo JSON sobrescribe el primero (punto 38 de [toFix.md](toFix.md)).
+### Vistas previas bajo demanda (etapa 1)
+
+[ImageItem](frontend/src/types.ts) identifica cada entrada por su nombre con la extensión normalizada. Su campo `original` contiene una fuente de vista previa. El campo `processedName` indica qué resultado se espera después de validar el lote. El campo `processed` se completa solo cuando se comprueba que existe esa salida. Esta distinción permite indicar si falta un resultado o falló su lectura.
+
+| Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
+|---|---|---|
+| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG y JPEG. |
+| Ejemplo precargado | Nombre y función `getFile()` | Lee el archivo correspondiente de `/pics`. |
+| Resultado disponible | Nombre y función `getFile()` | Lee el archivo correspondiente de `/output`. |
+
+[ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
+
+**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. El motor todavía necesita todo el lote en MEMFS y JSZip arma la descarga completa. OPFS y el procesamiento individual quedan para etapas posteriores. Revocar una URL libera la referencia del visor y deja disponible el archivo para el motor y la descarga.
+
+**Borrado.** `MemfsAccessor.deleteImage` elimina la entrada de `/pics`. Conserva las salidas y los histogramas si otra entrada comparte el nombre de salida. Para el JSON de estadísticas compara nombres sin extensión. El motor valida las colisiones de nombres de imágenes. Con `auto`, `foto.jpg` y `foto.png` todavía pueden sobrescribir el mismo `foto_stats.json` (punto 38 de [toFix.md](toFix.md)).
 
 ### Archivos PPM y vistas previas
 
 El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
 
-[ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Para originales y resultados PPM, `previewURL` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP toma los archivos de salida directamente de MEMFS.
+[ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Al seleccionar un original o resultado PPM, `ppmPreview` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP toma los archivos de salida directamente de MEMFS.
+
+### Verificación de las vistas previas
+
+La [prueba de navegador](frontend/tests/browser/previews.cjs) usa Chromium y el WASM de la demo. Con `npm run demo` activo en el puerto 5173, ejecutar desde la raíz en otra terminal con Playwright instalado y su Chromium disponible.
+
+```sh
+node --test frontend/tests/browser/previews.cjs
+```
+
+Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La prueba cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.
 
 ## Backend
 
