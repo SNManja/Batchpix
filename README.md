@@ -64,7 +64,7 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 
 ## Try a batch in the React app
 
-Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **User friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
+Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **Friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
 1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
 2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
@@ -72,24 +72,30 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
-To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, use **Download** to save the latest results and any requested histograms as a ZIP before running another batch.
+To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, choose **Download → .zip** to save the latest results and any requested histograms as a ZIP before running another batch.
 
 ![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
 
 While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
 
-**Download** opens a save dialog. Choose a path and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
+**Download** opens the export options. Choose **.zip** to open the browser’s save dialog. If the browser lacks `showSaveFilePicker`, the ZIP option appears in red and explains why it’s unavailable. **Folder** is disabled while direct folder export is in development.
+
+<p align="center">
+  <img src="docs/images/download.png" alt="Download results dialog with .zip available and Folder marked Coming soon" width="360">
+</p>
+
+Choose a destination and follow the file count, including statistics. During export, **Cancel** replaces **Download** until finalization. A successful save shows the chosen filename in Batchpix. Look for this confirmation in the app because the browser may omit direct writes from its downloads list. You can retry a failed or cancelled export without reprocessing.
 
 ### Fine-tune the pipeline
 
-| Action | In User friendly mode |
+| Action | In Friendly mode |
 |---|---|
 | Adjust a value | Drag a knob up or down, hold Shift for finer movement, or type a number. Hover over a parameter name for its description and default. |
 | Restore defaults | Double-click a knob or press Home while it has focus. Use the reset arrow to restore the whole card. |
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Open **?** to search the 15 filters by name or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 15 filters by name or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for blur</summary>
@@ -98,11 +104,11 @@ Open **?** to search the 15 filters by name or browse by category. The reference
 
 </details>
 
-### Switch to Advanced
+### Switch to JSON
 
-Both modes edit the same pipeline. Switch to **Advanced** to edit the JSON directly, set output options or request histograms. Switching back keeps these settings when you adjust a card. If the JSON is invalid, Advanced stays open so you can correct it.
+Both modes edit the same pipeline. Switch to **JSON** to edit filter steps directly, set output options or request histograms. Switching back keeps these settings when you adjust a card. If the JSON is invalid, the editor stays open so you can correct it.
 
-For example, paste this complete document into Advanced to export grayscale PNGs with a `_mono` suffix.
+For example, paste this complete document into the JSON editor to export grayscale PNGs with a `_mono` suffix.
 
 ```json
 {
@@ -118,12 +124,12 @@ For example, paste this complete document into Advanced to export grayscale PNGs
 
 ### Reuse a pipeline
 
-Open **Presets → Community** to search by name or description and sort by date or name. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+Open **Presets → Built-in** to browse the eight examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date or name. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
 
 <details>
-<summary>See the preset library with sample entries</summary>
+<summary>See the built-in preset library</summary>
 
-![Community presets with geometric icons, author names, descriptions and actions to copy or apply a pipeline](docs/images/preset-library.png)
+![Built-in presets with filter descriptions and buttons to copy JSON or apply a pipeline](docs/images/preset-library.png)
 
 </details>
 
@@ -137,15 +143,15 @@ Batchpix implements its filters and processing stages in C++17, without OpenCV. 
 
 Convert a mixed batch of PNG, JPEG and binary PPM (P6) images **with or without filters**. For example, choosing PNG converts `mountain.jpg` and `gato.ppm` to `mountain.png` and `gato.png` in one run.
 
-**User friendly**
+**Friendly**
 
 1. Load your images and leave the filter list empty.
 2. Choose `.png`, `.jpg` or `.ppm` under **Output format**.
-3. Click **Process**, then **Download** to save the converted files as a ZIP.
+3. Click **Process**, then **Download → .zip** to save the converted files as a ZIP.
 
-**Advanced and CLI**
+**JSON and CLI**
 
-Paste this example into **Advanced** or save it as `pipeline.json` for the [native CLI](#native-cli).
+Paste this example into **JSON** or save it as `pipeline.json` for the [native CLI](#native-cli).
 
 ```json
 {
@@ -157,7 +163,7 @@ Paste this example into **Advanced** or save it as `pipeline.json` for the [nati
 An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jpeg` or `ppm`, without a leading dot. With one or more filters, you can also use `auto` or omit `output_extension` to keep each image’s original format.
 
 > [!NOTE]
-> If **Output format** is locked to **Auto**, check for files such as `photo.jpg` and `photo.png`. Converting both to PNG would produce two files named `photo.png`. Remove one or give it a different base name before uploading it again. The CLI and Advanced editor also reject conversions that would overwrite another result.
+> If **Output format** is locked to **Auto**, check for files such as `photo.jpg` and `photo.png`. Converting both to PNG would produce two files named `photo.png`. Remove one or give it a different base name before uploading it again. The CLI and JSON editor also reject conversions that would overwrite another result.
 
 ### Filter registry
 
@@ -309,7 +315,7 @@ Processing requires HTTPS or localhost, the Origin Private File System (OPFS) an
 
 ### Streaming ZIP export
 
-**Download** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. [zipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app shows a warning and retains the results in the current tab.
+Choosing **Download → .zip** calls the [Exporter](frontend/src/export/Exporter.ts) strategy with relative paths, file handles, a progress callback and a cancellation signal. [zipExporter](frontend/src/export/ZipExporter.ts) requires `showSaveFilePicker`. If the picker is unavailable, the app disables ZIP export and retains the results in the current tab.
 
 ```mermaid
 flowchart LR
