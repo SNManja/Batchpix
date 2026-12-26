@@ -142,6 +142,7 @@ export function useEngineController(
 		setEngineStatus("processing");
 		setEngineError(null);
 		try {
+			const started = performance.now();
 			const saved = await runBatch({
 				engine, memfs, document, images, signal: controller.signal,
 				onWarning: message => showToast({ type: "warning", title: "Pipeline warnings", message }),
@@ -153,6 +154,7 @@ export function useEngineController(
 			const previous = storage.current;
 			storage.current = saved;
 			await previous?.dispose().catch(error => console.warn("Old batch cleanup failed", error));
+			return performance.now() - started;
 		} catch (error) {
 			setImages(images);
 			if (controller.signal.aborted) return;

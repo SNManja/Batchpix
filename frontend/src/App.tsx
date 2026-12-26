@@ -127,7 +127,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 				<WorkspaceDivider />
 				<PipelinePanel
-					hasImages={images.length > 0}
+					imageCount={images.length}
 					onCancel={cancelOperation}
 					potentialNameConflict={potentialNameConflict}
 					engine={engine}

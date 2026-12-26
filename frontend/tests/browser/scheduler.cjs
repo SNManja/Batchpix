@@ -119,5 +119,33 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		await page.waitForTimeout(450);
 		assert.equal(await page.evaluate(() => trace.validated), before + 1);
 	});
+	await t.test("Two slow automatic batches suggest manual processing without turning Live preview off", async () => {
+		const live = page.getByRole("switch", { name: "Live preview" });
+		const warning = page.getByRole("button", { name: "Dismiss Live preview warning" });
+		await live.click();
+		async function slowEdit(count) {
+			await page.evaluate(() => { window.pauseAt = "0.png"; window.resume = null; });
+			await edit({ pipeline: Array.from({ length: count }, () => ({ filter: "invert" })) });
+			await page.waitForFunction(() => !!window.resume);
+			await page.waitForTimeout(1050);
+			await page.evaluate(() => window.resume());
+			await idle();
+		}
+		await slowEdit(2);
+		assert.equal(await warning.count(), 0);
+		await slowEdit(3);
+		await warning.waitFor();
+		assert.ok(await live.isChecked());
+		await warning.click();
+		await slowEdit(4);
+		assert.equal(await warning.count(), 0);
+		await click("Remove 9.png");
+		await slowEdit(5);
+		assert.equal(await warning.count(), 0);
+		await slowEdit(6);
+		await warning.waitFor();
+		await live.click();
+		assert.equal(await warning.count(), 0);
+	});
 	assert.deepEqual(errors, []);
 });

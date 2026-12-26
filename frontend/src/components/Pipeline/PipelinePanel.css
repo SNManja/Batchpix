@@ -258,3 +258,27 @@
 
 .live-preview input:checked { background: var(--accent); }
 .live-preview input:checked::before { transform: translateX(13px); }
+
+.live-warning {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 12px;
+	background: #302719;
+	border-top: 1px solid #70502a;
+	color: #ffda95;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.live-warning button {
+	margin-left: auto;
+	padding: 4px 7px;
+	background: transparent;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font-size: 19px;
+}
+
+.live-warning button:hover { background: #ffffff15; }

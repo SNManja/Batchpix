@@ -16,11 +16,11 @@ import { PipelineEditor } from "./PipelineEditor.tsx";
 import "./PipelinePanel.css";
 
 const liveDelay = 350;
+const slowBatchMs = 1000;
 
 export type PipelinePanelProps = {
-	// ahora el pipeline es requerido (no opcional) para coincidir con la firma de App
-	handleEngineStart: (json_pipeline: string) => void;
-	hasImages: boolean;
+	handleEngineStart: (document: string) => Promise<number | undefined>;
+	imageCount: number;
 	busy: boolean;
 	onCancel: () => void;
 	potentialNameConflict: boolean;
@@ -36,7 +36,7 @@ export type PipelinePanelProps = {
 export default function PipelinePanel({
 	handleEngineStart,
 	onCancel,
-	hasImages,
+	imageCount,
 	busy,
 	potentialNameConflict,
 	engineStatus,
@@ -54,14 +54,35 @@ export default function PipelinePanel({
 	const error = pipelineError(text, getOutputFormats(engine));
 
 	const [live, setLive] = useState(false);
+	const hasImages = imageCount > 0;
+	const [timing, setTiming] = useState({ imageCount, slow: 0, ms: 0, dismissed: false });
+	const session = useRef(0);
+	// Upload and removal change the count. Processing only replaces the outputs.
+	if (timing.imageCount !== imageCount) {
+		setTiming({ imageCount, slow: 0, ms: 0, dismissed: false });
+	}
+
+	function toggleLive(enabled: boolean) {
+		session.current++;
+		setLive(enabled);
+		setTiming(previous => ({ ...previous, slow: 0, ms: 0 }));
+	}
+
 	const liveInfo = useEditorTooltip(
 		`Automatically processes all images ${liveDelay} ms after your last pipeline change. This updates the results available for download.`,
 	);
 	const handled = useRef(text);
-	const runLatest = useEffectEvent(() => {
+	const runLatest = useEffectEvent(async () => {
 		if (!live || busy || error || !hasImages || handled.current === text) return;
 		handled.current = text;
-		handleEngineStart(text);
+		const current = session.current;
+		const ms = await handleEngineStart(text);
+		if (ms === undefined || current !== session.current) return;
+		setTiming(previous => ({
+			...previous,
+			slow: ms >= slowBatchMs ? previous.slow + 1 : 0,
+			ms,
+		}));
 	});
 
 	useEffect(() => {
@@ -157,12 +178,20 @@ export default function PipelinePanel({
 					)}
 				</div>
 
+				{live && timing.slow >= 2 && !timing.dismissed && (
+					<div className="live-warning" role="status">
+						<span>Live preview took <strong>{(timing.ms / 1000).toFixed(1)} s</strong> for this batch.
+							{" "}Turn it off to run only when you click Process.</span>
+						<button type="button" aria-label="Dismiss Live preview warning"
+							onClick={() => setTiming(previous => ({ ...previous, dismissed: true }))}>×</button>
+					</div>
+				)}
 				<div className="pipeline-footer">
 					<label className="live-preview" onMouseEnter={liveInfo.trigger.onMouseEnter} onMouseLeave={liveInfo.hide}>
 						<input type="checkbox" role="switch" checked={live}
 							aria-describedby={liveInfo.trigger["aria-describedby"]}
 							onFocus={liveInfo.trigger.onFocus} onBlur={liveInfo.hide} onKeyDown={liveInfo.trigger.onKeyDown}
-							onChange={event => setLive(event.target.checked)} />
+							onChange={event => toggleLive(event.target.checked)} />
 						Live preview
 					</label>
 					{liveInfo.tooltip}
