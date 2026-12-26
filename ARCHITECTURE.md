@@ -152,6 +152,20 @@ Usar avisos para confirmar acciones breves cuando el resultado no sea evidente. 
 
 El generador combina el ID con una clave distinta por atributo para calcular la familia de curvas, el tono, la orientación, la rotación entre trazos y el número de lados. Dibuja 14 elipses, ondas o polígonos con una variación gradual de color. El mismo ID conserva el dibujo al cambiar de nombre, ordenar la lista o volver a abrirla. Dos presets pueden tener dibujos parecidos. La aplicación usa el ID para distinguirlos y el nombre para identificarlos ante el usuario.
 
+### Ciclo de vida de los recursos
+
+| Recurso | Ubicación | Cuándo se libera |
+|---|---|---|
+| Original seleccionado | Referencia a `File` | Al quitarlo o vaciar el lote |
+| Ejemplos | MEMFS en `/examples` | Al destruir el módulo WASM |
+| Pipeline validada | C++ mediante Embind | Al salir del scheduler, incluso si falla |
+| Entrada y salidas activas | MEMFS en `/pics` y `/output` | En el bloque `finally` de cada imagen |
+| Resultados y estadísticas | OPFS | Al eliminar, reemplazar o limpiar el lote |
+| Vista previa | URL temporal | Al cambiar de selección o desmontar el visor |
+| ZIP confirmado | Archivo elegido por el usuario | Lo administra el usuario |
+
+El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen debe terminar de guardar y limpiar la anterior. Durante el reprocesamiento, el lote previo sigue disponible para restaurarlo ante un error. Estos límites se aplican al área de trabajo. Las referencias del catálogo, los metadatos del ZIP y los buffers del navegador también consumen memoria.
+
 ### Del editor a la imagen procesada
 
 1. El catálogo conserva las referencias `File` del selector. Los ejemplos se leen bajo demanda desde `/examples`. La validación P6 al cargar un PPM lee sus bytes temporalmente.
@@ -163,7 +177,7 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 
 La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Comparte la misma clase `Pipeline` y la misma función de procesamiento individual con la web.
 
-### Vistas previas bajo demanda (etapa 1)
+### Vistas previas bajo demanda
 
 [ImageItem](frontend/src/types.ts) identifica cada entrada por su nombre con la extensión normalizada. Su campo `original` contiene una fuente de vista previa. El campo `processedName` indica qué resultado se espera después de validar el lote. El campo `processed` se completa solo cuando se comprueba que existe esa salida. Esta distinción permite indicar si falta un resultado o falló su lectura.
 
@@ -175,9 +189,9 @@ La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Co
 
 [ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
 
-### Resultados en OPFS (etapa 2)
+### Resultados en OPFS
 
-La aplicación comprueba el acceso a OPFS antes de ejecutar el motor. Requiere un contexto seguro (HTTPS o localhost), OPFS y Web Locks. Si el navegador bloquea el acceso, muestra un aviso y permite volver a intentarlo.
+Tras validar la pipeline en WASM, el scheduler abre el espacio OPFS antes de procesar la primera imagen. Requiere un contexto seguro (HTTPS o localhost), OPFS y Web Locks. Si el navegador bloquea el acceso, muestra un aviso y permite volver a intentarlo.
 
 Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`. Las imágenes quedan en la raíz de esa carpeta y los JSON e histogramas en `stats/`. El generador `MemfsAccessor.outputs()` entrega un archivo por vez. El scheduler limpia los temporales de esa imagen en un bloque `finally`. El controlador conserva la sesión anterior hasta que se completa la nueva. Durante el reprocesamiento se necesita espacio para ambas. Si falla la escritura o se agota la cuota, se descarta la carpeta incompleta y se conserva el último lote descargable.
 
@@ -198,18 +212,40 @@ zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE p
 El contador incluye estadísticas. Cancel interrumpe la exportación antes del cierre final. El controlador bloquea cambios al lote durante la escritura. El exportador cierra el destino después de completar el directorio central y solicita abortar la escritura ante error o cancelación. Las pruebas sustituyen el selector por un destino OPFS real y verifican el ZIP con JSZip.
 
 
+Durante el procesamiento, Cancel sustituye a Process. Durante la exportación, sustituye a Download. La otra acción queda desactivada. Tras cerrar el destino, el controlador muestra el nombre elegido en un aviso de éxito. El selector cancelado devuelve `null`.
+
+```mermaid
+classDiagram
+    class Exporter {
+        <<interface>>
+        export(entries, options)
+    }
+    class DirectoryExporter {
+        <<planned>>
+    }
+    Exporter <|.. ZipExporter
+    Exporter <|.. DirectoryExporter
+    useEngineController --> OutputStorage : entries
+    useEngineController --> ZipExporter : export
+```
+
+`ZipExporter` representa el objeto `zipExporter`. La estrategia de carpetas es una propuesta futura.
+
 ### Archivos PPM y vistas previas
 
 El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
 
 [ppmDecoder.ts](frontend/src/ppmDecoder.ts) valida las entradas P6 antes de escribirlas en MEMFS. Al seleccionar un original o resultado PPM, `ppmPreview` usa Canvas para generar un PNG temporal de hasta 2048 píxeles en el lado mayor. El visor y la liberación de URL siguen el mismo flujo que para PNG y JPEG. El ZIP conserva los bytes P6 guardados en OPFS.
 
-### Verificación de las vistas previas
+### Pruebas del navegador
 
-La [prueba de navegador](frontend/tests/browser/previews.cjs) usa Chromium y el WASM de la demo. Con `npm run demo` activo en el puerto 5173, ejecutar desde la raíz en otra terminal con Playwright instalado y su Chromium disponible.
+Con las dependencias del frontend instaladas y `npm run demo` activo en el puerto 5173, ejecutar desde la raíz en otra terminal. Playwright se instala en una carpeta temporal.
 
-```sh
-node --test frontend/tests/browser/*.cjs
+```bash
+tools=$(mktemp -d)
+npm install --prefix "$tools" playwright@1.66.1
+"$tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools/node_modules" node --test --test-concurrency=1 frontend/tests/browser/{previews,opfs,scheduler}.cjs
 ```
 
 Se puede indicar otra URL local mediante `BATCHPIX_URL` y un ejecutable de Chromium mediante `CHROMIUM_PATH`. La prueba cuenta las URL de vista previa, comprueba la comparación y la vista ampliada, retrasa una conversión PPM, reprocesa el lote, inspecciona el ZIP y procesa 100 PNG. La [prueba de OPFS](frontend/tests/browser/opfs.cjs) verifica el contenido de las carpetas, el borrado, el aislamiento entre pestañas y la conservación de resultados ante errores de validación, acceso y cuota simulada. La [prueba del scheduler](frontend/tests/browser/scheduler.cjs) inspecciona las llamadas al motor, los temporales por imagen y la cancelación con recuperación del lote anterior. El conteo comprueba el ciclo de vida de las URL. Para medir la RAM total se necesita un perfil de memoria separado.
