@@ -1,0 +1,42 @@
+#include "registration.hpp"
+#include "filters/color.hpp"
+
+void registerColorFilters(FilterRegistry& r) {
+    {
+        auto d = makeDescriptor<invertFilter>("invert", "Invert",
+            "Reverse each channel to create a negative. Apply after Threshold to swap black and white.");
+        d->addCategory(FilterCategory::ColorTone);
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<thresholdingFilter>("threshold", "Threshold",
+            "Produce two tones by testing brightness or distance from a reference value. Follow Sobel to isolate strong outlines.");
+        d->addCategory(FilterCategory::Dithering);
+        d->addParam(parameters::maxVal.clone());
+        d->addParam(parameters::minVal.clone());
+        d->addParam(parameters::thresholdValue.clone());
+        d->addParam(parameters::mode.clone());
+        d->addParam(parameters::center.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<blackAndWhiteFilter>("bnw", "Black & White",
+            "Convert color to continuous shades of gray. Use before dithering for a monochrome print or use Threshold for just two tones.");
+        d->addCategory(FilterCategory::ColorTone);
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<sepiaFilter>("sepia", "Sepia",
+            "Give the image warm brown tones. Follow with Alpha Blending to bring some of the original colors back.");
+        d->addCategory(FilterCategory::ColorTone);
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<linearAdjustment>("linearAdjustment", "Linear Adjustment",
+            "Multiply each channel by scale, add offset and clip to 0 through 1. Use small changes to avoid losing shadow or highlight detail.");
+        d->addCategory(FilterCategory::ColorTone);
+        d->addParam(parameters::linearScale.clone());
+        d->addParam(parameters::linearOffset.clone());
+        r.addDescriptor(std::move(d));
+    }
+}

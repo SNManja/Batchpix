@@ -35,7 +35,8 @@ wasm:
 VALIDATOR_OUT_DIR ?= backend/src/wasm
 VALIDATOR_SRCS = engine/wasm/validator_bridge.cpp \
     engine/src/validation/pipeline_validator.cpp \
-    $(addprefix engine/src/registry/,filter_descriptor.cpp filter_registry.cpp filter_restrictions.cpp init_filter_registry.cpp parameters.cpp)
+    $(addprefix engine/src/registry/,filter_descriptor.cpp filter_registry.cpp filter_restrictions.cpp init_filter_registry.cpp) \
+    $(wildcard engine/src/registry/parameters/*.cpp engine/src/registry/registrations/*.cpp)
 
 .PHONY: wasm-validator
 wasm-validator:
