@@ -1,6 +1,6 @@
 #include "registry/parameters.hpp"
 #include "filter.h"
-#include "image.h"
+#include "core/image.hpp"
 #include "json.hpp"
 #include <stdexcept>
 #include <thread>

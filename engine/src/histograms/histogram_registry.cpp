@@ -1,6 +1,6 @@
 #include <map>
 #include <string>
-#include "histogram.h"
+#include "histograms/histogram.hpp"
 
 
 HistogramRegistry getHistogramRegistry() {

@@ -1,4 +1,4 @@
-#include "image.h"
+#include "core/image.hpp"
 
 template <typename T> pixel<T>* pixel_ptr(image<T>& img, int x, int y){
     int width = img.width;

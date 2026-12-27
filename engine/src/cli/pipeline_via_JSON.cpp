@@ -1,10 +1,10 @@
 #include "cli_helpers.h"
-#include "image.h"
+#include "core/image.hpp"
 #include "filter.h"
 #include <json.hpp>
 #include <fstream>
 #include <dirent.h>
-#include "histogram.h"
+#include "histograms/histogram.hpp"
 #include <iostream>
 #include <filesystem>
 #include <algorithm>

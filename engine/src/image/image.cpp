@@ -2,7 +2,7 @@
 #include <vector>
 #include <string.h>
 #include <dirent.h>
-#include "image.h"
+#include "core/image.hpp"
 #include <string>
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"

@@ -9,7 +9,7 @@
 
 #include "filter.h"
 #include "pipeline.hpp"
-#include "image.h"
+#include "core/image.hpp"
 #include "json.hpp"
 
 // Registry headers

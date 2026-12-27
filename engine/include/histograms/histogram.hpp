@@ -1,4 +1,4 @@
-#include "image.h"
+#include "core/image.hpp"
 #include <vector>
 #include <functional>
 #include <cassert>

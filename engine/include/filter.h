@@ -1,7 +1,7 @@
 #ifndef FILTER_H
 #define FILTER_H
 
-#include "image.h"
+#include "core/image.hpp"
 #include <cmath>
 #include <cstddef>
 #include <vector>

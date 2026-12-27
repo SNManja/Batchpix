@@ -4,7 +4,7 @@
 #include "cli_helpers.h"
 #include <iostream>
 #include "registry/filter_registry.hpp"
-#include "histogram.h"
+#include "histograms/histogram.hpp"
 
 
 

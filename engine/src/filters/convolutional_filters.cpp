@@ -1,5 +1,6 @@
 #include "filter.h"
-#include "linear_algebra_operations.h"
+#include "execution/parallel_for_rows.hpp"
+#include "core/linear_algebra_operations.hpp"
 #include "registry/parameters.hpp"
 
 #include <limits>

@@ -1,6 +1,6 @@
 #include <algorithm>
 #include <cstdint>
-#include "histogram.h"
+#include "histograms/histogram.hpp"
 
 histogram computeHistogram(const image<unsigned char>& img, histogramPerPixelFunction calc){
     assert((img.width * img.height) > 0);

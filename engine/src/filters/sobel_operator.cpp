@@ -1,6 +1,6 @@
 #include "registry/parameters.hpp"
 #include "filter.h"
-#include "image.h"
+#include "core/image.hpp"
 #include "cli_helpers.h"
 
 // TODO move this function to a better file

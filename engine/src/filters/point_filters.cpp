@@ -1,6 +1,7 @@
 #include "registry/parameters.hpp"
 #include "filter.h"
-#include "image.h"
+#include "execution/parallel_for_rows.hpp"
+#include "core/image.hpp"
 #include "json.hpp"
 #include <stdexcept>
 #include <thread>

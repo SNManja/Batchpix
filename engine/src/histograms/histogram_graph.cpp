@@ -1,6 +1,6 @@
 #include <algorithm>
-#include "image.h"
-#include "histogram.h"
+#include "core/image.hpp"
+#include "histograms/histogram.hpp"
 #include <string>
 
 void graphicHistogram(histogram& hist, std::string name){

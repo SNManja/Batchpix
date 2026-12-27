@@ -1,3 +1,6 @@
+#pragma once
+#include <cmath>
+#include <algorithm>
 #include <vector>
 
 
@@ -12,7 +15,7 @@ inline int floatCmp(float a, float b, float rel = 1e-5f, float abs = 1e-7f)
 }
 
 
-bool linearlyIndependentColumns(const std::vector<std::vector<float>>& m, int col_a, int col_b) {
+inline bool linearlyIndependentColumns(const std::vector<std::vector<float>>& m, int col_a, int col_b) {
     float baseQuotient;
 	bool isColAZero = true;
 	bool isColBZero = true;

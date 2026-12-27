@@ -17,7 +17,7 @@ list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
 find_package(Threads REQUIRED)
 add_library(imgengine_core STATIC ${CORE_SOURCES})
-target_include_directories(imgengine_core PUBLIC include)
+target_include_directories(imgengine_core PUBLIC include third_party)
 target_compile_options(imgengine_core PRIVATE -O3)
 target_link_libraries(imgengine_core PUBLIC Threads::Threads)
 

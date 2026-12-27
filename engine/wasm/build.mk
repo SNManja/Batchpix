@@ -9,7 +9,7 @@ CLI_MAIN = engine/src/main.cpp
 CORE_SRCS = $(filter-out $(CLI_MAIN), $(SRCS))
 
 WASM_POOL_SIZE = 5
-WASM_FLAGS = -std=c++17 -O3 -Iengine/include \
+WASM_FLAGS = -std=c++17 -O3 -Iengine/include -Iengine/third_party \
             -pthread \
             -s USE_PTHREADS=1 \
             -s PTHREAD_POOL_SIZE=$(WASM_POOL_SIZE) -DBATCHPIX_WASM_POOL_SIZE=$(WASM_POOL_SIZE) \
@@ -40,6 +40,6 @@ VALIDATOR_SRCS = engine/wasm/validator_bridge.cpp \
 .PHONY: wasm-validator
 wasm-validator:
 	mkdir -p $(VALIDATOR_OUT_DIR)
-	$(EMCC) $(VALIDATOR_SRCS) -std=c++17 -O3 -Iengine/include -DBATCHPIX_VALIDATOR_ONLY \
+	$(EMCC) $(VALIDATOR_SRCS) -std=c++17 -O3 -Iengine/include -Iengine/third_party -DBATCHPIX_VALIDATOR_ONLY \
 	    -fwasm-exceptions --bind -sENVIRONMENT=node -sFILESYSTEM=0 -sMODULARIZE=1 \
 	    -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=262144 -o $(VALIDATOR_OUT_DIR)/validator.mjs
