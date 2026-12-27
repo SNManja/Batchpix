@@ -4,9 +4,7 @@ WASM_OUT_DIR = build/web
 WASM_OUT = $(WASM_OUT_DIR)/engine.js
 WASM_BRIDGE = engine/wasm/wasm_bridge.cpp
 
-SRCS = $(shell find engine/src -name "*.cpp")
-CLI_MAIN = engine/src/main.cpp
-CORE_SRCS = $(filter-out $(CLI_MAIN), $(SRCS))
+CORE_SRCS = $(filter-out engine/src/pipeline/batch.cpp,$(shell find engine/src -name "*.cpp"))
 
 WASM_POOL_SIZE = 5
 WASM_FLAGS = -std=c++17 -O3 -Iengine/include -Iengine/third_party \

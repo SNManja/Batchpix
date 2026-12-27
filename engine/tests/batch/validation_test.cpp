@@ -1,4 +1,4 @@
-#include "cli_helpers.h"
+#include "pipeline/batch.hpp"
 #include <filesystem>
 #include <fstream>
 #include <chrono>

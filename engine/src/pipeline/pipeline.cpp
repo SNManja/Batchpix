@@ -1,5 +1,6 @@
-#include "pipeline.hpp"
-#include "cli_helpers.h"
+#include "pipeline/pipeline.hpp"
+#include "io/formats.hpp"
+#include "registry/filter_registry.hpp"
 #include "validation/pipeline_validator.hpp"
 #include <algorithm>
 #include <unordered_map>

@@ -1,0 +1,61 @@
+#include "pipeline/batch.hpp"
+#include <chrono>
+#include <dirent.h>
+#include <fstream>
+#include <iostream>
+
+namespace {
+void clearFolder(std::string path){
+    DIR* directory = opendir(path.c_str());
+    if(!directory){
+        return;
+    }
+    struct dirent* dirEntry;
+    while((dirEntry = readdir(directory)) != NULL){
+        if(dirEntry->d_type == DT_REG || dirEntry->d_type == DT_LNK) {
+            std::string filePath = path + "/" + dirEntry->d_name;
+            if (remove(filePath.c_str()) != 0) {
+                perror(("Error deleting file: " + filePath).c_str());
+            }
+        }
+    }
+    closedir(directory);
+}
+}
+
+void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
+                          BatchReady onReady) {
+    auto time_init = std::chrono::high_resolution_clock::now();
+
+    std::ifstream file(JSON_PATH);
+    if (!file.is_open()) throw std::runtime_error("Could not open JSON: " + JSON_PATH);
+
+    const Pipeline pipeline(json::parse(file));
+
+    DIR* directory = opendir(PICS_DIR.c_str());
+    if(!directory) throw std::runtime_error("Could not open directory: " + PICS_DIR);  // Directory opened successfully
+
+    std::vector<std::string> imgQueue;
+    struct dirent* dirEntry;
+    while ((dirEntry = readdir(directory)) != NULL) {
+        if (dirEntry->d_type == DT_REG) {
+            std::string fileName = dirEntry->d_name;
+            std::string ext = fileName.substr(fileName.find_last_of(".") + 1);
+            if (ext == "ppm" || ext == "jpg" || ext == "jpeg" || ext == "png") {
+                imgQueue.push_back(fileName);
+            }
+        }
+    }
+    closedir(directory);
+
+    pipeline.validateOutputNames(imgQueue);
+    if (onReady) onReady(pipeline.warnings());
+    else if (!pipeline.warnings().empty()) std::cerr << pipeline.warnings() << '\n';
+    clearFolder(OUTPUT_DIR + "/stats/");
+
+    for (auto it = imgQueue.rbegin(); it != imgQueue.rend(); ++it)
+        processSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
+
+    const auto elapsed = std::chrono::high_resolution_clock::now() - time_init;
+    printf("Pipeline finished in %.3f seconds\n", std::chrono::duration<double>(elapsed).count());
+}

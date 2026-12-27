@@ -3,9 +3,9 @@
 #include <string.h>
 #include <dirent.h>
 #include "core/image.hpp"
-#include "filters/basic_filter.hpp"
-#include "args_parser.h"
-#include "cli_helpers.h"
+#include "pipeline/batch.hpp"
+#include "args_parser.hpp"
+#include "cli_helpers.hpp"
 #include "registry/filter_registry.hpp"
 #include "json.hpp"
 
@@ -19,7 +19,7 @@ void testFilterRegistry() {
     printf("%s\n", JSONReg.dump(4).c_str());            // imprimir con newline
 }
 
-int main(const int argc, const char* argv[]) 
+int main(const int argc, const char* argv[])
 {
 
     if(argc == 1){
@@ -39,7 +39,7 @@ int main(const int argc, const char* argv[])
     if(strcmp(flag.c_str(),"--test-registry") == 0){
         testFilterRegistry();
     }
-    
+
     if(strcmp(flag.c_str(), "--list") == 0) {
         filterList();
         return 0;

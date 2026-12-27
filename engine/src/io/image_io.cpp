@@ -1,8 +1,8 @@
+#include "io/image_io.hpp"
 #include <stdio.h>
 #include <vector>
 #include <string.h>
 #include <dirent.h>
-#include "core/image.hpp"
 #include <string>
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -23,7 +23,7 @@ void write_image(image<float>& img, std::string output_path) {
 
     int width = img.width;
     int height = img.height;
-    int channels = 3; 
+    int channels = 3;
     perceptualGamma(img);
     clampImage(img);
     image<unsigned char> ucharImg = img;
@@ -35,18 +35,18 @@ void write_image(image<float>& img, std::string output_path) {
             fwrite(ucharImg.data.data(), sizeof(pixel<unsigned char>), width * height, f);
             fclose(f);
         }
-    } 
+    }
 
     else if (ext == "jpg" || ext == "jpeg") {
         stbi_write_jpg(output_path.c_str(), width, height, channels, ucharImg.data.data(), 90);
-    } 
+    }
     else if (ext == "png") {
         stbi_write_png(output_path.c_str(), width, height, channels, ucharImg.data.data(), width * channels);
-    } 
+    }
     else {
         fprintf(stderr, "Formato no soportado: %s\n", ext.c_str());
     }
-    
+
 }
 
 

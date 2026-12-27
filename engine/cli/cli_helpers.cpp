@@ -1,7 +1,6 @@
 #include <map>
 #include <string>
-#include "filters/basic_filter.hpp"
-#include "cli_helpers.h"
+#include "cli_helpers.hpp"
 #include <iostream>
 #include "registry/filter_registry.hpp"
 #include "histograms/histogram.hpp"
@@ -107,7 +106,7 @@ void printHistograms(){
 Output format:
 --------------
 Histogram output can be seen in ./output/stats/ directory
-    
+
 The format is:
 {
     "histogramName1": [value0, value1, ..., value255],

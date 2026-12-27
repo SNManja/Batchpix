@@ -1,7 +1,9 @@
 #include <emscripten.h>
 #include <emscripten/bind.h>
 #include <emscripten/proxying.h>
-#include "cli_helpers.h"
+#include "io/formats.hpp"
+#include "registry/filter_registry.hpp"
+#include "pipeline/pipeline.hpp"
 #include <thread>
 
 namespace {

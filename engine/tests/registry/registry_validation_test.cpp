@@ -1,4 +1,4 @@
-#include "pipeline.hpp"
+#include "pipeline/pipeline.hpp"
 #include "registry/filter_registry.hpp"
 #include "filters/blending.hpp"
 #include "filters/blur.hpp"

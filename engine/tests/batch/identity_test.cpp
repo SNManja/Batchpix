@@ -1,5 +1,5 @@
-#include "cli_helpers.h"
-#include "core/image.hpp"
+#include "io/image_io.hpp"
+#include "pipeline/batch.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>

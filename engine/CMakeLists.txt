@@ -13,7 +13,6 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
 find_package(Threads REQUIRED)
 add_library(imgengine_core STATIC ${CORE_SOURCES})
@@ -21,7 +20,7 @@ target_include_directories(imgengine_core PUBLIC include third_party)
 target_compile_options(imgengine_core PRIVATE -O3)
 target_link_libraries(imgengine_core PUBLIC Threads::Threads)
 
-add_executable(imgengine src/main.cpp)
+add_executable(imgengine cli/main.cpp cli/cli_helpers.cpp cli/args_parser.cpp)
 target_link_libraries(imgengine PRIVATE imgengine_core)
 target_compile_options(imgengine PRIVATE -O3)
 

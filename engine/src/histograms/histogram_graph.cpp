@@ -1,5 +1,5 @@
+#include "io/image_io.hpp"
 #include <algorithm>
-#include "core/image.hpp"
 #include "histograms/histogram.hpp"
 #include <string>
 
@@ -49,7 +49,7 @@ void graphicHistogram(histogram& hist, std::string name){
         }
     }
     std::string histPath = "./output/stats/" + name + ".png";
-    
+
     image<float> floatImg = img;
     write_image(floatImg, histPath.c_str());
 }

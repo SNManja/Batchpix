@@ -1,3 +1,4 @@
+#include "io/image_io.hpp"
 #include "filters/operations/point_transform.hpp"
 #include "filters/filter_context.hpp"
 #include "io/paths.hpp"

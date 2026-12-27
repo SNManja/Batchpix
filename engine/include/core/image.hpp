@@ -68,9 +68,4 @@ template <typename T> pixel<T> getPixelWrapped(const image<T>& img, int x, int y
 template <typename T> pixel<T> getPixelMirrored(const image<T>& img, int x, int y);
 
 template <typename T> void setPixel(image<T>& img, int x, int y, pixel<T> p);
-
-
-void write_image(image<float>& img, std::string output_path);
-image<float> read_image(std::string input_path);
-
 #include "core/pixel_operations.tpp"

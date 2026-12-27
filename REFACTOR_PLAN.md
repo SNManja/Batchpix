@@ -8,5 +8,5 @@ Base 4de885a. Mantener firmas, IDs, parámetros, algoritmos y JSON. Eliminar est
 - [x] 3. Separar contrato y operaciones.
 - [x] 4. Agrupar filtros por familia.
 - [x] 5. Modularizar parámetros y registro explícito.
-- [ ] 6. Separar CLI, I/O y pipeline de WASM.
+- [x] 6. Separar CLI, I/O y pipeline de WASM.
 - [ ] 7. Comparar con la base, ejecutar tests y actualizar arquitectura.
