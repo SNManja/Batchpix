@@ -9,6 +9,7 @@ then CTest runs each case separately. To run a subset after building, use
 | [batch](batch) | `[batch]`, `[identity]` | File processing, pixel equality, validation before cleanup, warnings and conversion without filters |
 | [registry](registry) | `[registry]` | Parameter bounds, fixed arrays, defaults and direct calls |
 | [convolution](convolution) | `[kernel]` | Kernel shape, blur limits and mirror padding on small images |
+| [transform](transform) | `[mirror]` | Flip direction, center lines and double flips |
 | [fixtures/pipelines](fixtures/pipelines) | | JSON inputs for batch identity tests |
 
 Tags can overlap. For example, the batch validation test also carries

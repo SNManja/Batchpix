@@ -136,15 +136,11 @@ void sepiaFilter(const image<float>& src, image<float>& dst, const filterContext
 void mirrorFilter(const image<float>& src, image<float>& dst, const filterContext& ctx){
 
     resizeToMatchSrc(src, dst);
-    int center = src.width/2;
-    applyPointTransform(src, dst, [center](const image<float>& src, image<float>& dst, int x, int y){
-        if (x < center){
-            int opuestoX = src.width-x-1;
-            pixel<float> mirrPix = getPixelClamped(src, opuestoX, y);
-            pixel<float> basePix = getPixelClamped(src, x, y);
-            setPixel<float>(dst, x, y, mirrPix);
-            setPixel<float>(dst, opuestoX, y, basePix);
-        }
+    const bool vertical = ctx.read(parameters::flipDirection) == "vertical";
+    applyPointTransform(src, dst, [vertical](const image<float>& src, image<float>& dst, int x, int y){
+        const int sx = vertical ? x : src.width - 1 - x;
+        const int sy = vertical ? src.height - 1 - y : y;
+        setPixel(dst, x, y, getPixelClamped(src, sx, sy));
     });
 }
 

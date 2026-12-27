@@ -192,7 +192,7 @@ Friendly and Help group the 15 filters by visual effect. Use the case-sensitive 
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
 | Dithering & Quantization | Bayer Dithering, Floyd-Steinberg Dithering, Threshold | `bayerDithering`, `FSDithering`, `threshold` |
 | Artistic Effects | Emboss | `emboss` |
-| Transform | Flip Horizontal | `mirror` |
+| Transform | Flip (horizontal or vertical) | `mirror` |
 | Blending | Alpha Blending | `alphaBlending` |
 
 Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff. Alpha Blending mixes the current result with the original using independent RGB weights.

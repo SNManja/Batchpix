@@ -66,7 +66,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Problemas adicionales a revisar
 
-- [ ] **Flip Horizontal en imágenes de ancho impar.** En [mirrorFilter](engine/src/filters/point_filters.cpp) la columna central queda sin escribir. Reproducido con una imagen de 3 × 1 y centro blanco que sale negro. Probar anchos 1, 3 y 4 y verificar que dos inversiones horizontales recuperen la entrada.
+- [x] **Flip en imágenes de dimensiones impares.** [mirrorFilter](engine/src/filters/point_filters.cpp) conserva la columna o fila central. [Pruebas](engine/tests/transform/mirror_test.cpp) para ambos sentidos, dimensiones 1, 3 y 4 y doble inversión.
 
 - [x] **15 · Procesar extensiones en mayúsculas y mixtas.** Solo se normaliza la extensión antes de detectar duplicados y guardar en MEMFS.
   - **Verificado.** En la prueba de 08, `foto.v1.JPG`, `retrato.JpEg` y `mapa.PNG` se procesaron con `invert`. Chromium mostró las tres vistas previas y el ZIP contenía únicamente `foto.v1.jpg`, `retrato.jpeg` y `mapa.png`. La carga de otra `foto.v1.jpg` se omitió sin sobrescribir la original.

@@ -26,12 +26,19 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 		await click("+ Add filter");
 		assert.equal(await page.locator(".friendly-title strong").last().innerText(), label);
 	}
+	const flip = page.locator(".friendly-title").filter({ hasText: "Flip" });
+	if (await flip.getAttribute("aria-expanded") === "false") await flip.click();
+	const direction = page.getByLabel("direction", { exact: true });
+	assert.equal(await direction.inputValue(), "horizontal");
+	await direction.selectOption("vertical");
 	await click("JSON");
 	await page.locator(".cm-content").click();
 	await page.keyboard.press("ControlOrMeta+a");
 	await page.keyboard.press("ControlOrMeta+c");
 	const text = await page.evaluate(() => navigator.clipboard.readText());
-	assert.deepEqual(JSON.parse(text).pipeline.map(step => step.filter), filters.map(f => f.id));
+	const { pipeline } = JSON.parse(text);
+	assert.equal(pipeline.find(step => step.filter === "mirror").params.direction, "vertical");
+	assert.deepEqual(pipeline.map(step => step.filter), filters.map(f => f.id));
 	await click("Help");
 	const search = page.getByLabel("Search filters");
 	for (const { id, label, category } of filters) {

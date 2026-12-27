@@ -42,6 +42,10 @@ const FilterParameter<float> thresholdValue(
     "threshold", 0.5f, "Cutoff in working intensity units. Lower it to send more pixels to maxVal. Try 0.25 for a brighter mask.",
     FloatRestriction(RestrictionMode::Flex, 0.0f, 1.0f));
 
+const FilterParameter<std::string> flipDirection(
+    "direction", "horizontal",
+    "Horizontal swaps left and right. Vertical swaps top and bottom.",
+    StringRestriction(RestrictionMode::Strict, {"horizontal", "vertical"}));
 const FilterParameter<std::string> mode(
     "mode", "absolute", "Use absolute for brightness above the cutoff. Use magnitude to select values farther than the cutoff from center, in either direction.",
     StringRestriction(RestrictionMode::Strict, {"absolute", "magnitude"}));

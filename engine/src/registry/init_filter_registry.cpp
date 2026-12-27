@@ -84,9 +84,10 @@ void initFilterRegistry(FilterRegistry& r) {
 
     // ── mirror ────────────────────────────────────────────────────────────
     {
-        auto d = makeDescriptor<mirrorFilter>("mirror", "Flip Horizontal",
-            "Flip the image horizontally. This also reverses text. The output keeps the original dimensions.");
+        auto d = makeDescriptor<mirrorFilter>("mirror", "Flip",
+            "Flip left to right or top to bottom without changing dimensions.");
         d->addCategory(FilterCategory::Transform);
+        d->addParam(parameters::flipDirection.clone());
         r.addDescriptor(std::move(d));
     }
 

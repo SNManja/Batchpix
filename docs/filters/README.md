@@ -151,14 +151,19 @@ A fixed 3 × 3 kernel emphasizes one diagonal with highlights and shadows. Its w
 
 ## Transform
 
-### Flip Horizontal · `mirror`
+### Flip · `mirror`
 
-Reverses left and right while preserving dimensions. No parameters. Use a frame with lettering to check orientation. The intended mapping is `x → width − 1 − x`. This operation is independent of the `mirror` border strategy.
+Choose **Transform → Flip**. The optional `direction` accepts two values.
 
-**Known issue.** On odd-width images the current implementation skips the center column, leaving it black. Use an even-width input for this example.
+- `horizontal` (default) swaps left and right. Text reads backwards.
+- `vertical` swaps top and bottom. The sky moves below the horizon.
+
+Both preserve dimensions and keep the center column or row in place on odd sizes. Apply the same direction twice to restore the input. Combine one of each for a 180° rotation. The `mirror` border strategy is independent of this filter.
+
+Existing pipelines with just `{"filter":"mirror"}` still flip horizontally. For a vertical flip use
 
 ```json
-{"pipeline":[{"filter":"mirror"}]}
+{"pipeline":[{"filter":"mirror","params":{"direction":"vertical"}}]}
 ```
 
 ## Blending

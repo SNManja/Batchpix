@@ -16,6 +16,7 @@ extern const FilterParameter<float> maxVal;
 extern const FilterParameter<float> minVal;
 extern const FilterParameter<float> thresholdValue;
 extern const FilterParameter<std::string> mode;
+extern const FilterParameter<std::string> flipDirection;
 extern const FilterParameter<float> center;
 extern const FilterParameter<float> sharpenAmount;
 extern const FilterParameter<float> linearScale;
