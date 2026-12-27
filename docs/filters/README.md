@@ -1,0 +1,206 @@
+# Batchpix filter guide
+
+Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, then **Process**. Turn on **Live preview** to repeat processing after edits. It runs the entire batch. **Help** accepts the visible label and the case-sensitive JSON identifier. Paste any complete example below into **JSON** and switch back to Friendly to explore its controls.
+
+| I want to… | Start here |
+|---|---|
+| Change brightness, make a negative or tint a photo | [Color & Tone](#color--tone) |
+| Soften texture, simulate motion or bring out detail | [Blur & Sharpen](#blur--sharpen) |
+| Extract contours or see both sides of an edge | [Edge Detection](#edge-detection) |
+| Produce two tones, regular dots or irregular stippling | [Dithering & Quantization](#dithering--quantization) |
+| Give contours relief | [Artistic Effects](#artistic-effects) |
+| Reverse left and right | [Transform](#transform) |
+| Reduce an effect separately for each color channel | [Blending](#blending) |
+| Understand image dimensions, borders, clipping or performance | [Shared controls](#shared-controls) |
+
+## Reading the examples
+
+Each step receives the previous result. The engine keeps a copy of the original for blending. It represents red, green and blue as floating-point values in approximately linear light. Input levels normally run from 0 to 1. A gray value of 128 in an 8-bit file becomes about 0.22 after the input gamma conversion. This matters when choosing a threshold.
+
+The registry supplies omitted parameters. **Strict** constraints reject invalid values. **Flex** bounds give warnings and allow values beyond the suggested range. A filter can still clip its output. The examples below are starting points. For comparisons keep the input, dimensions and output format fixed. Use PNG to inspect small patterns without JPEG artifacts.
+
+## Color & Tone
+
+### Black & White · `bnw`
+
+Produces continuous shades of gray using `Y = 0.299R + 0.587G + 0.114B` on the working channels. All three output channels equal Y. Green contributes more than red or blue. No controls. Put this before dithering to keep the pattern monochrome.
+
+```json
+{"pipeline":[{"filter":"bnw"}]}
+```
+
+### Invert · `invert`
+
+Replaces each channel x with `1 − x`. With the engine’s gamma conversion, a midtone can look brighter than a negative made directly from byte values. No controls. Put Invert after Threshold to exchange black and white.
+
+```json
+{"pipeline":[{"filter":"threshold","params":{"threshold":0.22}},{"filter":"invert"}]}
+```
+
+### Linear Adjustment · `linearAdjustment`
+
+Applies `clamp(x × scale + offset, 0, 1)` per channel. Defaults 1 and 0 leave in-range input unchanged. Raising `scale` stretches differences and can lose highlights. A positive `offset` lifts black. To increase contrast around a fixed pivot p, set `offset = p × (1 − scale)`. The example keeps 0.25 unchanged. Once clipped here, a later inverse adjustment cannot recover lost detail.
+
+```json
+{"pipeline":[{"filter":"linearAdjustment","params":{"scale":1.2,"offset":-0.05}}]}
+```
+
+### Sepia · `sepia`
+
+A fixed RGB matrix gives a warm brown cast. It clips each output channel. No controls. For a lighter effect, follow it with [Alpha Blending](#blending) using equal weights of 0.4.
+
+```json
+{"pipeline":[{"filter":"sepia"},{"filter":"alphaBlending","params":{"alpha":[0.4,0.4,0.4]}}]}
+```
+
+## Blur & Sharpen
+
+These three filters also accept the five [shared convolution controls](#shared-controls).
+
+### Box Blur · `blur`
+
+Each pixel receives the mean of a square neighborhood. `size` is an odd integer from 1 to 255, default 3. Try 1 to inspect only the shared controls, 3 for slight smoothing or 9 to soften texture. A 9 × 9 window covers 81 samples. The same window has a smaller visual footprint on a larger image.
+
+```json
+{"pipeline":[{"filter":"blur","params":{"size":9,"border":"mirror"}}]}
+```
+
+### Motion Blur · `motionblur`
+
+Averages five equally weighted samples along the top-left to bottom-right diagonal, centered on each pixel. Angle and length are fixed. A second pass strengthens the trail, with more weight toward its center. `stride` changes sampling density rather than trail length.
+
+```json
+{"pipeline":[{"filter":"motionblur"},{"filter":"motionblur"}]}
+```
+
+### Sharpen · `sharpen`
+
+Adds `amount × (4 × center − north − south − east − west)` to the center. Default `amount` is 1. Try 0.25 on a photo and compare with 0. Look for bright outlines beside dark objects and amplified noise in flat skies. Reduce the amount if either dominates. The suggested minimum is 0.
+
+```json
+{"pipeline":[{"filter":"sharpen","params":{"amount":0.25}}]}
+```
+
+## Edge Detection
+
+### Sobel · `sobel`
+
+Computes horizontal and vertical responses with two 3 × 3 kernels. Bright lines indicate strong changes. Flat regions give black with zero offset. `greyscale: true` first converts to brightness. Set it to false to detect edges separately in R, G and B. `scharr: false` uses Sobel weights. Turning it on changes the weights to Scharr.
+
+The [shared controls](#shared-controls) apply to each axis before magnitude. For raw responses X and Y, the result per channel is `sqrt((scale × X + offset)² + (scale × Y + offset)²)`. A nonzero offset therefore brightens even flat areas. With zero offset, a full black-to-white vertical step gives a peak of 4 for Sobel and 16 for Scharr at unit scale. Try 0.25 and 0.0625 respectively. Those starting values match that step, not every edge orientation.
+
+```json
+{"pipeline":[{"filter":"blur","params":{"size":3}},{"filter":"sobel","params":{"greyscale":true,"scharr":false,"scale":0.25,"offset":0}}]}
+```
+
+### Laplacian of Gaussian · `lofg`
+
+A fixed 5 × 5 kernel with center weight 12 and zero total weight produces a signed response. Flat areas are near zero. The negative side of an edge can disappear when exported. To see both signs, reduce `scale` and move zero to a visible gray with `offset`. To isolate both signs with Threshold, use magnitude mode with `center` equal to that offset.
+
+```json
+{"pipeline":[{"filter":"lofg","params":{"scale":0.1,"offset":0.5}}]}
+```
+
+## Dithering & Quantization
+
+### Threshold · `threshold`
+
+Computes the same Y as Black & White. In `absolute` mode (default), the test is `Y > threshold`. In `magnitude` mode it is `abs(Y − center) > threshold`. Equality goes to `minVal`. The output is `maxVal` (default 1) when the test passes and `minVal` (default 0) otherwise, on all channels.
+
+The default cutoff is 0.5, with suggested range 0 to 1. Lowering it passes more pixels. `center` defaults to `0.5^(1/2.2) ≈ 0.73` and only affects magnitude mode. Here values below 0.3 or above 0.7 pass, leaving a dark middle band.
+
+```json
+{"pipeline":[{"filter":"threshold","params":{"mode":"magnitude","center":0.5,"threshold":0.2,"minVal":0,"maxVal":1}}]}
+```
+
+### Controls shared by both dithering filters
+
+| Control | Default | How to choose |
+|---|---|---|
+| `depth` | 2 | Integer levels per channel, minimum 2. With grayscale input, 4 gives up to four tones. With RGB input, four levels per channel permit up to 64 combinations within the normal range. |
+| `perceptual` | true | Applies gamma encoding before quantization and converts back afterward. This places more steps in dark regions of linear light. Turn off to space levels uniformly in linear light. |
+| `domain` | `clamp` | Limits values to [0, 1] before and after dithering. `raw` skips both limits. For signed signals, disable perceptual mode when using raw. The fractional gamma power is undefined for negative inputs. |
+
+### Bayer Dithering · `bayerDithering`
+
+Compares each channel’s fractional position between levels with a threshold from a repeating square matrix. Change `depth` for the palette and `levels` for the pattern. Matrix sides have `2^levels` entries. The default 2 gives 4 × 4. Try 3 for 8 × 8. The accepted range is 1 through 8. Each increment quadruples matrix storage. Inspect at actual size to avoid resampling the dots.
+
+```json
+{"pipeline":[{"filter":"bnw"},{"filter":"bayerDithering","params":{"depth":4,"levels":3}}],"output_extension":"png"}
+```
+
+### Floyd-Steinberg Dithering · `FSDithering`
+
+Rounds each channel to the nearest level, then passes its error to unprocessed neighbors. For left-to-right rows the weights are 7/16 to the right, then 3/16, 5/16 and 1/16 across the next row. The direction reverses on alternate rows with `serpentine: true` (default). Compare with false to see directional streaks.
+
+`amount` ranges from 0 (plain rounding) to 1 (default, full diffusion). `noise` defaults to 0. A value of 0.1 randomly scales each pixel’s outgoing error by a factor between 0.9 and 1.1. This has no effect at zero amount. Leave noise at zero for repeatable comparisons. Compare this example with Bayer above on the same gradient.
+
+```json
+{"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0,"serpentine":true}}],"output_extension":"png"}
+```
+
+## Artistic Effects
+
+### Emboss · `emboss`
+
+A fixed 3 × 3 kernel emphasizes one diagonal with highlights and shadows. Its weights sum to 1, so a uniform input stays uniform away from borders. Try lowering the scale to tame strong edges and adding an offset to lighten the result. Apply Black & White first to remove colored fringes.
+
+```json
+{"pipeline":[{"filter":"bnw"},{"filter":"emboss","params":{"scale":0.5,"offset":0.2}}]}
+```
+
+## Transform
+
+### Flip Horizontal · `mirror`
+
+Reverses left and right while preserving dimensions. No parameters. Use a frame with lettering to check orientation. The intended mapping is `x → width − 1 − x`. This operation is independent of the `mirror` border strategy.
+
+**Known issue.** On odd-width images the current implementation skips the center column, leaving it black. Use an even-width input for this example.
+
+```json
+{"pipeline":[{"filter":"mirror"}]}
+```
+
+## Blending
+
+### Alpha Blending · `alphaBlending`
+
+For each channel the result is `clamp(alpha × current + (1 − alpha) × original, 0, 1)`. The original is the input to the **whole pipeline**. A blend in the first position normally has no visible effect. In a longer pipeline it can bring back color removed by earlier steps.
+
+`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. A change in dimensions, for example from `stride: 2`, prevents blending with the original.
+
+```json
+{"pipeline":[{"filter":"blur","params":{"size":9}},{"filter":"alphaBlending","params":{"alpha":[0.5,0.5,0.5]}}]}
+```
+
+## Shared controls
+
+Box Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/convolutional_filters.cpp).
+
+| Parameter | Default | Behavior |
+|---|---|---|
+| `stride` | 1 | Positive integer step in both axes. Output length per axis is `floor((length − 1) / stride) + 1`. A 1001 × 601 image with stride 2 becomes 501 × 301. Sampling can introduce aliasing. |
+| `scale` | 1 | Multiplies each weighted sum. Reduce it to fit strong responses into the display range. |
+| `offset` | 0 | Added after scaling. For signed responses it can shift zero to gray. Sobel applies it to each axis separately. |
+| `border` | `clamp` | Supplies missing neighbors when the kernel crosses the frame. See the examples below. |
+| `splitKernelEnabled` | true | Allows two one-dimensional passes when the kernel is rank one and wider than 5. Currently useful for Box Blur from size 7. Requires a full-size temporary image. Turn off to compare performance. |
+
+A direct k × k kernel visits k² positions for each output pixel. With stride 1 a separable kernel visits 2k positions across both passes. At stride greater than 1 the first pass still runs at full resolution. The second pass applies stride, scale and offset. Floating-point rounding can differ between paths.
+
+### Border examples
+
+For the row `A B C`, the two extra samples on each side are defined by [pixel_operations.tpp](../../engine/include/pixel_operations.tpp).
+
+| Strategy | Left | Image | Right | Typical use |
+|---|---|---|---|---|
+| `clamp` | A A | A B C | C C | Extend the nearest edge color. |
+| `mirror` | C B | A B C | B A | Reflect without repeating the endpoints. |
+| `wrap` | B C | A B C | A B | Join opposite sides of a tile. |
+| `constant` | 0 0 | A B C | 0 0 | Surround with black. A blur can darken the frame. |
+
+## Source map
+
+- [Registered filters and controls](../../engine/src/registry/init_filter_registry.cpp) and [typed defaults and restrictions](../../engine/src/registry/parameters.cpp)
+- [Point transforms and blending](../../engine/src/filters/point_filters.cpp), [Sobel](../../engine/src/filters/sobel_operator.cpp) and [dithering](../../engine/src/filters/dithering.cpp)
+- [Registry and validation walkthrough](../../engine/src/registry/REGISTRY.md) and [pipeline execution](../../engine/src/pipeline.cpp)
+

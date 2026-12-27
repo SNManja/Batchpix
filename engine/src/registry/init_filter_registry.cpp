@@ -38,7 +38,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── blur ──────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<boxblurFilter>("blur", "Box Blur",
-            "Soften details by averaging the colors in a square around each pixel.");
+            "Average a square neighborhood to soften detail. Try a small size before edge detection to suppress fine texture.");
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::blurSize.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
@@ -48,7 +48,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── invert ────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<invertFilter>("invert", "Invert",
-            "Reverse each color channel to create a photographic negative.");
+            "Reverse each channel to create a negative. Apply after Threshold to swap black and white.");
         d->addCategory(FilterCategory::ColorTone);
         r.addDescriptor(std::move(d));
     }
@@ -56,7 +56,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── threshold ─────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<thresholdingFilter>("threshold", "Threshold",
-            "Reduce the image to two tones using a brightness threshold.");
+            "Produce two tones by testing brightness or distance from a reference value. Follow Sobel to isolate strong outlines.");
         d->addCategory(FilterCategory::Dithering);
         d->addParam(parameters::maxVal.clone());
         d->addParam(parameters::minVal.clone());
@@ -69,7 +69,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── bnw ───────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<blackAndWhiteFilter>("bnw", "Black & White",
-            "Convert colors to shades of gray while preserving differences in brightness.");
+            "Convert color to continuous shades of gray. Use before dithering for a monochrome print or use Threshold for just two tones.");
         d->addCategory(FilterCategory::ColorTone);
         r.addDescriptor(std::move(d));
     }
@@ -77,7 +77,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── sepia ─────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<sepiaFilter>("sepia", "Sepia",
-            "Give the image a warm brown tint reminiscent of an old photograph.");
+            "Give the image warm brown tones. Follow with Alpha Blending to bring some of the original colors back.");
         d->addCategory(FilterCategory::ColorTone);
         r.addDescriptor(std::move(d));
     }
@@ -85,7 +85,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── mirror ────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<mirrorFilter>("mirror", "Flip Horizontal",
-            "Swap the left and right sides of the image.");
+            "Flip the image horizontally. This also reverses text. The output keeps the original dimensions.");
         d->addCategory(FilterCategory::Transform);
         r.addDescriptor(std::move(d));
     }
@@ -93,7 +93,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── sharpen ───────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<sharpenFilter>("sharpen", "Sharpen",
-            "Increase contrast along edges to bring out fine details.");
+            "Boost differences from the four nearest neighbors. Use a low amount on noisy photographs to avoid harsh outlines.");
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::sharpenAmount.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
@@ -103,7 +103,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── emboss ────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<embossFilter>("emboss", "Emboss",
-            "Turn contours into highlights and shadows for a raised relief effect.");
+            "Give edges a raised appearance with diagonal highlights and shadows. Try Black & White first for a monochrome relief.");
         d->addCategory(FilterCategory::Artistic);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -112,7 +112,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── lofg ──────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<laplacianOfGaussianFilter>("lofg", "Laplacian of Gaussian",
-            "Find edges by detecting rapid changes in brightness after smoothing.");
+            "Highlight rapid changes using a fixed 5 x 5 kernel. Try scale 0.1 and offset 0.5 to see both sides of edges in gray.");
         d->addCategory(FilterCategory::EdgeDetection);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -121,7 +121,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── motionblur ────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<motionblurFilter>("motionblur", "Motion Blur",
-            "Smear details in one direction to simulate movement.");
+            "Average five pixels along a fixed diagonal from top left to bottom right. Apply again for a wider trail.");
         d->addCategory(FilterCategory::BlurSharpen);
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
@@ -130,7 +130,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── linearAdjustment ──────────────────────────────────────────────────
     {
         auto d = makeDescriptor<linearAdjustment>("linearAdjustment", "Linear Adjustment",
-            "Adjust colors by scaling channel values and adding an offset.");
+            "Multiply each channel by scale, add offset and clip to 0 through 1. Use small changes to avoid losing shadow or highlight detail.");
         d->addCategory(FilterCategory::ColorTone);
         d->addParam(parameters::linearScale.clone());
         d->addParam(parameters::linearOffset.clone());
@@ -140,7 +140,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── alphaBlending ─────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<alphaBlending>("alphaBlending", "Alpha Blending",
-            "Mix the current result with the original image using separate red, green and blue weights.");
+            "Mix the current result with the original input. Place after an effect to soften it. Both images must have the same dimensions.");
         d->addCategory(FilterCategory::Blending);
         d->addParam(parameters::alpha.clone());
         r.addDescriptor(std::move(d));
@@ -149,7 +149,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── sobel ─────────────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<sobelOperatorFilter>("sobel", "Sobel",
-            "Highlight edges using horizontal and vertical brightness changes. Enable Scharr for an alternative edge operator.");
+            "Combine horizontal and vertical gradients into an edge map. Bright lines indicate stronger changes. Try scale 0.25 for more detail.");
         d->addCategory(FilterCategory::EdgeDetection);
         d->addParam(parameters::greyscale.clone());
         d->addParam(parameters::scharr.clone());
@@ -160,7 +160,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── FSDithering ───────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<floydSteinbergFilter>("FSDithering", "Floyd-Steinberg Dithering",
-            "Simulate more tones by spreading rounding errors to nearby pixels.");
+            "Spread rounding errors to neighboring pixels for less regular texture than Bayer. Try depth 2 after Black & White for a print effect.");
         d->addCategory(FilterCategory::Dithering);
         d->addParam(parameters::depth.clone());
         d->addParam(parameters::perceptual.clone());
@@ -174,7 +174,7 @@ void initFilterRegistry(FilterRegistry& r) {
     // ── bayerDithering ────────────────────────────────────────────────────
     {
         auto d = makeDescriptor<bayerDitheringFilter>("bayerDithering", "Bayer Dithering",
-            "Use a repeating pattern of dots to approximate smooth tones with fewer color levels.");
+            "Simulate intermediate tones with a repeating dot pattern. Adjust depth for the number of tones and levels for the pattern size.");
         d->addCategory(FilterCategory::Dithering);
         d->addParam(parameters::depth.clone());
         d->addParam(parameters::perceptual.clone());

@@ -56,6 +56,25 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 
 React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un compilador. En `main`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
 
+### Cómo se integra un filtro
+
+La [guía de filtros](docs/filters/README.md) describe el comportamiento visible. Para modificar el motor conviene distinguir tres decisiones.
+
+1. **Contrato de ejecución.** [BasicFilter](engine/include/filter.h) recibe una imagen fuente de solo lectura, un destino y un contexto. [Pipeline](engine/src/pipeline.cpp) valida el documento y resuelve los identificadores a funciones al construirse. Al ejecutar un archivo, conserva una copia del original en `ctx.base`, crea un destino vacío por paso y lo intercambia con la imagen actual al terminar. El filtro debe dimensionar y escribir todo el destino. Si cambia el tamaño, un Alpha Blending posterior puede fallar.
+2. **Parámetros y registro.** [FilterParameter<T>](engine/include/registry/filter_parameter.hpp) define entradas tipadas. [parameters.cpp](engine/src/registry/parameters.cpp) reúne descripciones, valores iniciales y restricciones. [makeDescriptor<Function>](engine/src/registry/init_filter_registry.cpp) vincula la función con el ID JSON, nombre visible, descripción, categoría y parámetros. La implementación consulta los valores mediante `ctx.read`. El validador de Node emplea los mismos descriptores con una función de ejecución deshabilitada.
+3. **Algoritmo.** La categoría organiza Friendly y Help. El autor elige cómo recorrer los píxeles dentro de la función.
+
+| Patrón | Implementación actual | Cómo extenderlo |
+|---|---|---|
+| Un resultado independiente por coordenada | [applyPointTransform](engine/src/filters/point_filters.cpp) recorre filas en paralelo y requiere dimensiones iguales. | Dimensionar el destino con `resizeToMatchSrc`. Sirve para ajustar color, aplicar una viñeta o leer canales de distintas coordenadas. Evitar escrituras simultáneas sobre el mismo píxel. |
+| Suma ponderada de vecinos | [applyConvolution](engine/src/filters/convolutional_filters.cpp) recibe un `Kernel` cuadrado de lado impar y una configuración. | Construir los pesos, por ejemplo gaussianos. Registrar solo los controles que realmente usa el algoritmo. |
+| Pasos internos | [Sobel](engine/src/filters/sobel_operator.cpp) calcula dos imágenes y combina sus gradientes. | Unsharp Mask puede combinar una copia suavizada con la fuente. Presupuestar los buffers auxiliares y comprobar las dimensiones. |
+| Recorrido específico | [Floyd-Steinberg](engine/src/filters/dithering.cpp) propaga errores a píxeles posteriores. | Atkinson también necesita respetar dependencias entre vecinos. Una mediana necesita seleccionar el valor central de una ventana, en lugar de sumar pesos. |
+
+**Cuándo revisar la interfaz.** Una función con lógica propia puede usar el mismo contrato. Un tipo de dato nuevo, como una paleta de longitud variable, requiere evaluar el parámetro, la validación, la serialización y el control visual. Para acceder a resultados intermedios arbitrarios habría que revisar el contexto y la retención de imágenes. Los pasos actuales solo reciben la imagen actual y la original.
+
+Antes de publicar un filtro, seguir la [lista de integración](engine/src/registry/REGISTRY.md#adding-a-filter), comprobar valores omitidos y explícitos, entradas límite, resultados de referencia y memoria de trabajo. Actualizar la guía y reconstruir ambos módulos WASM.
+
 ## Frontend
 
 ### Arranque y compatibilidad del navegador

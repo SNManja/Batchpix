@@ -181,6 +181,8 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
+[Open the practical filter guide](docs/filters/README.md) for 15 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
+
 Friendly and Help group the 15 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
@@ -536,7 +538,8 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Validate filters and parameters against the C++ registry once per batch in Process and the CLI.
 - [x] Validate presets on the server against the C++ registry before publishing.
 - [ ] Evaluate live validation in the editor.
-- [ ] Document filter parameters, useful ranges, Sobel settings and histogram interpretation.
+- [x] Document filter parameters, useful starting values and Sobel settings in the [filter guide](docs/filters/README.md).
+- [ ] Document histogram interpretation.
 - [ ] Add 16-bit PNG and HDR support.
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.
 - [ ] Evaluate compile-time specialization of convolution filters.
