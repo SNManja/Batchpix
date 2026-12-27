@@ -29,6 +29,7 @@ test("Community likes, ranking and personal library", { skip: !connection }, asy
 	await migration.up(db);
 	app.decorate("db", db);
 	app.register(backend("@fastify/cookie"));
+	app.register(backend("@fastify/rate-limit"), { max: 100 });
 	app.register((await import("../../../backend/src/plugins/auth.js")).default);
 	app.register((await import("../../../backend/src/routes/preset-routes.js")).default);
 	const [user] = await db("users").insert({ username: "tester", email: "likes@example.test" }).returning("*");
@@ -77,10 +78,13 @@ test("Community likes, ranking and personal library", { skip: !connection }, asy
 	fail = false;
 	await like.click();
 	await page.locator(".preset-card__like[aria-pressed=true]:enabled").waitFor();
-	assert.equal(await like.innerText(), "1");
+	await page.getByText("· +1 last 7 days").waitFor();
+	await page.mouse.move(0, 0);
+	await like.hover();
+	await page.getByRole("tooltip").filter({ hasText: "in the last 7 days" }).waitFor();
 	await db("preset_likes").where({ preset_id: preset.id }).update({ created_at: db.raw("now() - interval '2 days'") });
 	await page.getByLabel("Likes received").selectOption("24h");
-	await page.getByText("0 in this period").waitFor();
+	await page.getByText("· +0 last 24 hours").waitFor();
 	await click("Liked");
 	await like.click();
 	await page.getByText("No liked presets yet").waitFor();
@@ -98,5 +102,12 @@ test("Community likes, ranking and personal library", { skip: !connection }, asy
 	await like.click();
 	await page.getByText("Page 1 of 1").waitFor();
 	assert.equal(await like.count(), 20);
+	await click("Community");
+	await page.getByText("Page 1 of 2").waitFor();
+	const names = page.locator(".preset-card__name");
+	const before = await names.allTextContents();
+	await like.first().click();
+	await page.locator(".preset-card__like[aria-pressed=false]:enabled").first().waitFor();
+	assert.deepEqual(await names.allTextContents(), before);
 	await migration.down(db);
 });

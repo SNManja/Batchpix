@@ -12,10 +12,20 @@ export default async function presetRoutes(app) {
 	await app.register(pipelineValidator);
 	app.get("/api/communityPresets", getPresets);
 	app.get("/api/likedPresets", { preHandler: app.requireAuth }, (request, reply) => getPresets(request, reply, true));
+	const checkLikeLimit = app.createRateLimit({
+		max: 30,
+		timeWindow: "1 minute",
+		keyGenerator: request => request.user.id,
+	});
 	app.route({
 		method: ["PUT", "DELETE"],
 		url: "/api/presets/:id/like",
-		preHandler: app.requireAuth,
+		preHandler: [app.requireAuth, async (request, reply) => {
+			const limit = await checkLikeLimit(request);
+			if (limit.isExceeded) {
+				return reply.header("Retry-After", limit.ttlInSeconds).code(429).send({ error: "Too many like requests" });
+			}
+		}],
 		schema: { params: { type: "object", required: ["id"], properties: { id: { type: "string", format: "uuid" } } } },
 		handler: updateLike,
 	});

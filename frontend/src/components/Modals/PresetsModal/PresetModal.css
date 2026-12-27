@@ -531,3 +531,4 @@
 	}
 	.preset-modal__search:only-child { grid-column: 1 / -1; }
 }
+.preset-card__recent { color: var(--text-muted); }

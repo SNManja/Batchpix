@@ -9,6 +9,7 @@ import {
 	fetchCommunityPresets,
 	fetchUserPresets,
 	PresetSignInRequired,
+	LikeRateLimit,
 	setPresetLike,
 	type LikePeriod,
 	type PresetSort,
@@ -17,6 +18,14 @@ import { DeletePresetDialog } from "./DeletePresetDialog";
 import { PresetCard } from "./PresetCard";
 import { PresetMark } from "./PresetMark";
 import "./PresetModal.css";
+
+const periodLabels: Record<LikePeriod, string> = {
+	all: "All time",
+	"24h": "Last 24 hours",
+	"7d": "Last 7 days",
+	"30d": "Last 30 days",
+	year: "Last year",
+};
 
 type Section = "builtin" | "mine" | "community" | "liked";
 
@@ -27,6 +36,7 @@ export type PresetListItem = {
 	votes?: number;
 	period_votes?: number;
 	liked?: boolean;
+	liked_in_period?: boolean;
 	localJson?: string;
 	creator_name?: string | null;
 };
@@ -170,19 +180,22 @@ export function PresetModal({
 		if (pendingLikes.includes(id)) return;
 		const signIn = () => showToast({ type: "info", title: "Sign in to like presets", message: "Use your Google account to save your likes." });
 		if (!signedIn) return signIn();
-		function update(values: Pick<PresetListItem, "votes" | "liked">) {
+		function update(values: Pick<PresetListItem, "votes" | "liked" | "period_votes" | "liked_in_period">) {
 			setResult(prev => prev?.key === key ? {
 				...prev, items: prev.items.map(item => item.id === id ? { ...item, ...values } : item),
 			} : prev);
 		}
 		setPendingLikes(prev => [...prev, id]);
-		update({ liked: !liked, votes: votes + (liked ? -1 : 1) });
+		const recent = preset.period_votes ?? 0;
+		const delta = liked ? (preset.liked_in_period ? -1 : 0) : 1;
+		update({ liked: !liked, votes: votes + (liked ? -1 : 1), period_votes: recent + delta });
 		try {
-			update(await setPresetLike(id, !liked));
-			// Reconcile ranking, membership and pagination with the server.
-			setRevision(v => v + 1);
+			update(await setPresetLike(id, !liked, period));
+			// Keep Community in place until the next navigation. Liked loses a row.
+			if (section === "liked") setRevision(v => v + 1);
 		} catch (error) {
-			update({ liked, votes });
+			update({ liked, votes, period_votes: recent });
+			if (error instanceof LikeRateLimit) return showToast({ type: "warning", title: "Too many likes", message: "Wait a minute before trying again." });
 			if (error instanceof PresetSignInRequired) signIn();
 			else showToast({ type: "error", title: "Couldn’t update like", message: "Check your connection and try again." });
 		} finally {
@@ -340,11 +353,9 @@ export function PresetModal({
 					</select>}
 					{sort === "popular" && <select className="preset-modal__sort" aria-label="Likes received"
 						value={period} onChange={event => { setPeriod(event.target.value as LikePeriod); goToFirstPage(); }}>
-						<option value="all">All time</option>
-						<option value="24h">Last 24 hours</option>
-						<option value="7d">Last 7 days</option>
-						<option value="30d">Last 30 days</option>
-						<option value="year">Last year</option>
+						{Object.entries(periodLabels).map(([value, label]) => (
+							<option key={value} value={value}>{label}</option>
+						))}
 					</select>}
 				</div>
 
@@ -357,7 +368,7 @@ export function PresetModal({
 									preset={preset}
 									onLike={section === "builtin" ? undefined : toggleLike}
 									liking={pendingLikes.includes(preset.id)}
-									showPeriod={sort === "popular" && period !== "all"}
+									periodLabel={sort === "popular" && period !== "all" ? periodLabels[period].toLowerCase() : undefined}
 									onApply={onApply}
 									onDelete={section === "mine" ? setToDelete : undefined}
 									showToast={showToast}

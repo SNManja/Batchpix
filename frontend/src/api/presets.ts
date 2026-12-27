@@ -55,11 +55,16 @@ export async function fetchCommunityPresets(
 	return res.json();
 }
 
-export async function setPresetLike(id: string, liked: boolean): Promise<{ liked: boolean; votes: number }> {
-	const res = await fetch(`/api/presets/${encodeURIComponent(id)}/like`, {
+export class LikeRateLimit extends Error {}
+
+export async function setPresetLike(id: string, liked: boolean, period: LikePeriod): Promise<{
+	liked: boolean; votes: number; period_votes: number; liked_in_period: boolean;
+}> {
+	const res = await fetch(`/api/presets/${encodeURIComponent(id)}/like?period=${period}`, {
 		method: liked ? "PUT" : "DELETE",
 	});
 	if (res.status === 401) throw new PresetSignInRequired();
+	if (res.status === 429) throw new LikeRateLimit();
 	if (!res.ok) throw new Error("Failed to update like");
 	return res.json();
 }

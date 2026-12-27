@@ -41,7 +41,9 @@ function parsePresetsQuery(request) {
 }
 
 export async function updateLike(request, reply) {
-	const result = await setPresetLike(request.server.db, request.params.id, request.user.id, request.method === "PUT");
+	const period = request.query.period ?? "all";
+	if (!periods.has(period)) return reply.code(400).send({ error: "INVALID_PERIOD" });
+	const result = await setPresetLike(request.server.db, request.params.id, request.user.id, request.method === "PUT", period);
 	if (!result) return reply.code(404).send({ error: "Preset not found" });
 	return reply.send(result);
 }

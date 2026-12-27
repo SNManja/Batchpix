@@ -1,5 +1,6 @@
 import type { ShowToast } from "../../../hooks/useToast";
 import { useEffect, useRef, useState } from "react";
+import { useEditorTooltip } from "../../Pipeline/FriendlyEditor/useEditorTooltip";
 import { fetchPresetPipeline } from "../../../api/presets";
 import type { PresetListItem } from "./PresetModal";
 import { PresetMark } from "./PresetMark";
@@ -12,12 +13,15 @@ type PresetCardProps = {
 	showToast: ShowToast;
 	onLike?: (preset: PresetListItem) => void;
 	liking: boolean;
-	showPeriod: boolean;
+	periodLabel?: string;
 	onDelete?: (preset: PresetListItem) => void;
 	onApply: (presetJson: string) => void;
 };
 
-export function PresetCard({ preset, onApply, onDelete, onLike, liking, showPeriod, showToast }: PresetCardProps) {
+export function PresetCard({ preset, onApply, onDelete, onLike, liking, periodLabel, showToast }: PresetCardProps) {
+	const hint = useEditorTooltip(periodLabel
+		? `The heart shows total likes. +${preset.period_votes} counts likes received in the ${periodLabel} that are still active.`
+		: "The heart shows total likes. Click to add or remove yours.");
 	const cachedJsonRef = useRef<string | null>(null);
 	const [pending, setPending] = useState<Action | null>(null);
 	const [completed, setCompleted] = useState<Action | null>(null);
@@ -73,7 +77,7 @@ export function PresetCard({ preset, onApply, onDelete, onLike, liking, showPeri
 				)}
 				<div className="preset-card__meta">
 					<span>By {preset.creator_name || "Unknown creator"}</span>
-					{onLike && <button type="button" className="preset-card__like"
+					{onLike && <button type="button" className="preset-card__like" {...hint.trigger}
 						aria-label={`Like ${preset.name}, ${preset.votes ?? 0} likes`} aria-pressed={!!preset.liked}
 						disabled={liking} onClick={() => onLike(preset)}>
 						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
@@ -81,8 +85,9 @@ export function PresetCard({ preset, onApply, onDelete, onLike, liking, showPeri
 							<path d="M12 21 3.5 12.5C-2 6.5 6 0 12 6.2 18 0 26 6.5 20.5 12.5Z" />
 						</svg>
 						{preset.votes ?? 0}
+						{periodLabel && <span className="preset-card__recent">· +{preset.period_votes} {periodLabel}</span>}
 					</button>}
-					{showPeriod && <span>{preset.period_votes} in this period</span>}
+					{hint.tooltip}
 				</div>
 			</div>
 			<div className="preset-card__actions">

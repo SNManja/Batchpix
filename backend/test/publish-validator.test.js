@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import fastify from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import presetRoutes from "../src/routes/preset-routes.js";
 
 test("Publish checks the submitted steps with the Node WASM registry before insertion", async (t) => {
 	const app = fastify();
+	// Publish fixtures deliberately exceed its five-request limit.
+	app.register(rateLimit, { allowList: req => req.url === "/api/publishPreset" });
 	t.after(() => app.close());
 	const rows = [];
 	app.decorate("requireAuth", async (request) => { request.user = { id: "author" }; });

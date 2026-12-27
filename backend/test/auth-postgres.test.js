@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import cookie from "@fastify/cookie";
 import fastify from "fastify";
+import rateLimit from "@fastify/rate-limit";
 import knex from "knex";
 import { OAuth2Client } from "google-auth-library";
 import authPlugin from "../src/plugins/auth.js";
@@ -19,6 +20,8 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 	const schema = "auth_" + randomUUID().replaceAll("-", "");
 	const db = knex({ client: "pg", connection, searchPath: [schema] });
 	const app = fastify();
+	// Publish fixtures deliberately exceed its five-request limit.
+	app.register(rateLimit, { allowList: req => req.url === "/api/publishPreset" });
 	t.after(async () => {
 		await app.close();
 		try {
@@ -196,6 +199,14 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal((await like("DELETE", other)).json().votes, 1);
 		assert.equal((await list("likedPresets", other)).pagination.total, 0);
 		assert.equal((await list("likedPresets", cookies)).pagination.total, 1);
+		// The second account has already made one PUT and two DELETE requests.
+		for (let i = 0; i < 27; i++) {
+			assert.equal((await like(i % 2 ? "DELETE" : "PUT", other)).statusCode, 200);
+		}
+		const limited = await like("DELETE", other);
+		assert.equal(limited.statusCode, 429);
+		assert.ok(Number(limited.headers["retry-after"]) > 0);
+		assert.equal((await like("PUT", cookies)).statusCode, 200);
 		const success = await app.inject({ method: "DELETE", url, cookies });
 		assert.equal(await db("preset_likes").where({ preset_id: presetId }).first(), undefined);
 		assert.equal((await like("PUT", cookies)).statusCode, 404);

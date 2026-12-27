@@ -139,7 +139,7 @@
 .parameter-label:hover, .parameter-label:focus-visible { color: var(--accent-hover); }
 .editor-tip {
 	position: fixed;
-	z-index: 999;
+	z-index: 1001;
 	pointer-events: none;
 	width: min(252px, 94vw);
 	font-size: 12px;

@@ -45,15 +45,29 @@ export const periods = new Map([
 	["all", null], ["24h", "24 hours"], ["7d", "7 days"], ["30d", "30 days"], ["year", "1 year"],
 ]);
 
-export async function setPresetLike(db, preset_id, user_id, liked) {
+function likeCounts(db, interval) {
+	return [
+		db.raw("count(*)::int as total"),
+		interval
+			? db.raw("count(*) filter (where created_at >= now() - ?::interval)::int as recent", [interval])
+			: db.raw("count(*)::int as recent"),
+	];
+}
+
+export async function setPresetLike(db, preset_id, user_id, liked, period) {
 	return db.transaction(async trx => {
 		const preset = await trx("presets").where({ id: preset_id }).forUpdate().first("id");
 		if (!preset) return null;
 		const key = { preset_id, user_id };
 		if (liked) await trx("preset_likes").insert(key).onConflict(["user_id", "preset_id"]).ignore();
 		else await trx("preset_likes").where(key).del();
-		const row = await trx("preset_likes").where({ preset_id }).count("* as total").first();
-		return { liked, votes: Number(row.total) };
+		const interval = periods.get(period);
+		const row = await trx("preset_likes").where({ preset_id })
+			.select(...likeCounts(trx, interval), interval
+				? trx.raw("coalesce(bool_or(user_id = ? and created_at >= now() - ?::interval), false) as recent_vote", [user_id, interval])
+				: trx.raw("?::boolean as recent_vote", [liked]))
+			.first();
+		return { liked, votes: row.total, period_votes: row.recent, liked_in_period: row.recent_vote };
 	});
 }
 
@@ -72,16 +86,15 @@ function buildPresetsQuery(
 	} = {},
 ) {
 	const interval = periods.get(period);
-	const totals = db("preset_likes").groupBy("preset_id").select("preset_id",
-		db.raw("count(*)::int as total"),
-		interval
-			? db.raw("count(*) filter (where created_at >= now() - ?::interval)::int as recent", [interval])
-			: db.raw("count(*)::int as recent"));
+	const totals = db("preset_likes").groupBy("preset_id").select("preset_id", ...likeCounts(db, interval));
 	const qb = db("presets")
 		.leftJoin(totals.as("counts"), "counts.preset_id", "presets.id")
 		.leftJoin("preset_likes as mine", function () {
 			this.on("mine.preset_id", "presets.id").andOnVal("mine.user_id", viewer);
 		})
+		.select(interval
+			? db.raw("coalesce(mine.created_at >= now() - ?::interval, false) as liked_in_period", [interval])
+			: db.raw("mine.user_id is not null as liked_in_period"))
 		.select(db.raw("coalesce(counts.total, 0) as votes, coalesce(counts.recent, 0) as period_votes, mine.user_id is not null as liked"))
 		.leftJoin("users", "presets.creator_id", "users.id")
 		.select(PRESET_SELECT);
