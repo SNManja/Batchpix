@@ -90,6 +90,11 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Gestión de presets publicados
 
+- [x] **Me gusta y Liked.** Cada cuenta puede dar y quitar un voto por preset publicado. Liked reúne los presets votados por el usuario.
+- [x] **Popularidad y filtro por tiempo.** Community abre en Most liked con los últimos siete días. El selector permite elegir 24 horas, 7 días, 30 días, un año o todo el historial. Cuenta los votos vigentes según la fecha del voto.
+  - **Verificado en `4056cdf` y `2f7a0e7`.** Chromium, Fastify y PostgreSQL 16 con sesiones de prueba. Se comprobaron los contadores, el orden estable, la paginación, el límite por cuenta y la eliminación de votos.
+- [ ] Verificar con una cuenta real de Google el inicio de sesión, la publicación y la recuperación del preset en Liked.
+
 - [x] **22 · Permitir que cada usuario elimine sus propios presets.** My presets pide confirmación antes de eliminar el preset de ambas listas. La API valida la sesión y comprueba la autoría en la misma sentencia de borrado.
   - **Verificado sobre la base `5d4c1a2`.** Fastify con PostgreSQL 16 temporal y dos cuentas. Se probaron UUID inválido, sesiones inválidas, intento ajeno, borrado del propietario y borrado repetido. Se comprobó que el preset desaparece de ambas listas y deja de recuperarse por ID.
   - **Interfaz.** Chromium con API simulada. Se probaron cancelar, Escape, bloqueo durante la solicitud, fallo de red, avisos, última tarjeta de una página y biblioteca vacía. Se conservaron la búsqueda, el orden y el JSON del editor.
@@ -153,12 +158,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
 - **Live preview para una sola imagen.** Evaluar una opción para procesar solo la imagen seleccionada al editar la pipeline. Conservar el último lote descargable hasta pulsar Process. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
 - **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
-
-### Presets y comunidad
-
-- **Me gusta.** Permitir que los usuarios valoren únicamente presets publicados. Definir cómo dar y quitar un voto y evitar duplicados por usuario.
-- **Popularidad.** Evaluar una sección «Populares» o un criterio de orden en Presets → Community. Comparar los votos acumulados por cada preset con los recibidos durante el período elegido.
-- **Filtro por tiempo.** Permitir explorar períodos como la última semana, el último mes o todo el historial. Distinguir la fecha de publicación del preset de la fecha de los votos para poder encontrar, por ejemplo, presets antiguos que ganaron popularidad esta semana.
 
 ### Otras propuestas del editor
 
