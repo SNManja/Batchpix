@@ -42,7 +42,9 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-control);
 }
-.help-tools input { flex: 3; }
+.help-tools input { flex: 2 1 200px; }
+.help-tools select { flex: 1 1 250px; }
+.help-line code { color: var(--text-muted); }
 .help-modal :focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 
 .help-body {
@@ -76,7 +78,7 @@
 	border-left: 1px solid var(--border);
 	overflow-wrap: anywhere;
 }
-.help-card h3 { margin: 0; font: 600 20px monospace; }
+.help-card h3 { margin: 0; font-size: 20px; }
 .help-card h4 {
 	margin: 24px 0 10px;
 	text-transform: uppercase;
@@ -107,7 +109,7 @@
 .help-empty { margin: auto; text-align: center; padding: 20px; }
 
 @media (max-width: 680px) {
-	.help-tools input { flex: 1; }
+	.help-tools input, .help-tools select { flex-basis: 100%; }
 	.help-body { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }
 	.help-body nav { display: flex; padding: 6px; }
 	.help-body nav button { width: auto; flex: none; }

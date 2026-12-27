@@ -37,7 +37,7 @@
 > [!TIP]
 > **[Try the Batchpix demo](https://snmanja.github.io/Batchpix/)**
 >
-> To reproduce the preview above, select `capuchin.png`, add the `bnw` filter, choose `.jpg` under **Output format** and click **Process**.
+> To reproduce the preview above, select `capuchin.png`, add **Black & White**, choose `.jpg` under **Output format** and click **Process**.
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
@@ -75,15 +75,15 @@ Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Process
 
 Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **Friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
-1. Select `bnw` and click **+ Add filter** to convert the batch to grayscale.
-2. Add `bayerDithering`. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
+1. Select **Black & White** and click **+ Add filter** to convert the batch to grayscale.
+2. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
 3. Choose `.ppm` under **Output format** and click **Process**.
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
 To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, choose **Download → .zip** to save the latest results and any requested histograms as a ZIP before running another batch.
 
-![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the bnw and bayerDithering filters and the output format selector visible](docs/images/react-batch.png)
+![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the Black & White and Bayer Dithering filters and the output format selector visible](docs/images/react-batch.png)
 
 While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
 
@@ -109,10 +109,10 @@ After writing starts, **Cancel** stops the export and keeps files already saved.
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 15 filters by name or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 15 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
-<summary>See the filter reference for blur</summary>
+<summary>See the filter reference for Box Blur</summary>
 
 ![Filter reference showing blur parameters, allowed border modes and the odd kernel size requirement](docs/images/filter-reference.png)
 
@@ -181,17 +181,19 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
-The development registry exposes 15 filters. Use these case-sensitive names in a JSON pipeline.
+Friendly and Help group the 15 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
-| Operation | Filter names | Controls and behavior |
+| Category | Display names | JSON IDs in the same order |
 |---|---|---|
-| Convolution | `blur`, `sharpen`, `emboss`, `motionblur` | Box blur size, sharpening strength and shared convolution settings |
-| Edge detection | `lofg`, `sobel` | Laplacian of Gaussian, Sobel or Scharr with `scharr: true` on `sobel` |
-| Color | `invert`, `bnw`, `sepia`, `linearAdjustment` | Invert colors, convert to grayscale, apply sepia or adjust gain and offset |
-| Thresholding | `threshold` | Compare luminance or its distance from a configurable center against a threshold |
-| Geometry | `mirror` | Flip horizontally |
-| Compositing | `alphaBlending` | Mix the current result with the original using independent RGB weights |
-| Dithering | `FSDithering`, `bayerDithering` | Floyd–Steinberg error diffusion or ordered Bayer patterns |
+| Color & Tone | Black & White, Invert, Linear Adjustment, Sepia | `bnw`, `invert`, `linearAdjustment`, `sepia` |
+| Blur & Sharpen | Box Blur, Motion Blur, Sharpen | `blur`, `motionblur`, `sharpen` |
+| Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
+| Dithering & Quantization | Bayer Dithering, Floyd-Steinberg Dithering, Threshold | `bayerDithering`, `FSDithering`, `threshold` |
+| Artistic Effects | Emboss | `emboss` |
+| Transform | Flip Horizontal | `mirror` |
+| Blending | Alpha Blending | `alphaBlending` |
+
+Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff. Alpha Blending mixes the current result with the original using independent RGB weights.
 
 Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
@@ -203,7 +205,7 @@ The C++ registry defines **which filters can run, which inputs they accept and h
 
 Consider a pipeline that requests `blur` with `size: 3`.
 
-1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp#L25-L32) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
+1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
 3. **Execution.** [Pipeline](engine/src/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.

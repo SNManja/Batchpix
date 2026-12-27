@@ -1,7 +1,7 @@
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
 import { useRef, useState } from "react";
-import { createFilterStep, type Filter } from "../../../filterRegistry";
+import { createFilterStep, getFilterCategories, type Filter } from "../../../filterRegistry";
 import type { Step } from "../../../hooks/usePipelineEditor";
 import { ParameterControl } from "./ParameterControl";
 import { useCardReorder } from "./useCardReorder";
@@ -29,6 +29,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	single: boolean;
 }) {
 	const [expanded, setExpanded] = useState(true);
+	const label = filter?.displayName ?? step.filter;
 	const info = useEditorTooltip(filter?.description);
 	const defaults = filter && createFilterStep(filter).params;
 	const params = step.params ?? {};
@@ -38,7 +39,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 		<section className="friendly-card" data-drop={marker}>
 			<header>
 				<button {...grip} className="friendly-grip" disabled={single}
-					aria-label={"Move " + step.filter} aria-keyshortcuts="ArrowUp ArrowDown"
+					aria-label={"Move " + label} aria-keyshortcuts="ArrowUp ArrowDown"
 					title="Drag to reorder or use the up and down arrows">
 					<svg viewBox="0 0 16 20" aria-hidden="true" fill="currentColor">
 						{[4, 10, 16].map(y => (
@@ -52,25 +53,25 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 						<path d="m6 4 4 4-4 4" />
 					</svg>
 					<span className="friendly-index">{String(index + 1).padStart(2, "0")}</span>
-					<strong>{step.filter}</strong>
+					<strong>{label}</strong>
 					<small>{filter?.category}</small>
 				</button>
 				{info.tooltip}
 				{defaults && !!filter?.params.length && (
-					<button title="Reset parameters" aria-label={"Reset " + step.filter}
+					<button title="Reset parameters" aria-label={"Reset " + label}
 						onClick={() => onEdit({ ...step, params: { ...params, ...defaults } })}>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
 						</svg>
 					</button>
 				)}
-				<button title="Duplicate filter" aria-label={"Duplicate " + step.filter} onClick={onDuplicate}>
+				<button title="Duplicate filter" aria-label={"Duplicate " + label} onClick={onDuplicate}>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<rect x="8" y="8" width="12" height="12" rx="2" />
 						<path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
 					</svg>
 				</button>
-				<button title="Remove filter" aria-label={"Remove " + step.filter} onClick={onRemove}>
+				<button title="Remove filter" aria-label={"Remove " + label} onClick={onRemove}>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="m6 6 12 12M18 6 6 18" />
 					</svg>
@@ -106,7 +107,7 @@ export function FriendlyEditor({
 	const nextId = useRef(steps.length);
 	const [announcement, setAnnouncement] = useState("");
 	const { list, handle, marker } = useCardReorder(move);
-	const categories = [...new Set(filters.map(filter => filter.category))].sort();
+	const categories = getFilterCategories(filters);
 
 	function reveal(index: number) {
 		requestAnimationFrame(() => list.current?.children[index]?.firstElementChild?.scrollIntoView({ block: "nearest" }));
@@ -125,7 +126,8 @@ export function FriendlyEditor({
 		ordered.splice(to, 0, item);
 		setIds(ordered.map(item => item.id));
 		onChange(ordered.map(item => item.step));
-		setAnnouncement(`${item.step.filter} moved to position ${to + 1} of ${steps.length}`);
+		const label = filters.find(f => f.name === item.step.filter)?.displayName ?? item.step.filter;
+		setAnnouncement(`${label} moved to position ${to + 1} of ${steps.length}`);
 		reveal(to);
 	}
 
@@ -138,7 +140,7 @@ export function FriendlyEditor({
 					onChange={event => setChoice(filters.find(f => f.name === event.target.value) ?? choice)}>
 					{categories.map(category => (
 						<optgroup key={category} label={category}>
-							{filters.filter(f => f.category === category).map(f => <option key={f.name} title={f.description}>{f.name}</option>)}
+							{filters.filter(f => f.category === category).map(f => <option key={f.name} value={f.name} title={f.description}>{f.displayName}</option>)}
 						</optgroup>
 					))}
 				</select>

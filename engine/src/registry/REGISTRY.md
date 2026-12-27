@@ -86,7 +86,8 @@ FilterRegistry
   |                      +-- parameters: none
   |
   +-- "alphaBlending"  FilterDescriptor
-  |                      +-- category: Point
+  |                      +-- displayName: Alpha Blending
+  |                      +-- category: Blending
   |                      +-- function: alphaBlending
   |                      +-- parameter: alpha
   |                            +-- type: std::array<float, 3>
@@ -104,7 +105,7 @@ FilterRegistry
 | Part | What it does |
 |---|---|
 | [FilterRegistry](filter_registry.cpp) | Finds filters by public name, rejects duplicate names and exports the catalog. |
-| [FilterDescriptor](filter_descriptor.cpp) | Holds one filter's function, description, categories and parameters. Parameter names must be unique within that filter. |
+| [FilterDescriptor](filter_descriptor.cpp) | Holds one filter's function, display name, description, categories and parameters. Parameter names must be unique within that filter. |
 | [FilterParameterBase](../../include/registry/filter_parameter.hpp) | Lets a descriptor store integers, strings, arrays and other parameter types together. Callers can validate or serialize a parameter without knowing its C++ type. |
 | [FilterParameter&lt;T&gt;](../../include/registry/filter_parameter.tpp) | Knows the concrete type. Checks the default at construction, reads values from steps and validates JSON. |
 | [RestrictionTraits](../../include/registry/restriction_traits.hpp) | Selects the public type and the rule class at compile time. For example, a float gets a FloatRestriction. |
@@ -343,7 +344,7 @@ Neither component needs to recognize the name `alpha`.
    For a fixed vector of scalars, pair `std::array<T, N>` with
    `ArrayRestriction<T, N>`.
 4. **Register the operation.** In [initFilterRegistry()](init_filter_registry.cpp),
-   create a descriptor, assign its category, add the parameter clones
+   create a descriptor with a stable JSON ID and a readable display name, assign its category, add the parameter clones
    and call `addDescriptor()`. The public name becomes part of saved pipelines.
 5. **Test the contract.** Extend [registry_validation_test.cpp](../../tests/registry/registry_validation_test.cpp).
    Compare pixels with omitted and explicit defaults, then test invalid

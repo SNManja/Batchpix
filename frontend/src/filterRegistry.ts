@@ -26,7 +26,9 @@ export type Parameter = {
 
 export type Filter = {
 	name: string;
+	displayName: string;
 	category: string;
+	categoryOrder: number;
 	description: string;
 	params: Parameter[];
 };
@@ -45,18 +47,25 @@ export function getFilterRegistry(engine: EngineModule): Filter[] | null {
 		}> = JSON.parse(raw);
 		const filters = Object.entries(registry).map(([name, info]) => ({
 			name,
+			displayName: info.displayName ?? name,
 			category: info.category,
+			categoryOrder: info.categoryOrder ?? 0,
 			description: info.description,
 			params: Object.values(info.params),
 		}));
 		if (!filters.length) return null;
-		filters.sort((a, b) => a.name.localeCompare(b.name));
+		filters.sort((a, b) => a.displayName.localeCompare(b.displayName));
 		cache.set(engine, filters);
 		return filters;
 	} catch (error) {
 		console.error("Unable to read filter registry", error);
 		return null;
 	}
+}
+
+export function getFilterCategories(filters: Filter[]) {
+	const order = new Map(filters.map(filter => [filter.category, filter.categoryOrder]));
+	return [...order.keys()].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0) || a.localeCompare(b));
 }
 
 export function createFilterStep(filter: Filter) {

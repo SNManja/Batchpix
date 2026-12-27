@@ -3,39 +3,38 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include <string>
-#include <algorithm>
-#include <memory>
-#include <string>
 #include "json.hpp"
 
 #include "filter_parameter.hpp"
 #include "filter.h"
 
+// Declaration order determines the category order in Friendly and Help.
 enum class FilterCategory {
-    Point,
-    Convolution,
-    Gradient,
-    ErrorDiffusion,
-    Geometric
+    ColorTone,
+    BlurSharpen,
+    EdgeDetection,
+    Dithering,
+    Artistic,
+    Transform,
+    Blending
 };
 
 class FilterDescriptor {
 private:
     std::string name_;
+    std::string displayName_;
     std::string description_;
     BasicFilter filterFn_;
     std::vector<std::shared_ptr<FilterParameterBase>> parameters_;
     std::vector<FilterCategory> categories_;
 
 public:
-    FilterDescriptor(std::string name, std::string description, BasicFilter filterFn);
+    FilterDescriptor(std::string name, std::string displayName, std::string description, BasicFilter filterFn);
 
     const std::string& name() const noexcept;
     const std::string& description() const noexcept;
     BasicFilter filterFunction() const noexcept;
 
-    // Nuevo: devuelve un objeto JSON con { "description": ..., "params": { name: paramJson, ... } }
     nlohmann::json toJson() const;
 
     const std::vector<std::shared_ptr<FilterParameterBase>>& parameters() const noexcept;

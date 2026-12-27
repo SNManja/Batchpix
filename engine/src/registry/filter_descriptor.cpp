@@ -9,12 +9,13 @@
 #include "json.hpp"
 
 
-FilterDescriptor::FilterDescriptor(std::string name, std::string description, BasicFilter filterFn)
+FilterDescriptor::FilterDescriptor(std::string name, std::string displayName, std::string description, BasicFilter filterFn)
     : name_(std::move(name)),
+      displayName_(std::move(displayName)),
       description_(std::move(description)),
       filterFn_(filterFn) {
-    if (name_.empty()) {
-        throw std::invalid_argument("FilterDescriptor name cannot be empty");
+    if (name_.empty() || displayName_.empty()) {
+        throw std::invalid_argument("FilterDescriptor name and display name cannot be empty");
     }
 
     if (filterFn_ == nullptr) {
@@ -91,9 +92,9 @@ bool FilterDescriptor::hasParam(const std::string& paramName) const noexcept {
     return findParam(paramName) != nullptr;
 }
 
-// Nuevo: serializar descriptor -> { "description": "...", "params": { "pname": { ... }, ... } }
 nlohmann::json FilterDescriptor::toJson() const {
     nlohmann::json out;
+    out["displayName"] = displayName_;
     out["description"] = description_;
 
     nlohmann::json params = nlohmann::json::object();
@@ -109,14 +110,17 @@ nlohmann::json FilterDescriptor::toJson() const {
         auto cat = categories_.front();
         std::string catStr;
         switch (cat) {
-            case FilterCategory::Point: catStr = "Point"; break;
-            case FilterCategory::Convolution: catStr = "Convolution"; break;
-            case FilterCategory::Gradient: catStr = "Gradient"; break;
-            case FilterCategory::ErrorDiffusion: catStr = "ErrorDiffusion"; break;
-            case FilterCategory::Geometric: catStr = "Geometric"; break;
+            case FilterCategory::ColorTone: catStr = "Color & Tone"; break;
+            case FilterCategory::BlurSharpen: catStr = "Blur & Sharpen"; break;
+            case FilterCategory::EdgeDetection: catStr = "Edge Detection"; break;
+            case FilterCategory::Dithering: catStr = "Dithering & Quantization"; break;
+            case FilterCategory::Artistic: catStr = "Artistic Effects"; break;
+            case FilterCategory::Transform: catStr = "Transform"; break;
+            case FilterCategory::Blending: catStr = "Blending"; break;
             default: catStr = "Unknown"; break;
         }
         out["category"] = catStr;
+        out["categoryOrder"] = static_cast<int>(cat);
     }
 
     return out;

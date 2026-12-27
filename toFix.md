@@ -132,8 +132,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ### Propuestas de prioridad alta
 
-- [ ] **35 · Evaluar cómo ampliar el catálogo y mejorar las categorías de filtros.** Revisar el [registro del motor](engine/src/registry/init_filter_registry.cpp), identificar efectos que faltan y comparar posibles agrupaciones para Friendly y Help. Priorizar los candidatos según su utilidad, el costo de implementación y el rendimiento en WASM.
-  - **Resultado esperado.** Documentar una selección de filtros con ejemplos de uso y un mapa de categorías. Comprobar que todos los filtros actuales se puedan encontrar en ambos paneles y que los presets conserven sus identificadores.
+- [ ] **35 · Ampliar el catálogo de filtros.** Identificar efectos que faltan y priorizarlos según utilidad, costo de implementación y rendimiento en WASM. Documentar ejemplos de uso para los candidatos.
+  - **Categorías reorganizadas.** El [catálogo](README.md#filter-catalog) agrupa los 15 filtros en siete categorías funcionales. [La prueba de Chromium](frontend/tests/browser/filterCategories.cjs) comprueba los nombres visibles en Friendly y Help, la búsqueda y los identificadores JSON originales.
 
 ## Formatos de salida y conversión por lotes
 

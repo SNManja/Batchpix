@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ShowToast } from "../../../hooks/useToast";
-import { createFilterStep, type Filter, type Parameter } from "../../../filterRegistry";
+import { createFilterStep, getFilterCategories, type Filter, type Parameter } from "../../../filterRegistry";
 import "./HelpModal.css";
 
 function ParameterRow({ param }: { param: Parameter }) {
@@ -32,16 +32,17 @@ function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToas
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(JSON.stringify(createFilterStep(filter), null, 2));
-			showToast({ type: "success", title: "Filter copied", message: filter.name });
+			showToast({ type: "success", title: "Filter copied", message: filter.displayName });
 		} catch {
 			showToast({ type: "error", title: "Could not copy filter", message: "Check clipboard permissions and try again." });
 		}
 	}
 
 	return (
-		<article className="help-card" tabIndex={0} aria-label={filter.name}>
+		<article className="help-card" tabIndex={0} aria-label={filter.displayName}>
 			<div className="help-line">
-				<h3>{filter.name}</h3>
+				<h3>{filter.displayName}</h3>
+				<code>{filter.name}</code>
 				<span className="help-category">{filter.category}</span>
 				<button className="btn btn-secondary" onClick={copy} title="Copy this filter with default values">Copy JSON</button>
 			</div>
@@ -56,10 +57,11 @@ function Reference({ filters, showToast }: { filters: Filter[]; showToast: ShowT
 	const [query, setQuery] = useState("");
 	const [category, setCategory] = useState("");
 	const [selected, setSelected] = useState("blur");
-	const categories = [...new Set(filters.map(filter => filter.category))].sort();
+	const categories = getFilterCategories(filters);
+	const search = query.trim().toLowerCase();
 	const matches = filters.filter(filter =>
 		(!category || filter.category === category) &&
-		filter.name.toLowerCase().includes(query.trim().toLowerCase())
+		(filter.name.toLowerCase().includes(search) || filter.displayName.toLowerCase().includes(search))
 	);
 	const current = matches.find(filter => filter.name === selected) ?? matches[0];
 
@@ -77,10 +79,10 @@ function Reference({ filters, showToast }: { filters: Filter[]; showToast: ShowT
 			</div>
 			{current ? (
 				<div className="help-body">
-					<nav aria-label="Filters" key={category + query}>
+					<nav aria-label="Filters" key={`search:${category}:${query}`}>
 						{matches.map(filter => (
 							<button key={filter.name} aria-pressed={current === filter}
-								onClick={() => setSelected(filter.name)}>{filter.name}</button>
+								onClick={() => setSelected(filter.name)}>{filter.displayName}</button>
 						))}
 					</nav>
 					<FilterCard key={current.name} filter={current} showToast={showToast} />
