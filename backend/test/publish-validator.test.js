@@ -27,6 +27,8 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 
 	for (const pipeline of [
 		'[{"filter":"invert"}]\0extra', "not JSON", "null", "[]", "{}", '[{"filter":"unknown"}]',
+		'[{"filter":"FSDithering","params":{"seed":-1}}]',
+		'[{"filter":"FSDithering","params":{"seed":0.5}}]',
 		'[{"filter":"blur","params":{"size":4}}]',
 		'[{"filter":"blur","params":{"size":257}}]',
 		'[{"filter":"blur","params":{"size":3.0}}]',
@@ -54,6 +56,10 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	assert.equal(mismatch.json().issues[0].step, 3);
 	assert.match(mismatch.json().issues[0].message, /stride to 1 at step 1/);
 	assert.equal(rows.length, 0);
+
+	const seeded = await publish('[{"filter":"FSDithering","params":{"noise":0.1,"seed":42}}]');
+	assert.equal(seeded.statusCode, 201);
+	assert.equal(JSON.parse(rows.at(-1).pipeline)[0].params.seed, 42);
 
 	const largestBlur = await publish('[{"filter":"blur","params":{"size":255}}]');
 	assert.equal(largestBlur.statusCode, 201);

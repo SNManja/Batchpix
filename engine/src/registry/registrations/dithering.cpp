@@ -10,6 +10,7 @@ void registerDitheringFilters(FilterRegistry& r) {
         d->addParam(parameters::perceptual.clone());
         d->addParam(parameters::diffusionAmount.clone());
         d->addParam(parameters::noise.clone());
+        d->addParam(parameters::noiseSeed.clone());
         d->addParam(parameters::serpentine.clone());
         d->addParam(parameters::domain.clone());
         r.addDescriptor(std::move(d));

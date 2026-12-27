@@ -2,51 +2,33 @@
 #include "filters/color.hpp"
 #include "filters/operations/convolution.hpp"
 #include "registry/parameters.hpp"
-#include <cassert>
+#include <cmath>
+#include <utility>
 
-using betweenPixelOperation = std::function<pixel<float>(const pixel<float>&,const pixel<float>&)>;
-image<float> operateBetween(image<float>& img1, image<float>& img2, betweenPixelOperation op){
-    assert(img1.width == img2.width && img1.height == img2.height); // Both imgs require to be the same size
-    assert((int)img1.data.size() == (img1.height * img1.width)); // Checking imgs correctness
-    assert((int)img2.data.size() == (img2.height * img2.width));
-
-    image<float> res = image<float>(img1.width, img1.height);
-    for(size_t i = 0; i < img1.data.size(); i++){
-        res.data[i] = op(img1.data[i],img2.data[i]);
-    }
-    return res;
-}
-
-void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filterContext& cfg){
-    assert((int)src.data.size() == (src.height * src.width));
-    bool greyscale = cfg.read(parameters::greyscale);
-    bool scharr = cfg.read(parameters::scharr);
-    if(greyscale){
-        image<float> prep;
-        blackAndWhiteFilter(src, prep, cfg);
-        std::swap(dst, prep);
-        prep.data.clear(); // Current fix for limits of browser memory. Needs a better one tbh
-        prep.data.shrink_to_fit();
-    } else {
-        dst = src;
-    }
+void sobelOperatorFilter(const image<float>& src, image<float>& dst, const filterContext& cfg) {
+    const bool greyscale = cfg.read(parameters::greyscale);
+    const bool scharr = cfg.read(parameters::scharr);
     const convolutionConfig convConfig(cfg);
-    image<float> Gx, Gy;
+    image<float> grey;
+    if (greyscale) blackAndWhiteFilter(src, grey, cfg);
+    const auto& input = greyscale ? grey : src;
 
     static const Kernel sobelX({{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}});
     static const Kernel sobelY({{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}});
     static const Kernel scharrX({{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}});
     static const Kernel scharrY({{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}});
 
-    applyConvolution(dst, Gx, scharr ? scharrX : sobelX, convConfig);
-    applyConvolution(dst, Gy, scharr ? scharrY : sobelY, convConfig);
-    dst.data.clear();
-    dst = operateBetween(Gx,Gy, [](const pixel<float>& p1, const pixel<float>& p2)->pixel<float>{
-        return {
-            (float)sqrt((p1.r*p1.r)+(p2.r*p2.r)),
-            (float)sqrt((p1.g*p1.g)+(p2.g*p2.g)),
-            (float)sqrt((p1.b*p1.b)+(p2.b*p2.b))
-        };
-    });
-    return;
+    image<float> gx, gy;
+    applyConvolution(input, gx, scharr ? scharrX : sobelX, convConfig);
+    applyConvolution(input, gy, scharr ? scharrY : sobelY, convConfig);
+
+    // Each magnitude only needs the two gradients at this coordinate.
+    for (std::size_t i = 0; i < gx.data.size(); ++i) {
+        auto& x = gx.data[i];
+        const auto& y = gy.data[i];
+        x.r = std::sqrt(x.r * x.r + y.r * y.r);
+        x.g = std::sqrt(x.g * x.g + y.g * y.g);
+        x.b = std::sqrt(x.b * x.b + y.b * y.b);
+    }
+    dst = std::move(gx);
 }

@@ -28,6 +28,7 @@ extern const FilterParameter<int> depth;
 extern const FilterParameter<bool> perceptual;
 extern const FilterParameter<float> diffusionAmount;
 extern const FilterParameter<float> noise;
+extern const FilterParameter<int> noiseSeed;
 extern const FilterParameter<bool> serpentine;
 extern const FilterParameter<std::string> domain;
 extern const FilterParameter<int> bayerLevels;

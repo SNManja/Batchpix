@@ -197,7 +197,7 @@ Friendly and Help group the 15 filters by visual effect. Use the case-sensitive 
 
 Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff. Alpha Blending mixes the current result with the original using independent RGB weights.
 
-Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and noise controls. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
+Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### Filter registry
 

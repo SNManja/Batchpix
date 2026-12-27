@@ -16,7 +16,11 @@ const FilterParameter<float> diffusionAmount(
 
 const FilterParameter<float> noise(
     "noise", 0.0f, "Vary the error sent to neighbors. Try 0.1 for a subtle irregular pattern. Zero disables randomness. Has no effect when amount is 0.",
-    FloatRestriction(RestrictionMode::Flex, 0.0f));
+    FloatRestriction(RestrictionMode::Flex, 0.0f, 1.0f));
+
+const FilterParameter<int> noiseSeed(
+    "seed", 0, "Use 0 for fresh noise on each run. Set a positive integer to repeat the same pattern. Requires noise and amount above 0.",
+    IntRestriction(RestrictionMode::Strict, 0));
 
 const FilterParameter<bool> serpentine(
     "serpentine", true, "Alternate the scan direction on successive rows to reduce directional streaks. Turn off to scan every row from left to right.",

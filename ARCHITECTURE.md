@@ -191,6 +191,10 @@ En [Bayer](engine/src/filters/dithering/bayer.cpp), `levels` debe ser un entero 
 
 Bayer genera la matriz una vez por ejecución del filtro y la comparte en modo lectura entre las filas de `applyPointTransform`. Cada worker toma un píxel de la fuente, aplica los límites y la gamma perceptual configurados, cuantiza los canales, revierte la gamma y aplica los límites de salida antes de escribir en el destino. Las [operaciones por píxel](engine/include/core/pixel.hpp) conservan el signo en modo `raw`. Este recorrido evita una copia RGB float de `12 × ancho × alto` bytes. Floyd-Steinberg conserva su recorrido secuencial porque difunde el error a los vecinos.
 
+[Floyd-Steinberg](engine/src/filters/dithering/floyd_steinberg.cpp) crea un generador local `std::mt19937` cuando `noise` y `amount` son positivos. Con `seed: 0` (predeterminado) obtiene una semilla nueva de `std::random_device`. Con una semilla positiva reinicia la misma secuencia en cada imagen. Los 24 bits superiores de cada muestra se convierten explícitamente al intervalo [0, 1) en C++ y WASM.
+
+[Sobel y Scharr](engine/src/filters/edges/sobel.cpp) leen directamente la fuente en modo RGB. Solo crean una imagen de entrada auxiliar en escala de grises. Las dos convoluciones producen gradientes del mismo tamaño. La magnitud se guarda sobre el horizontal y su buffer se transfiere al destino.
+
 El centro predeterminado de threshold en modo magnitude es aproximadamente 0,72974.
 
 [PipelineValidator](engine/src/validation/pipeline_validator.cpp) valida los pasos sin procesar imágenes. Las cotas flotantes se comparan en double antes del redondeo a float. En las convoluciones, el registro exige un stride entero positivo. El validador recuerda el primer paso con `stride > 1` y rechaza cualquier paso posterior marcado con `requireOriginalSize()`, como Alpha Blending. La regla se aplica antes de leer imágenes en CLI, Process y Publish, incluso si la entrada fuera de 1 × 1.

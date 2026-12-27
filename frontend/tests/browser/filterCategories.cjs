@@ -26,6 +26,12 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 		await click("+ Add filter");
 		assert.equal(await page.locator(".friendly-title strong").last().innerText(), label);
 	}
+	const floyd = page.locator(".friendly-title").filter({ hasText: "Floyd-Steinberg" });
+	if (await floyd.getAttribute("aria-expanded") === "false") await floyd.click();
+	const seed = page.getByLabel("seed", { exact: true });
+	assert.equal(await seed.inputValue(), "0");
+	await seed.fill("42");
+	await seed.blur();
 	const flip = page.locator(".friendly-title").filter({ hasText: "Flip" });
 	if (await flip.getAttribute("aria-expanded") === "false") await flip.click();
 	const direction = page.getByLabel("direction", { exact: true });
@@ -37,6 +43,7 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	await page.keyboard.press("ControlOrMeta+c");
 	const text = await page.evaluate(() => navigator.clipboard.readText());
 	const { pipeline } = JSON.parse(text);
+	assert.equal(pipeline.find(step => step.filter === "FSDithering").params.seed, 42);
 	assert.equal(pipeline.find(step => step.filter === "mirror").params.direction, "vertical");
 	assert.deepEqual(pipeline.map(step => step.filter), filters.map(f => f.id));
 	await click("Help");

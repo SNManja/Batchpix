@@ -133,10 +133,12 @@ Compares each channel’s fractional position between levels with a threshold fr
 
 Rounds each channel to the nearest level, then passes its error to unprocessed neighbors. For left-to-right rows the weights are 7/16 to the right, then 3/16, 5/16 and 1/16 across the next row. The direction reverses on alternate rows with `serpentine: true` (default). Compare with false to see directional streaks.
 
-`amount` ranges from 0 (plain rounding) to 1 (default, full diffusion). `noise` defaults to 0. A value of 0.1 randomly scales each pixel’s outgoing error by a factor between 0.9 and 1.1. This has no effect at zero amount. Leave noise at zero for repeatable comparisons. Compare this example with Bayer above on the same gradient.
+`amount` ranges from 0 (plain rounding) to 1 (default, full diffusion). `noise` defaults to 0. A value of 0.1 randomly scales each pixel’s outgoing error by a factor between 0.9 and 1.1. This has no effect at zero amount. Keep `noise` between 0 and 1. Larger values can reverse the direction of the error and trigger a warning.
+
+With noise enabled, omit `seed` or set it to 0 for fresh noise each run. Choose an integer from 1 to 2147483647 to repeat a pattern. The generator restarts for each image, so changing batch order does not change its output. Try the example twice with 42, then switch to 43. The seed has no effect when `noise` or `amount` is zero.
 
 ```json
-{"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0,"serpentine":true}}],"output_extension":"png"}
+{"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0.1,"seed":42,"serpentine":true}}],"output_extension":"png"}
 ```
 
 ## Artistic Effects

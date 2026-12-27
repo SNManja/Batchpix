@@ -1,11 +1,8 @@
 #include "filters/dithering.hpp"
 #include "filters/operations/point_transform.hpp"
 #include "registry/parameters.hpp"
-#include <stdexcept>
-#include <thread>
-#include <mutex>
-#include <algorithm>
-#include <cstdlib>
+#include <optional>
+#include <random>
 
 void insertError(pixel<float>& p, pixel<float> errorPixel, float errorAmount, float randFactor) {
 	p += errorPixel * (errorAmount * randFactor);
@@ -21,11 +18,16 @@ void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filt
 	bool perceptual = ctx.read(parameters::perceptual);
 	float errorAmount = ctx.read(parameters::diffusionAmount);
     int depth = ctx.read(parameters::depth);
-	float noiseAmount = ctx.read(parameters::noise);
+	const float noiseAmount = ctx.read(parameters::noise);
+	const int seed = ctx.read(parameters::noiseSeed);
 	bool serpentine = ctx.read(parameters::serpentine);
 	std::string domain = ctx.read(parameters::domain);
 
-	float randFactor = 1.0f;
+	// Restart the stream for every image, independently of batch order.
+	std::optional<std::mt19937> generator;
+	if (noiseAmount > 0.f && errorAmount > 0.f)
+		generator.emplace(seed == 0 ? std::random_device{}() : static_cast<unsigned>(seed));
+
 	if(strcmp(domain.c_str(), "clamp") == 0){
 		clampImage(dst);
 	}
@@ -36,7 +38,12 @@ void floydSteinbergFilter(const image<float>& src, image<float>& dst, const filt
 		bool reverse = (y % 2 != 0) && serpentine; // Filas impares van al revés
     	int dir = reverse ? -1 : 1;
 		for (int i = 0; i < w; i++) {
-			if (noiseAmount > 0.0f) randFactor = 1.0f + ((float)rand() / (float)RAND_MAX * 2.0f - 1.0f) * noiseAmount;
+			float randFactor = 1.f;
+			if (generator) {
+				// Map the top 24 bits explicitly for identical native and WASM samples.
+				const float unit = ((*generator)() >> 8) * 0x1p-24f;
+				randFactor += (2.f * unit - 1.f) * noiseAmount;
+			}
 			int x = reverse ? (w - 1 - i) : i;
 			pixel<float>* p = pixel_ptr(dst, x, y);
 			if (!p) continue;
