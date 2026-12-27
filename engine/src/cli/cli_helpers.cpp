@@ -1,6 +1,6 @@
 #include <map>
 #include <string>
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 #include "cli_helpers.h"
 #include <iostream>
 #include "registry/filter_registry.hpp"

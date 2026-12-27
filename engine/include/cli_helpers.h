@@ -7,7 +7,7 @@
 #include <string>
 #include <memory>
 
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 #include "pipeline.hpp"
 #include "core/image.hpp"
 #include "json.hpp"

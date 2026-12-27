@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include "filter.h"
+#include "filters/transform.hpp"
 #include "validation/pipeline_validator.hpp"
 
 TEST_CASE("Flip preserves center lines and defaults to left-right", "[mirror]") {

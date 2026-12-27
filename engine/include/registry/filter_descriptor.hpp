@@ -6,7 +6,7 @@
 #include "json.hpp"
 
 #include "filter_parameter.hpp"
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 
 // Declaration order determines the category order in Friendly and Help.
 enum class FilterCategory {

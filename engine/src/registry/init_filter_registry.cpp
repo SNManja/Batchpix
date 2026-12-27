@@ -3,7 +3,14 @@
 #include "registry/filter_descriptor.hpp"
 #include "registry/parameters.hpp"
 #include "registry/filter_restrictions.hpp"
-#include "filter.h"
+#include "filters/color.hpp"
+#include "filters/blur.hpp"
+#include "filters/sharpen.hpp"
+#include "filters/artistic.hpp"
+#include "filters/edges.hpp"
+#include "filters/transform.hpp"
+#include "filters/blending.hpp"
+#include "filters/dithering.hpp"
 
 #include <utility>
 #include <memory>

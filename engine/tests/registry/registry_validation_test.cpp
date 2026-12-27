@@ -1,4 +1,7 @@
-#include "cli_helpers.h"
+#include "pipeline.hpp"
+#include "registry/filter_registry.hpp"
+#include "filters/blending.hpp"
+#include "filters/blur.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include "validation/pipeline_validator.hpp"
 

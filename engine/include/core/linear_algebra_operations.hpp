@@ -16,7 +16,7 @@ inline int floatCmp(float a, float b, float rel = 1e-5f, float abs = 1e-7f)
 
 
 inline bool linearlyIndependentColumns(const std::vector<std::vector<float>>& m, int col_a, int col_b) {
-    float baseQuotient;
+    float baseQuotient = 0.0f;
 	bool isColAZero = true;
 	bool isColBZero = true;
     for (size_t i = 0; i < m.size(); i++) {

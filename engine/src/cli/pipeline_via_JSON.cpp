@@ -1,6 +1,6 @@
 #include "cli_helpers.h"
 #include "core/image.hpp"
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 #include <json.hpp>
 #include <fstream>
 #include <dirent.h>

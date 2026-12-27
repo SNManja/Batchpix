@@ -1,5 +1,7 @@
 #include "registry/parameters.hpp"
-#include "filter.h"
+#include "filters/color.hpp"
+#include "filters/dithering.hpp"
+#include "filters/operations/convolution.hpp"
 
 namespace parameters {
 const convolutionConfig defaults{};

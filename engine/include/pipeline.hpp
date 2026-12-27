@@ -1,6 +1,6 @@
 #pragma once
 
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 
 // A Pipeline owns the complete configuration. Construction either resolves
 // every filter against its checked step or throws before any image is read.

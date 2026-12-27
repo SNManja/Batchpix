@@ -3,7 +3,7 @@
 #include <string.h>
 #include <dirent.h>
 #include "core/image.hpp"
-#include "filter.h"
+#include "filters/basic_filter.hpp"
 #include "args_parser.h"
 #include "cli_helpers.h"
 #include "registry/filter_registry.hpp"

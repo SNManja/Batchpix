@@ -1,15 +1,15 @@
+#include "filters/edges.hpp"
+#include "filters/color.hpp"
+#include "filters/operations/convolution.hpp"
 #include "registry/parameters.hpp"
-#include "filter.h"
-#include "core/image.hpp"
-#include "cli_helpers.h"
+#include <cassert>
 
-// TODO move this function to a better file
 using betweenPixelOperation = std::function<pixel<float>(const pixel<float>&,const pixel<float>&)>;
 image<float> operateBetween(image<float>& img1, image<float>& img2, betweenPixelOperation op){
     assert(img1.width == img2.width && img1.height == img2.height); // Both imgs require to be the same size
     assert((int)img1.data.size() == (img1.height * img1.width)); // Checking imgs correctness
     assert((int)img2.data.size() == (img2.height * img2.width));
-    
+
     image<float> res = image<float>(img1.width, img1.height);
     for(size_t i = 0; i < img1.data.size(); i++){
         res.data[i] = op(img1.data[i],img2.data[i]);
@@ -23,7 +23,7 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
     bool scharr = cfg.read(parameters::scharr);
     if(greyscale){
         image<float> prep;
-        blackAndWhiteFilter(src, prep, cfg);   
+        blackAndWhiteFilter(src, prep, cfg);
         std::swap(dst, prep);
         prep.data.clear(); // Current fix for limits of browser memory. Needs a better one tbh
         prep.data.shrink_to_fit();
@@ -32,7 +32,7 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
     }
     const convolutionConfig convConfig(cfg);
     image<float> Gx, Gy;
-    
+
     static const Kernel sobelX({{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}});
     static const Kernel sobelY({{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}});
     static const Kernel scharrX({{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}});
@@ -40,7 +40,7 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
 
     applyConvolution(dst, Gx, scharr ? scharrX : sobelX, convConfig);
     applyConvolution(dst, Gy, scharr ? scharrY : sobelY, convConfig);
-    dst.data.clear(); 
+    dst.data.clear();
     dst = operateBetween(Gx,Gy, [](const pixel<float>& p1, const pixel<float>& p2)->pixel<float>{
         return {
             (float)sqrt((p1.r*p1.r)+(p2.r*p2.r)),
@@ -50,5 +50,3 @@ void sobelOperatorFilter(const image<float>& src, image<float>& dst,const filter
     });
     return;
 }
-
-

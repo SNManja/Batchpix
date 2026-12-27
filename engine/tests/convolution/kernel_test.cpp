@@ -1,7 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <limits>
-#include "filter.h"
+#include "filters/blur.hpp"
+#include "filters/operations/convolution.hpp"
 #include "validation/pipeline_validator.hpp"
 
 TEST_CASE("Kernel owns a nonempty square matrix with an odd side", "[kernel]") {

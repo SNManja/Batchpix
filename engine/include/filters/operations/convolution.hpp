@@ -1,0 +1,19 @@
+#pragma once
+
+#include "filters/filter_context.hpp"
+#include "filters/operations/kernel.hpp"
+
+inline constexpr int kMinStride = 1;
+struct convolutionConfig
+{
+    float scale = 1.0f;
+    float offset = 0.0f;
+    const int stride = 1;
+    std::string borderStrategy = "clamp";
+    bool splitKernelEnabled = true; // Mainly for comparison and testing
+
+    convolutionConfig() = default;
+    explicit convolutionConfig(const filterContext& ctx);
+};
+
+void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config={});

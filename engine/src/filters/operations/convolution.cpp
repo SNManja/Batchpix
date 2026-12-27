@@ -1,68 +1,12 @@
-#include "filter.h"
-#include "execution/parallel_for_rows.hpp"
 #include "core/linear_algebra_operations.hpp"
+#include "filters/operations/convolution.hpp"
+#include "filters/operations/kernel_decomposition.hpp"
+#include "execution/parallel_for_rows.hpp"
 #include "registry/parameters.hpp"
 
 #include <limits>
 #include <stdexcept>
 #include <utility>
-
-Kernel::Kernel(Matrix values) : values_(std::move(values)) {
-    if (size() == 0 || size() % 2 == 0)
-        throw std::invalid_argument("Kernel size must be positive and odd");
-    if (size() > std::numeric_limits<int>::max())
-        throw std::invalid_argument("Kernel size exceeds the coordinate range");
-    for (const auto& row : values_) {
-        if (row.size() != size())
-            throw std::invalid_argument("Kernel must be square");
-    }
-}
-
-static SplitKernel splitKernel(const Kernel& k) {
-    const auto n = k.size();
-    const auto& values = k.values();
-    SplitKernel sk;
-    sk.rowValues.assign(1, std::vector<float>(n));
-    sk.colValues.assign(n, std::vector<float>(1));
-
-    float pivot = values[0][0];
-    std::size_t pivotRow = 0;
-    std::size_t pivotCol = 0;
-    for (std::size_t i = 0; i < n; i++){
-        for (std::size_t j = 0; j < n; j++) {
-            if (std::abs(values[i][j]) > std::abs(pivot)) {
-                pivot = values[i][j];
-                pivotRow = i;
-                pivotCol = j;
-            }
-        }
-    }
-    if (floatCmp(pivot, 0) == 0) {
-        throw std::runtime_error("Max kernel absolute value is 0");
-    }
-
-    for (std::size_t j = 0; j < n; j++) sk.rowValues[0][j] = values[pivotRow][j] / pivot;
-
-    for (std::size_t i = 0; i < n; i++) sk.colValues[i][0] = values[i][pivotCol];
-
-    // sanity check
-    const std::pair<std::size_t, std::size_t> probes[] = {
-        {0, 0},
-        {0, n-1},
-        {n-1, 0},
-        {n-1, n-1},
-        {n/2, n/2}
-    };
-
-    for (auto [i, j] : probes) {
-        float reconstructed = sk.colValues[i][0] * sk.rowValues[0][j];
-        float original = values[i][j];
-        if (!(floatCmp(reconstructed, original) == 0)) {
-            throw std::runtime_error("Sanity check failed: kernel is not truly rank-1");
-        }
-    }
-    return sk;
-}
 
 using GetPixelFunc = pixel<float> (*)(const image<float>&, int, int);
 GetPixelFunc getPixelFunction(const std::string& borderStrategy) {
@@ -94,12 +38,12 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
     GetPixelFunc getPixStrat = getPixelFunction(config.borderStrategy);
 
     const int k = static_cast<int>(kernel.size());
-  
+
     const int kernelCenter = k / 2;
     int padding = kernelCenter;
     int outW = ((int)((src.width-k+2*padding))/stride)+1;
     int outH = ((int)((src.height-k+2*padding))/stride)+1;
-    dst.width = outW; 
+    dst.width = outW;
     dst.height = outH;
     dst.data.resize(outW * outH);
 
@@ -127,7 +71,7 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
                         pixel<float> newPix = {(newValueR*opScale+opOffset), (newValueG*opScale+opOffset), (newValueB*opScale+opOffset)};
                         setPixel<float>(dst,x,y,newPix);
                     }
-                } 
+                }
             };
     };
 
@@ -153,59 +97,3 @@ convolutionConfig::convolutionConfig(const filterContext& ctx)
       stride(ctx.read(parameters::stride)),
       borderStrategy(ctx.read(parameters::border)),
       splitKernelEnabled(ctx.read(parameters::splitKernelEnabled)) {}
-
-void boxblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
-    const int blurSize = ctx.read(parameters::blurSize);
-    const float weight = 1.0f / (blurSize * blurSize);
-    const Kernel k(Kernel::Matrix(blurSize, std::vector<float>(blurSize, weight)));
-    applyConvolution(src, dst, k, config);
-}
-
-void sharpenFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
-
-    float amountValue = ctx.read(parameters::sharpenAmount);
-    //printf("Sharpening with amount: %f\n", amountValue);
-
-    const Kernel k({
-        {0, -amountValue, 0},
-        {-amountValue, amountValue * 4.0f + 1.0f, -amountValue},
-        {0, -amountValue, 0}
-    });
-    applyConvolution(src, dst, k, config);
-}
-
-void embossFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
-    static const Kernel k({
-        {-2, -1, 0},
-        {-1, 1, 1},
-        {0, 1, 2}
-    });
-    applyConvolution(src, dst, k, config);
-}
-
-void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
-    static const Kernel k({
-        {0, 0, -1, 0, 0},
-        {0, -1, -2, -1, 0},
-        {-1, -2, 12, -2, -1},
-        {0, -1, -2, -1, 0},
-        {0, 0, -1, 0, 0}
-    });
-    applyConvolution(src, dst, k, config);
-}
-
-void motionblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
-    static const Kernel k({
-        {1/5.0, 0, 0, 0, 0},
-        {0, 1/5.0, 0, 0, 0},
-        {0, 0, 1/5.0, 0, 0},
-        {0, 0, 0, 1/5.0, 0},
-        {0, 0, 0, 0, 1/5.0}
-    });
-    applyConvolution(src, dst, k, config);
-}
