@@ -42,7 +42,7 @@ but mix the red and green channels halfway back toward the original.
 }
 ```
 
-[batchPipelineViaJson()](../cli/pipeline_via_JSON.cpp) constructs a
+[batchPipelineViaJson()](../pipeline/batch.cpp) constructs a
 `Pipeline` once for the batch. It checks the steps against the
 registry and resolves the functions for `invert` and `alphaBlending`.
 For each image, `processSingleImage()` calls `Pipeline::apply()`.
@@ -59,7 +59,7 @@ Original photo ----> invert() ----> current image ---+
                                      alpha = [0.5, 0.5, 1]
 ```
 
-For one pixel, [alphaBlending()](../filters/point_filters.cpp) computes
+For one pixel, [alphaBlending()](../filters/blending/alpha_blending.cpp) computes
 each channel as `current * alpha + original * (1 - alpha)`.
 
 | Channel | Original | Current | Alpha | Result |
@@ -114,7 +114,7 @@ FilterRegistry
 
 ## Where does a default come from?
 
-For `alpha`, start in [parameters.cpp](parameters.cpp). The definition
+For `alpha`, start in [common.cpp](parameters/common.cpp). The definition
 uses `RGB`, an alias for `std::array<float, 3>`. Here is the definition
 with the description shortened.
 
@@ -153,15 +153,15 @@ A change to the default affects new editor steps and saved steps that
 omit the parameter. A saved step with an explicit value keeps that value.
 
 **Convolution filters** share five defaults through
-[convolutionConfig](../../include/filter.h). The definitions in
-[parameters.cpp](parameters.cpp) take their defaults from that structure.
+[convolutionConfig](../../include/filters/operations/convolution.hpp). The definitions in
+[convolution.cpp](parameters/convolution.cpp) take their defaults from that structure.
 [makeConvolutionalParams()](init_filter_registry.cpp) clones those definitions
-for each descriptor. At execution, the [configuration constructor](../filters/convolutional_filters.cpp)
+for each descriptor. At execution, the [configuration constructor](../filters/operations/convolution.cpp)
 reads them through the context. The stride is immutable after construction.
 
 ## How validation works
 
-**Process and the CLI** construct one [Pipeline](../pipeline.cpp) per batch. Its constructor calls `validatePipeline()` before any image is read. The Publish endpoint runs the same validator on the server.
+**Process and the CLI** construct one [Pipeline](../pipeline/pipeline.cpp) per batch. Its constructor calls `validatePipeline()` before any image is read. The Publish endpoint runs the same validator on the server.
 
 ```text
 Parse document and check output format for empty pipelines
@@ -211,14 +211,14 @@ no image inputs, output format or statistics to validate.
 Run `make wasm-validator` after changing the catalog or rules. This builds
 `backend/src/wasm/validator.mjs` and `validator.wasm` together. Restart
 Fastify to load them. The Node target defines `BATCHPIX_VALIDATOR_ONLY`.
-[makeDescriptor()](init_filter_registry.cpp) builds the same parameter
+[makeDescriptor()](registrations/registration.hpp) builds the same parameter
 catalog and substitutes a function that throws if called. This keeps
 pixel algorithms, codecs, threads and files out of the server module.
 When adding a filter, use the same factory as the other descriptors.
 
 ### Why filters can trust a batch
 
-Only `Pipeline` can create a [filterContext](../../include/filter.h)
+Only `Pipeline` can create a [filterContext](../../include/filters/filter_context.hpp)
 marked as validated. It owns the immutable JSON steps and pairs each one
 with its registered function. Each call to `ctx.read(parameter)` still reads
 the typed value or default. It skips `validateJson()` for a checked batch.
@@ -332,20 +332,20 @@ Neither component needs to recognize the name `alpha`.
 
 ## Adding a filter
 
-1. **Write the operation.** Implement the [BasicFilter](../../include/filter.h)
+1. **Write the operation.** Implement the [BasicFilter](../../include/filters/basic_filter.hpp)
    signature. Read the current image from the source and write the result
    to the destination.
 2. **Define its inputs.** Declare each new parameter in
    [parameters.hpp](../../include/registry/parameters.hpp) and define it
-   in [parameters.cpp](parameters.cpp). Reuse a definition when the name,
+   in the appropriate [parameter file](parameters/). Reuse a definition when the name,
    meaning, default and rules match. Sharpen and Floyd-Steinberg both use
    the name `amount`, but their bounds differ, so they have separate definitions.
 3. **Read the step.** Use `ctx.read(parameter)` in the filter.
    For a fixed vector of scalars, pair `std::array<T, N>` with
    `ArrayRestriction<T, N>`.
-4. **Register the operation.** In [initFilterRegistry()](init_filter_registry.cpp),
+4. **Register the operation.** In the corresponding [family registration](registrations/),
    create a descriptor with a stable JSON ID and a readable display name, assign its category, add the parameter clones
-   and call `addDescriptor()`. The public name becomes part of saved pipelines.
+   and call `addDescriptor()`. The ID becomes part of saved pipelines. For a new family, declare its registration function in [registration.hpp](registrations/registration.hpp) and call it from [initFilterRegistry()](init_filter_registry.cpp).
 5. **Test the contract.** Extend [registry_validation_test.cpp](../../tests/registry/registry_validation_test.cpp).
    Compare pixels with omitted and explicit defaults, then test invalid
    types and boundary values. Choose inputs that make a changed default visible.

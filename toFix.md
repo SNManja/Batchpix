@@ -66,12 +66,12 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Problemas adicionales a revisar
 
-- [x] **Flip en imágenes de dimensiones impares.** [mirrorFilter](engine/src/filters/point_filters.cpp) conserva la columna o fila central. [Pruebas](engine/tests/transform/mirror_test.cpp) para ambos sentidos, dimensiones 1, 3 y 4 y doble inversión.
+- [x] **Flip en imágenes de dimensiones impares.** [mirrorFilter](engine/src/filters/transform/flip.cpp) conserva la columna o fila central. [Pruebas](engine/tests/transform/mirror_test.cpp) para ambos sentidos, dimensiones 1, 3 y 4 y doble inversión.
 
 - [x] **15 · Procesar extensiones en mayúsculas y mixtas.** Solo se normaliza la extensión antes de detectar duplicados y guardar en MEMFS.
   - **Verificado.** En la prueba de 08, `foto.v1.JPG`, `retrato.JpEg` y `mapa.PNG` se procesaron con `invert`. Chromium mostró las tres vistas previas y el ZIP contenía únicamente `foto.v1.jpg`, `retrato.jpeg` y `mapa.png`. La carga de otra `foto.v1.jpg` se omitió sin sobrescribir la original.
 
-- [x] **16 · Agotamiento del pool de hilos de WASM.** El motor reserva un hilo para `processImage` y limita el trabajo por filas a cuatro con el pool de cinco. Ver [parallelForRows](engine/include/image.h) y [build.mk](engine/wasm/build.mk).
+- [x] **16 · Agotamiento del pool de hilos de WASM.** El motor reserva un hilo para `processImage` y limita el trabajo por filas a cuatro con el pool de cinco. Ver [parallelForRows](engine/include/execution/parallel_for_rows.hpp) y [build.mk](engine/wasm/build.mk).
   - **Verificado en `e5d9e5f`.** Chromium con el WASM distribuido, 16 procesadores lógicos simulados y una ampliación temporal de [scheduler.cjs](frontend/tests/browser/scheduler.cjs). Con `bridge.png`, blur de tamaño 3 e invert, los lotes de 1, 4, 10 y 10 imágenes completaron 1, 4, 10 y 10 llamadas respectivamente en 305, 381, 492 y 492 ms desde la edición hasta volver a reposo. Se mantuvieron cinco workers sin advertencias de agotamiento ni bloqueos.
 
 - [x] **17 · Corregir los errores de ESLint en `memfs/MemfsAccessor.ts`.** Las operaciones de MEMFS usan tipos explícitos.

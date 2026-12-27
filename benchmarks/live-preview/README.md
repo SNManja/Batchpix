@@ -52,7 +52,7 @@ Set CHROMIUM_PATH to use a specific executable. Adjust BATCHPIX_URL to the actua
 ## Data dictionary
 
 - Batch fields `w`, `n`, `filter`, `src`, `dst`, `kind` identify width (16:9), count, operation, input and output encodings and content. Numeric filters repeat invert. b3 and b9 denote blur kernel sizes. jpg uses quality 0.92, low uses 0.35 and matched targets 330,000 bytes.
-- `input`, `rgb`, `output` are total logical bytes across the batch. RGB is width × height × 3 per file. The derived column float_rgb_per_file counts 12 bytes per pixel for a single [float RGB working raster](../../engine/include/image.h). The [pipeline](../../engine/src/pipeline.cpp) can hold multiple rasters. Neither calculation measures peak RAM. `base` and `peak` are KiB. `samples` counts PSS reads after the baseline.
+- `input`, `rgb`, `output` are total logical bytes across the batch. RGB is width × height × 3 per file. The derived column float_rgb_per_file counts 12 bytes per pixel for a single [float RGB working raster](../../engine/include/core/image.hpp). The [pipeline](../../engine/src/pipeline/pipeline.cpp) can hold multiple rasters. Neither calculation measures peak RAM. `base` and `peak` are KiB. `samples` counts PSS reads after the baseline.
 - `read`, `wasm`, `write`, `ms` and `gap` are milliseconds. The gap is the longest interval observed by a 10 ms timer, including the last partial interval. Stage times are accumulated over the batch. Medians are computed separately.
 - Editor timestamps share the browser performance clock in milliseconds. The summary rounds medians. Stale time counts the part of a run after a newer edit arrived. Wait and load are relative to the final insertion request. Total is the sum of pipeline lifetimes.
 

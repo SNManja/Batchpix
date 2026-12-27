@@ -4,7 +4,7 @@
 
 El objetivo es que la memoria de trabajo del motor dependa de la imagen activa y sus buffers. El [frontend, punto 40](../toFix.md) conserva los originales y decide dónde guardar cada resultado.
 
-- [x] Construir una [Pipeline](src/pipeline.cpp) con el documento completo. Validar los filtros al construirla y comprobar colisiones de imágenes y estadísticas antes de modificar salidas.
+- [x] Construir una [Pipeline](src/pipeline/pipeline.cpp) con el documento completo. Validar los filtros al construirla y comprobar colisiones de imágenes y estadísticas antes de modificar salidas.
 - [x] Exponer `createPipeline` y `processImage` en [wasm_bridge.cpp](wasm/wasm_bridge.cpp). Reutilizar `processSingleImage` en CLI y WASM, incluida la conversión sin filtros.
 - [x] Recorrer la selección en [BatchScheduler](../frontend/src/engine/BatchScheduler.ts). Esperar cada escritura en OPFS y liberar los archivos temporales antes de cargar la siguiente imagen. Liberar la pipeline al terminar, cancelar o fallar.
 - [x] [Medir memoria durante procesamiento, vistas y exportación con JSZip](../benchmarks/memory-management-improvements/README.md). La medición del nuevo exportador pertenece al [frontend](../toFix.md).
@@ -15,7 +15,7 @@ El objetivo es que la memoria de trabajo del motor dependa de la imagen activa y
 
 Cada parámetro debe tener una sola definición de su valor predeterminado. Omitirlo en el JSON debe producir el mismo resultado que pasar explícitamente el valor publicado por el registro.
 
-Las definiciones tipadas de [parameters.cpp](src/registry/parameters.cpp) y la estructura convolutionConfig son las fuentes de los defaults. Ver la [guía del registro](src/registry/REGISTRY.md).
+Las definiciones tipadas de [parameters/](src/registry/parameters/) y la estructura convolutionConfig son las fuentes de los defaults. Ver la [guía del registro](src/registry/REGISTRY.md).
 
 - [x] Comparar [initFilterRegistry() y makeConvolutionalParams()](src/registry/init_filter_registry.cpp) con las lecturas de parámetros en [los filtros](src/filters/), mediante `ctx.read()` y el constructor de `convolutionConfig`.
 - [x] Reemplazar los valores duplicados por definiciones tipadas compartidas. Conservar el comportamiento de las pipelines guardadas que omiten parámetros y respetar los valores explícitos.
@@ -41,8 +41,8 @@ Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa
 
 ### [HECHO] Tamaño de los kernels y límite de blur
 
-- [x] [Kernel::size()](include/filter.h) devuelve la dimensión real de la matriz. El [constructor](src/filters/convolutional_filters.cpp) exige una matriz cuadrada, no vacía y de lado impar. Se eliminó el tamaño duplicado en Kernel y SplitKernel.
-- [x] [blurSize](src/registry/parameters.cpp) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/convolution/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
+- [x] [Kernel::size()](include/filters/operations/kernel.hpp) devuelve la dimensión real de la matriz. El [constructor](src/filters/operations/kernel.cpp) exige una matriz cuadrada, no vacía y de lado impar. Se eliminó el tamaño duplicado en Kernel y SplitKernel.
+- [x] [blurSize](src/registry/parameters/) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/convolution/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
 
 ### Tres responsabilidades para evaluar
 

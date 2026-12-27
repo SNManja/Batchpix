@@ -207,9 +207,9 @@ The C++ registry defines **which filters can run, which inputs they accept and h
 
 Consider a pipeline that requests `blur` with `size: 3`.
 
-1. **Registration.** The [blur descriptor](engine/src/registry/init_filter_registry.cpp) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters.cpp) declares an odd integer from 1 through 255, with a default of 3.
+1. **Registration.** The [blur descriptor](engine/src/registry/registrations/blur.cpp) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters/convolution.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
-3. **Execution.** [Pipeline](engine/src/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
+3. **Execution.** [Pipeline](engine/src/pipeline/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
 
 **Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
@@ -236,13 +236,13 @@ For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and
 
 ### Convolution and parallel processing
 
-**Kernel dimensions.** Each [kernel](engine/include/filter.h) derives its size from its matrix. The constructor checks that the matrix is square with a positive odd side length. The registry caps box blur at 255 × 255 before allocation. Mirror padding repeats the reflection when the kernel extends beyond a single reflection of the image.
+**Kernel dimensions.** Each [kernel](engine/include/filters/operations/kernel.hpp) derives its size from its matrix. The constructor checks that the matrix is square with a positive odd side length. The registry caps box blur at 255 × 255 before allocation. Mirror padding repeats the reflection when the kernel extends beyond a single reflection of the image.
 
 **Automatic kernel separation.** For kernels larger than 5 × 5, the engine checks for rank one when `splitKernelEnabled` is enabled. A separable kernel runs as a horizontal pass followed by a vertical pass. At stride 1, the 9 × 9 blur above takes 18 samples per pixel across both passes instead of 81. Other kernels use the full two-dimensional convolution.
 
 **Sampling and borders.** Convolutions use centered padding to preserve image dimensions at stride 1. Increase `stride` to sample fewer positions, use `scale` and `offset` to adjust the response, and choose a border mode to control how the kernel samples beyond the image.
 
-**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/image.h) caps parallel work at four workers to avoid exhausting the pool.
+**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/execution/parallel_for_rows.hpp) caps parallel work at four workers to avoid exhausting the pool.
 
 ### Color and precision
 
@@ -318,7 +318,7 @@ flowchart TB
 
 ### Image processing in the browser
 
-[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
+[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
 
 ```mermaid
 sequenceDiagram
@@ -351,7 +351,7 @@ sequenceDiagram
     S-->>C: Return completed batch storage
 ```
 
-[MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
+[MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/pipeline/process_single_image.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
 
 ### Storage and previews
 
@@ -467,7 +467,7 @@ The root Makefile keeps the same commands for native and browser builds. Both ta
 
 | Command | Build configuration | Output |
 |---|---|---|
-| `make build` | The root CMake project loads [engine/CMakeLists.txt](engine/CMakeLists.txt) and links the core with `engine/src/main.cpp`. | `build/imgengine` and `build/imgengine_tests` |
+| `make build` | The root CMake project loads [engine/CMakeLists.txt](engine/CMakeLists.txt) and links the core with `engine/cli/main.cpp`. | `build/imgengine` and `build/imgengine_tests` |
 | `make test` | Catch2 runs cases in `engine/tests/` against images from `pics/`. | `build/test_output/` |
 | `make wasm` | [Emscripten rules](engine/wasm/build.mk) compile the core with `engine/wasm/wasm_bridge.cpp` and preload the images and presets from `assets/`. | `build/web/` |
 | `make wasm-validator` | Builds the standalone C++ preset validator for Node with Emscripten. | `backend/src/wasm/` |

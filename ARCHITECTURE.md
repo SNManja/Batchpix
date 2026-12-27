@@ -48,7 +48,7 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 
 | Comando | Fuentes y destino |
 |---|---|
-| `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/` salvo `main.cpp`, que aporta el punto de entrada de `build/imgengine`. |
+| `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/`. Los archivos de `engine/cli/` aportan la interfaz de `build/imgengine`. |
 | `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Cada [prueba de identidad](engine/tests/README.md) escribe en su propia carpeta bajo `build/test_output/`. |
 | `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
 | `make wasm-validator` | Compila [validator_bridge.cpp](engine/wasm/validator_bridge.cpp) y el registro para Node en `backend/src/wasm/`. |
@@ -56,20 +56,34 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 
 React carga su propia copia compilada en `frontend/wasm/`. Puede iniciar sin un compilador. En `main`, [CI](.github/workflows/compile-test-deploy.yml) recompila WASM, copia los tres archivos a `frontend/wasm/` y genera ambas versiones de React. Después de superar las pruebas y la compilación, [Pages](.github/workflows/pages.yml) publica solo `frontend/dist-demo/`.
 
+### Organización del motor
+
+Las declaraciones públicas están en `engine/include/` y las implementaciones en `engine/src/`. Los templates se definen junto a sus headers. Las bibliotecas externas JSON y STB viven en [third_party](engine/third_party/).
+
+| Responsabilidad | Dónde empezar |
+|---|---|
+| Representar y acceder a píxeles | [core](engine/include/core/) define imágenes, canales y operaciones de borde. [io](engine/src/io/) lee y escribe los archivos. |
+| Distribuir trabajo | [parallelForRows](engine/include/execution/parallel_for_rows.hpp) divide filas para las operaciones que admiten paralelismo. |
+| Implementar un efecto | [filters](engine/src/filters/) agrupa las funciones por finalidad visual. Las [operaciones](engine/src/filters/operations/) reutilizan recorridos y kernels entre familias. |
+| Publicar un filtro | [initFilterRegistry](engine/src/registry/init_filter_registry.cpp) llama explícitamente a cada [familia](engine/src/registry/registrations/). Cada descriptor elige la categoría de Friendly y Help independientemente del directorio. |
+| Procesar archivos | La [CLI](engine/cli/) delega el lote a [batch.cpp](engine/src/pipeline/batch.cpp). El navegador organiza su propio lote en JavaScript. Ambos usan [processSingleImage](engine/src/pipeline/process_single_image.cpp). |
+
+El build web excluye el recorrido de directorios de `batch.cpp`. El validador de Node compila las definiciones de parámetros y registros con `BATCHPIX_VALIDATOR_ONLY`. Al crear una familia, agregar la llamada al inicializador y verificar ambas compilaciones. Las reglas de [build.mk](engine/wasm/build.mk) incluyen automáticamente los archivos `.cpp` de `parameters/` y `registrations/`.
+
 ### Cómo se integra un filtro
 
 La [guía de filtros](docs/filters/README.md) describe el comportamiento visible. Para modificar el motor conviene distinguir tres decisiones.
 
-1. **Contrato de ejecución.** [BasicFilter](engine/include/filter.h) recibe una imagen fuente de solo lectura, un destino y un contexto. [Pipeline](engine/src/pipeline.cpp) valida el documento y resuelve los identificadores a funciones al construirse. Al ejecutar un archivo, conserva una copia del original en `ctx.base`, crea un destino vacío por paso y lo intercambia con la imagen actual al terminar. El filtro debe dimensionar y escribir todo el destino. Si cambia el tamaño, un Alpha Blending posterior puede fallar.
-2. **Parámetros y registro.** [FilterParameter<T>](engine/include/registry/filter_parameter.hpp) define entradas tipadas. [parameters.cpp](engine/src/registry/parameters.cpp) reúne descripciones, valores iniciales y restricciones. [makeDescriptor<Function>](engine/src/registry/init_filter_registry.cpp) vincula la función con el ID JSON, nombre visible, descripción, categoría y parámetros. La implementación consulta los valores mediante `ctx.read`. El validador de Node emplea los mismos descriptores con una función de ejecución deshabilitada.
+1. **Contrato de ejecución.** [BasicFilter](engine/include/filters/basic_filter.hpp) recibe una imagen fuente de solo lectura, un destino y un contexto. [Pipeline](engine/src/pipeline/pipeline.cpp) valida el documento y resuelve los identificadores a funciones al construirse. Al ejecutar un archivo, conserva una copia del original en `ctx.base`, crea un destino vacío por paso y lo intercambia con la imagen actual al terminar. El filtro debe dimensionar y escribir todo el destino. Si cambia el tamaño, un Alpha Blending posterior puede fallar.
+2. **Parámetros y registro.** [FilterParameter<T>](engine/include/registry/filter_parameter.hpp) define entradas tipadas. [parameters/](engine/src/registry/parameters/) reúne descripciones, valores iniciales y restricciones. [makeDescriptor<Function>](engine/src/registry/registrations/registration.hpp) vincula la función con el ID JSON, nombre visible, descripción, categoría y parámetros. La implementación consulta los valores mediante `ctx.read`. El validador de Node emplea los mismos descriptores con una función de ejecución deshabilitada.
 3. **Algoritmo.** La categoría organiza Friendly y Help. El autor elige cómo recorrer los píxeles dentro de la función.
 
 | Patrón | Implementación actual | Cómo extenderlo |
 |---|---|---|
-| Un resultado independiente por coordenada | [applyPointTransform](engine/src/filters/point_filters.cpp) recorre filas en paralelo y requiere dimensiones iguales. | Dimensionar el destino con `resizeToMatchSrc`. Sirve para ajustar color, aplicar una viñeta o leer canales de distintas coordenadas. Evitar escrituras simultáneas sobre el mismo píxel. |
-| Suma ponderada de vecinos | [applyConvolution](engine/src/filters/convolutional_filters.cpp) recibe un `Kernel` cuadrado de lado impar y una configuración. | Construir los pesos, por ejemplo gaussianos. Registrar solo los controles que realmente usa el algoritmo. |
-| Pasos internos | [Sobel](engine/src/filters/sobel_operator.cpp) calcula dos imágenes y combina sus gradientes. | Unsharp Mask puede combinar una copia suavizada con la fuente. Presupuestar los buffers auxiliares y comprobar las dimensiones. |
-| Recorrido específico | [Floyd-Steinberg](engine/src/filters/dithering.cpp) propaga errores a píxeles posteriores. | Atkinson también necesita respetar dependencias entre vecinos. Una mediana necesita seleccionar el valor central de una ventana, en lugar de sumar pesos. |
+| Un resultado independiente por coordenada | [applyPointTransform](engine/src/filters/operations/point_transform.cpp) recorre filas en paralelo y requiere dimensiones iguales. | Dimensionar el destino con `resizeToMatchSrc`. Sirve para ajustar color, aplicar una viñeta o leer canales de distintas coordenadas. Evitar escrituras simultáneas sobre el mismo píxel. |
+| Suma ponderada de vecinos | [applyConvolution](engine/src/filters/operations/convolution.cpp) recibe un `Kernel` cuadrado de lado impar y una configuración. | Construir los pesos, por ejemplo gaussianos. Registrar solo los controles que realmente usa el algoritmo. |
+| Pasos internos | [Sobel](engine/src/filters/edges/sobel.cpp) calcula dos imágenes y combina sus gradientes. | Unsharp Mask puede combinar una copia suavizada con la fuente. Presupuestar los buffers auxiliares y comprobar las dimensiones. |
+| Recorrido específico | [Floyd-Steinberg](engine/src/filters/dithering/floyd_steinberg.cpp) propaga errores a píxeles posteriores. | Atkinson también necesita respetar dependencias entre vecinos. Una mediana necesita seleccionar el valor central de una ventana, en lugar de sumar pesos. |
 
 **Cuándo revisar la interfaz.** Una función con lógica propia puede usar el mismo contrato. Un tipo de dato nuevo, como una paleta de longitud variable, requiere evaluar el parámetro, la validación, la serialización y el control visual. Para acceder a resultados intermedios arbitrarios habría que revisar el contexto y la retención de imágenes. Los pasos actuales solo reciben la imagen actual y la original.
 
@@ -136,7 +150,7 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 
 ### Formato de salida y conversión sin filtros
 
-La lista `outputFormats` de [cli_helpers.h](engine/include/cli_helpers.h) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector y la validación de React consultan esa misma lista. C++ devuelve los nombres definitivos al scheduler.
+La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector y la validación de React consultan esa misma lista. C++ devuelve los nombres definitivos al scheduler.
 
 **Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. El sufijo opcional `output_suffix` se inserta entre el nombre base y la extensión.
 
@@ -152,7 +166,7 @@ La conversión usa la misma lectura RGB en coma flotante y la misma escritura qu
 ### Prevención de colisiones
 
 - **Al cambiar el lote.** [useEngineController](frontend/src/hooks/useEngineController.ts) calcula `potentialNameConflict` a partir de los nombres originales sin la última extensión. Si coinciden, Friendly bloquea el selector en **Auto** y explica el motivo con un candado y un mensaje accesible. Si había un formato fijo, actualiza el JSON y muestra un aviso. Al resolver el conflicto vuelve a habilitar el selector y conserva **Auto**.
-- **Al procesar.** La CLI y WASM llaman a [Pipeline::validateOutputNames](engine/src/pipeline.cpp) con la lista completa de entradas. La comprobación y la escritura comparten `Pipeline::outputName`. Si dos entradas generan la misma imagen o el mismo JSON de estadísticas, el error identifica ambos archivos y la ruta en conflicto. La CLI devuelve un código de error y el navegador conserva el lote anterior. Con Auto se pueden procesar `foto.jpg` y `foto.png` juntas si se omiten las estadísticas.
+- **Al procesar.** La CLI y WASM llaman a [Pipeline::validateOutputNames](engine/src/pipeline/pipeline.cpp) con la lista completa de entradas. La comprobación y la escritura comparten `Pipeline::outputName`. Si dos entradas generan la misma imagen o el mismo JSON de estadísticas, el error identifica ambos archivos y la ruta en conflicto. La CLI devuelve un código de error y el navegador conserva el lote anterior. Con Auto se pueden procesar `foto.jpg` y `foto.png` juntas si se omiten las estadísticas.
 
 ### Parámetros y tarjetas
 
@@ -173,11 +187,11 @@ El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flec
 
 Los controles consumen los límites declarados, incluidos los sugeridos en modo `flex`. El registro proporciona las funciones, los defaults y las restricciones que usa el validador de filtros. CLI y Process comprueban los pasos una vez por lote. Un filtro desconocido, un tipo incorrecto o una restricción estricta incumplida bloquean la ejecución. Las claves desconocidas de params y las cotas Flex generan advertencias. Publish aplica las mismas reglas en el servidor y rechaza claves desconocidas dentro de `params`.
 
-En [Bayer](engine/src/filters/dithering.cpp), `levels` debe ser un entero de 1 a 8. La regla de [parameters.cpp](engine/src/registry/parameters.cpp) usa las [constantes](engine/include/filter.h) y se comprueba antes de reservar memoria, incluso si el paso procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El default de Bayer es 2. El centro predeterminado de threshold en modo magnitude es aproximadamente 0,72974.
+En [Bayer](engine/src/filters/dithering/bayer.cpp), `levels` debe ser un entero de 1 a 8. La regla de [dithering.cpp](engine/src/registry/parameters/dithering.cpp) usa las [constantes](engine/include/filters/dithering.hpp) y se comprueba antes de reservar memoria, incluso si el paso procede de Advanced. La matriz final ocupa `4 × 4^levels` bytes de datos. En nivel 8 son 256 KiB y en nivel 14 sería 1 GiB, además de las matrices recursivas. El default de Bayer es 2. El centro predeterminado de threshold en modo magnitude es aproximadamente 0,72974.
 
 [PipelineValidator](engine/src/validation/pipeline_validator.cpp) valida los pasos sin procesar imágenes. Las cotas flotantes se comparan en double antes del redondeo a float. En las convoluciones, el registro exige un stride entero positivo.
 
-[Pipeline](engine/include/pipeline.hpp) conserva el documento completo e inmutable y resuelve las funciones del registro una vez por lote. Para cada imagen, `processSingleImage()` llama a `Pipeline::apply()`. Solo esta clase puede crear un contexto validado. En ese contexto, `ctx.read()` recupera valores y defaults sin repetir las reglas de stride, tamaño de blur, niveles de Bayer, profundidad de dithering, modo de threshold ni canales de alpha. Una llamada directa a un filtro C++ usa las mismas reglas del registro al leer cada valor explícito. Las dimensiones y los buffers se comprueban durante el procesamiento.
+[Pipeline](engine/include/pipeline/pipeline.hpp) conserva el documento completo e inmutable y resuelve las funciones del registro una vez por lote. Para cada imagen, `processSingleImage()` llama a `Pipeline::apply()`. Solo esta clase puede crear un contexto validado. En ese contexto, `ctx.read()` recupera valores y defaults sin repetir las reglas de stride, tamaño de blur, niveles de Bayer, profundidad de dithering, modo de threshold ni canales de alpha. Una llamada directa a un filtro C++ usa las mismas reglas del registro al leer cada valor explícito. Las dimensiones y los buffers se comprueban durante el procesamiento.
 
 Al cambiar el catálogo o las reglas, ejecutar `make wasm-validator` y reiniciar Fastify. Para el navegador, ejecutar `make wasm` con Emscripten activado (probado con 4.0.23). Copiar juntos `engine.js`, `engine.wasm` y `engine.data` de `build/web/` a `frontend/wasm/`. Recargar la aplicación para crear una nueva instancia. Comprobar el mismo límite en Help, en el dial y con un pipeline escrito a mano.
 
@@ -213,8 +227,8 @@ El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen deb
 
 1. El catálogo conserva las referencias `File` del selector. Los ejemplos se leen bajo demanda desde `/examples`. La validación P6 al cargar un PPM lee sus bytes temporalmente.
 2. El editor verifica la estructura con [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Al pulsar Process, [runBatch](frontend/src/engine/BatchScheduler.ts) envía el documento y los nombres de entrada a `createPipeline` en el [bridge](engine/wasm/wasm_bridge.cpp).
-3. El constructor de [Pipeline](engine/src/pipeline.cpp) valida los filtros y resuelve sus funciones una vez. El bridge comprueba los nombres antes de devolver a React la referencia de Embind, los nombres de salida y las advertencias. Ante un error se muestra el motivo y se detiene la cola antes de abrir una carpeta de resultados o copiar imágenes.
-4. El scheduler crea una carpeta en OPFS y copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/cli/pipeline_via_JSON.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
+3. El constructor de [Pipeline](engine/src/pipeline/pipeline.cpp) valida los filtros y resuelve sus funciones una vez. El bridge comprueba los nombres antes de devolver a React la referencia de Embind, los nombres de salida y las advertencias. Ante un error se muestra el motivo y se detiene la cola antes de abrir una carpeta de resultados o copiar imágenes.
+4. El scheduler crea una carpeta en OPFS y copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/pipeline/process_single_image.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
 5. Tras cerrar los archivos en OPFS, el scheduler limpia los temporales y publica el progreso. La comparación y la vista ampliada pueden consultar los resultados disponibles mientras continúa el lote.
 6. Cancel se comprueba entre operaciones asíncronas. Un filtro en curso termina antes de liberar sus archivos. Ante cancelación o fallo se descarta la carpeta parcial y se restaura la selección con sus resultados anteriores. El bloque `finally` libera la referencia de Embind al terminar el lote, también en caso de error.
 

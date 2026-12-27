@@ -180,7 +180,7 @@ For each channel the result is `clamp(alpha × current + (1 − alpha) × origin
 
 ## Shared controls
 
-Box Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/convolutional_filters.cpp).
+Box Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/operations/convolution.cpp).
 
 | Parameter | Default | Behavior |
 |---|---|---|
@@ -194,7 +194,7 @@ A direct k × k kernel visits k² positions for each output pixel. With stride 1
 
 ### Border examples
 
-For the row `A B C`, the two extra samples on each side are defined by [pixel_operations.tpp](../../engine/include/pixel_operations.tpp).
+For the row `A B C`, the two extra samples on each side are defined by [pixel_operations.tpp](../../engine/include/core/pixel_operations.tpp).
 
 | Strategy | Left | Image | Right | Typical use |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ For the row `A B C`, the two extra samples on each side are defined by [pixel_op
 
 ## Source map
 
-- [Registered filters and controls](../../engine/src/registry/init_filter_registry.cpp) and [typed defaults and restrictions](../../engine/src/registry/parameters.cpp)
-- [Point transforms and blending](../../engine/src/filters/point_filters.cpp), [Sobel](../../engine/src/filters/sobel_operator.cpp) and [dithering](../../engine/src/filters/dithering.cpp)
-- [Registry and validation walkthrough](../../engine/src/registry/REGISTRY.md) and [pipeline execution](../../engine/src/pipeline.cpp)
+- [Registered filters and controls](../../engine/src/registry/init_filter_registry.cpp) and [typed defaults and restrictions](../../engine/src/registry/parameters/)
+- [Point transforms](../../engine/src/filters/operations/point_transform.cpp), [blending](../../engine/src/filters/blending/alpha_blending.cpp), [Sobel](../../engine/src/filters/edges/sobel.cpp) and [dithering](../../engine/src/filters/dithering/)
+- [Registry and validation walkthrough](../../engine/src/registry/REGISTRY.md) and [pipeline execution](../../engine/src/pipeline/pipeline.cpp)
 
