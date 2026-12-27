@@ -77,7 +77,7 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
 
 
 
-    if(!splitKernelEnabled || k <= 5 || !isRank1(kernel.values())){ // General case
+    if(!splitKernelEnabled || k <= 5 || (!kernel.isOuterProduct() && !isRank1(kernel.values()))){ // General case
         parallelForRows(dst.height, 0, convolutionOperation(src, dst, kernel.values(), scale, offset,stride));
     } else{ // Split kernel
         SplitKernel split_kernel = splitKernel(kernel);

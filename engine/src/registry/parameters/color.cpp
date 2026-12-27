@@ -30,4 +30,20 @@ const FilterParameter<float> linearOffset(
     "offset", 0.0f, "Shift all channels after scaling. Try 0.05 to lift dark areas. Values outside 0 to 1 are clipped at this step.",
     FloatRestriction(RestrictionMode::Flex));
 
+const FilterParameter<float> saturationAmount(
+    "amount", 1.0f, "Set 0 for grayscale, 1 for the original colors or 1.25 for richer colors. Strong boosts can clip channels.",
+    FloatRestriction(RestrictionMode::Strict, 0, 3));
+
+const FilterParameter<float> gammaValue(
+    "gamma", 1.0f, "Raise gamma above 1 to brighten midtones or lower it to darken them. Try 1.2. Signed responses retain their sign.",
+    FloatRestriction(RestrictionMode::Strict, 0.1, 5));
+
+const FilterParameter<float> temperature(
+    "temperature", 0.0f, "Move toward blue with negative values or amber with positive values. Try 0.2 to warm a cool image.",
+    FloatRestriction(RestrictionMode::Strict, -1, 1));
+
+const FilterParameter<float> tint(
+    "tint", 0.0f, "Move toward green with negative values or magenta with positive values. Start with small changes such as 0.1.",
+    FloatRestriction(RestrictionMode::Strict, -1, 1));
+
 } // namespace parameters

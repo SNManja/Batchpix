@@ -25,4 +25,12 @@ void registerDitheringFilters(FilterRegistry& r) {
         d->addParam(parameters::domain.clone());
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<posterizeFilter>("posterize", "Posterize",
+            "Round each channel to a limited set of levels without adding a dither pattern. Try depth 4 for flat color bands.");
+        d->addCategory(FilterCategory::Dithering);
+        d->addParam(parameters::depth.clone());
+        d->addParam(parameters::perceptual.clone());
+        r.addDescriptor(std::move(d));
+    }
 }

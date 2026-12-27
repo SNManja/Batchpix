@@ -8,3 +8,6 @@ void blackAndWhiteFilter(const image<float>& src, image<float>& dst, const filte
 void sepiaFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
 void thresholdingFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
 void linearAdjustment(const image<float>& src, image<float>& dst, const filterContext& ctx);
+void saturationFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
+void gammaFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
+void whiteBalanceFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);

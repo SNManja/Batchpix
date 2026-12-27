@@ -42,4 +42,8 @@ const FilterParameter<bool> scharr(
     "scharr", false, "Switch to stronger Scharr weights. Try reducing scale to one quarter of your Sobel setting for a similar response on straight edges.",
     BoolRestriction());
 
+const FilterParameter<float> gaussianSigma(
+    "sigma", 1.0f, "Standard deviation in pixels. Larger values spread the blur. Try size 13 with sigma 2 to cover three standard deviations per side.",
+    FloatRestriction(RestrictionMode::Strict, 0.1, 100));
+
 } // namespace parameters

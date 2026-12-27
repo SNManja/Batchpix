@@ -3,3 +3,4 @@
 #include "filters/filter_context.hpp"
 
 void embossFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);
+void pixelateFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);

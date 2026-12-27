@@ -39,4 +39,26 @@ void registerColorFilters(FilterRegistry& r) {
         d->addParam(parameters::linearOffset.clone());
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<saturationFilter>("saturation", "Saturation",
+            "Control color intensity by moving each channel toward or away from grayscale.");
+        d->addCategory(FilterCategory::ColorTone);
+        d->addParam(parameters::saturationAmount.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<gammaFilter>("gamma", "Gamma",
+            "Adjust midtone brightness while preserving black and white. A gamma of 1 leaves the image unchanged.");
+        d->addCategory(FilterCategory::ColorTone);
+        d->addParam(parameters::gammaValue.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<whiteBalanceFilter>("whiteBalance", "White Balance",
+            "Correct color casts with relative RGB gains. Both controls are neutral at 0. Strong corrections can clip highlights.");
+        d->addCategory(FilterCategory::ColorTone);
+        d->addParam(parameters::temperature.clone());
+        d->addParam(parameters::tint.clone());
+        r.addDescriptor(std::move(d));
+    }
 }

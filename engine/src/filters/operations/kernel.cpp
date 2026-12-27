@@ -13,3 +13,14 @@ Kernel::Kernel(Matrix values) : values_(std::move(values)) {
             throw std::invalid_argument("Kernel must be square");
     }
 }
+
+Kernel Kernel::outerProduct(const std::vector<float>& weights) {
+    Matrix matrix(weights.size(), std::vector<float>(weights.size()));
+    for (std::size_t y = 0; y < weights.size(); ++y)
+        for (std::size_t x = 0; x < weights.size(); ++x)
+            matrix[y][x] = weights[y] * weights[x];
+
+    Kernel kernel(std::move(matrix));
+    kernel.outerProduct_ = true;
+    return kernel;
+}

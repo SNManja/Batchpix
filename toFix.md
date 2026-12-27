@@ -135,7 +135,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 ### Propuestas de prioridad alta
 
 - [ ] **35 · Ampliar el catálogo de filtros.** Identificar efectos que faltan y priorizarlos según utilidad, costo de implementación y rendimiento en WASM. Documentar ejemplos de uso para los candidatos.
-  - **Categorías reorganizadas.** El [catálogo](README.md#filter-catalog) agrupa los 15 filtros en siete categorías funcionales. [La prueba de Chromium](frontend/tests/browser/filterCategories.cjs) comprueba los nombres visibles en Friendly y Help, la búsqueda y los identificadores JSON originales.
+  - **Categorías reorganizadas.** El [catálogo](README.md#filter-catalog) agrupa los 21 filtros en siete categorías funcionales. [La prueba de Chromium](frontend/tests/browser/filterCategories.cjs) comprueba los nombres visibles en Friendly y Help, la búsqueda y los identificadores JSON originales.
 
 ## Formatos de salida y conversión por lotes
 

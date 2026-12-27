@@ -109,7 +109,7 @@ After writing starts, **Cancel** stops the export and keeps files already saved.
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 15 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 52 parameters. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 21 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 68 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for Box Blur</summary>
@@ -181,17 +181,17 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
-[Open the practical filter guide](docs/filters/README.md) for 15 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
+[Open the practical filter guide](docs/filters/README.md) for 21 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
 
-Friendly and Help group the 15 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
+Friendly and Help group the 21 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
 |---|---|---|
-| Color & Tone | Black & White, Invert, Linear Adjustment, Sepia | `bnw`, `invert`, `linearAdjustment`, `sepia` |
-| Blur & Sharpen | Box Blur, Motion Blur, Sharpen | `blur`, `motionblur`, `sharpen` |
+| Color & Tone | Black & White, Gamma, Invert, Linear Adjustment, Saturation, Sepia, White Balance | `bnw`, `gamma`, `invert`, `linearAdjustment`, `saturation`, `sepia`, `whiteBalance` |
+| Blur & Sharpen | Box Blur, Gaussian Blur, Motion Blur, Sharpen | `blur`, `gaussianBlur`, `motionblur`, `sharpen` |
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
-| Dithering & Quantization | Bayer Dithering, Floyd-Steinberg Dithering, Threshold | `bayerDithering`, `FSDithering`, `threshold` |
-| Artistic Effects | Emboss | `emboss` |
+| Dithering & Quantization | Bayer Dithering, Floyd-Steinberg Dithering, Posterize, Threshold | `bayerDithering`, `FSDithering`, `posterize`, `threshold` |
+| Artistic Effects | Emboss, Pixelate | `emboss`, `pixelate` |
 | Transform | Flip (horizontal or vertical) | `mirror` |
 | Blending | Alpha Blending | `alphaBlending` |
 
@@ -238,7 +238,7 @@ For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and
 
 **Kernel dimensions.** Each [kernel](engine/include/filters/operations/kernel.hpp) derives its size from its matrix. The constructor checks that the matrix is square with a positive odd side length. The registry caps box blur at 255 × 255 before allocation. Mirror padding repeats the reflection when the kernel extends beyond a single reflection of the image.
 
-**Automatic kernel separation.** For kernels larger than 5 × 5, the engine checks for rank one when `splitKernelEnabled` is enabled. A separable kernel runs as a horizontal pass followed by a vertical pass. At stride 1, the 9 × 9 blur above takes 18 samples per pixel across both passes instead of 81. Other kernels use the full two-dimensional convolution.
+**Automatic kernel separation.** For kernels larger than 5 × 5, the engine checks for rank one when `splitKernelEnabled` is enabled. Gaussian Blur constructs its kernel from one vector of weights and can skip the rank check. A separable kernel runs as a horizontal pass followed by a vertical pass. At stride 1, the 9 × 9 blur above takes 18 samples per pixel across both passes instead of 81. Other kernels use the full two-dimensional convolution.
 
 **Sampling and borders.** Convolutions use centered padding to preserve image dimensions at stride 1. Increase `stride` to sample fewer positions, use `scale` and `offset` to adjust the response, and choose a border mode to control how the kernel samples beyond the image.
 
@@ -544,7 +544,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.
 - [ ] Evaluate compile-time specialization of convolution filters.
 - [ ] Add convolution dilation and valid padding. Evaluate alignment for even-sized kernels.
-- [ ] Extend filter parameters and add a median filter, white balance, gain, gamma, normalization and clamping controls.
+- [ ] Extend filter parameters and add a median filter, gain, normalization and clamping controls.
 - [ ] Test and register the experimental 1D lookup table filter and explore gradient generation and 3D lookup tables.
 - [ ] Include the filter sequence and parameter values alongside exported histogram data.
 - [ ] Accept pipelines through standard input for use with Unix pipes.

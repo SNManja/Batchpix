@@ -32,4 +32,10 @@ extern const FilterParameter<int> noiseSeed;
 extern const FilterParameter<bool> serpentine;
 extern const FilterParameter<std::string> domain;
 extern const FilterParameter<int> bayerLevels;
+extern const FilterParameter<float> saturationAmount;
+extern const FilterParameter<float> gammaValue;
+extern const FilterParameter<float> temperature;
+extern const FilterParameter<float> tint;
+extern const FilterParameter<float> gaussianSigma;
+extern const FilterParameter<int> pixelateSize;
 } // namespace parameters

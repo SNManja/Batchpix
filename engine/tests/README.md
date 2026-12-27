@@ -7,6 +7,7 @@ then CTest runs each case separately. To run a subset after building, use
 | Directory | Catch2 tags | What the tests check |
 | --- | --- | --- |
 | [batch](batch) | `[batch]`, `[identity]` | File processing, pixel equality, validation before cleanup, warnings and conversion without filters |
+| [filters](filters) | `[filters]` | Gaussian weights, tone controls, posterization, partial pixel blocks and bounds |
 | [registry](registry) | `[registry]` | Parameter bounds, fixed arrays, defaults and direct calls |
 | [convolution](convolution) | `[kernel]` | Sobel and Scharr magnitudes, kernel shape, blur limits and mirror padding on small images |
 | [dithering](dithering) | `[dithering]` | Floyd-Steinberg seed validation and repeatability, Bayer pattern, ties, source preservation, signed gamma and LoG responses in raw and clamped dithering |

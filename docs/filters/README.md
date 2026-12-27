@@ -8,7 +8,7 @@ Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, the
 | Soften texture, simulate motion or bring out detail | [Blur & Sharpen](#blur--sharpen) |
 | Extract contours or see both sides of an edge | [Edge Detection](#edge-detection) |
 | Produce two tones, regular dots or irregular stippling | [Dithering & Quantization](#dithering--quantization) |
-| Give contours relief | [Artistic Effects](#artistic-effects) |
+| Create a mosaic or give contours relief | [Artistic Effects](#artistic-effects) |
 | Reverse left and right | [Transform](#transform) |
 | Reduce an effect separately for each color channel | [Blending](#blending) |
 | Understand image dimensions, borders, clipping or performance | [Shared controls](#shared-controls) |
@@ -53,9 +53,33 @@ A fixed RGB matrix gives a warm brown cast. It clips each output channel. No con
 {"pipeline":[{"filter":"sepia"},{"filter":"alphaBlending","params":{"alpha":[0.4,0.4,0.4]}}]}
 ```
 
+### Saturation · `saturation`
+
+Set `amount` from 0 to 3. Zero matches Black & White. The default 1 keeps the input. Each channel moves away from or toward the same weighted gray as Black & White. Try 0.6 for muted colors. Above 1, strong colors may go outside [0, 1] and clip on export.
+
+```json
+{"pipeline":[{"filter":"saturation","params":{"amount":1.25}}]}
+```
+
+### Gamma · `gamma`
+
+Set `gamma` from 0.1 to 5. The default 1 is neutral. Each channel becomes `sign(x) × |x|^(1/gamma)`. Values above 1 lift midtones and values below 1 darken them. For example, gamma 2 lifts 0.25 to 0.5 in working space. The usual input and export conversions still apply.
+
+```json
+{"pipeline":[{"filter":"gamma","params":{"gamma":1.2}}]}
+```
+
+### White Balance · `whiteBalance`
+
+Both controls run from −1 to 1 and default to 0. Increase `temperature` for warmer colors and decrease it for cooler colors. Positive `tint` adds magenta, negative adds green. These are relative adjustments in linear RGB. They have no Kelvin calibration. Start with a neutral gray object and adjust in small increments. Strong corrections can push highlights above 1.
+
+```json
+{"pipeline":[{"filter":"whiteBalance","params":{"temperature":0.2,"tint":-0.05}}]}
+```
+
 ## Blur & Sharpen
 
-These three filters also accept the five [shared convolution controls](#shared-controls).
+These four filters also accept the five [shared convolution controls](#shared-controls).
 
 ### Box Blur · `blur`
 
@@ -63,6 +87,14 @@ Each pixel receives the mean of a square neighborhood. `size` is an odd integer 
 
 ```json
 {"pipeline":[{"filter":"blur","params":{"size":9,"border":"mirror"}}]}
+```
+
+### Gaussian Blur · `gaussianBlur`
+
+Smooth with a normalized bell-shaped kernel. `size` is an odd pixel width from 1 to 255 (default 3). `sigma` is the standard deviation from 0.1 to 100 pixels (default 1). Try a width near `6 × sigma + 1` rounded to an odd integer. A small window cuts off the tails. With size 1 and default shared controls the input is unchanged. Kernels wider than 5 use two passes by default.
+
+```json
+{"pipeline":[{"filter":"gaussianBlur","params":{"size":13,"sigma":2}}]}
 ```
 
 ### Motion Blur · `motionblur`
@@ -141,6 +173,14 @@ With noise enabled, omit `seed` or set it to 0 for fresh noise each run. Choose 
 {"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0.1,"seed":42,"serpentine":true}}],"output_extension":"png"}
 ```
 
+### Posterize · `posterize`
+
+Round each RGB channel to the nearest of `depth` levels (integer, minimum and default 2). At depth 4, each channel has four choices, giving up to 64 colors. The input is clipped to [0, 1]. With `perceptual` enabled (default), rounding happens in gamma-encoded space. Turn it off for even spacing in linear light. Try Pixelate first for larger areas of flat color.
+
+```json
+{"pipeline":[{"filter":"posterize","params":{"depth":4,"perceptual":true}}]}
+```
+
 ## Artistic Effects
 
 ### Emboss · `emboss`
@@ -149,6 +189,14 @@ A fixed 3 × 3 kernel emphasizes one diagonal with highlights and shadows. Its w
 
 ```json
 {"pipeline":[{"filter":"bnw"},{"filter":"emboss","params":{"scale":0.5,"offset":0.2}}]}
+```
+
+### Pixelate · `pixelate`
+
+Each square block takes the average RGB color of its pixels in linear light. `size` is the block side from 1 to 4096 pixels (default 8). Partial blocks at the right and bottom use only the pixels present. The output keeps the original dimensions. Size 1 preserves the input.
+
+```json
+{"pipeline":[{"filter":"pixelate","params":{"size":12}}]}
 ```
 
 ## Transform
@@ -182,7 +230,7 @@ For each channel the result is `clamp(alpha × current + (1 − alpha) × origin
 
 ## Shared controls
 
-Box Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/operations/convolution.cpp).
+Box Blur, Gaussian Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/operations/convolution.cpp).
 
 | Parameter | Default | Behavior |
 |---|---|---|

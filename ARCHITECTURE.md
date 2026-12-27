@@ -87,6 +87,10 @@ La [guía de filtros](docs/filters/README.md) describe el comportamiento visible
 
 **Cuándo revisar la interfaz.** Una función con lógica propia puede usar el mismo contrato. Un tipo de dato nuevo, como una paleta de longitud variable, requiere evaluar el parámetro, la validación, la serialización y el control visual. Para acceder a resultados intermedios arbitrarios habría que revisar el contexto y la retención de imágenes. Los pasos actuales solo reciben la imagen actual y la original.
 
+[Gaussian Blur](engine/src/filters/blur/gaussian_blur.cpp) normaliza un vector y usa `Kernel::outerProduct` para construir la matriz. La convolución reconoce su separabilidad por construcción, incluso cuando algunos pesos son demasiado pequeños para detectar el rango numéricamente. Mantiene el umbral de dos pasadas para lados mayores que 5 y respeta `splitKernelEnabled`.
+
+[Saturation](engine/src/filters/color/saturation.cpp), [Gamma](engine/src/filters/color/gamma.cpp), [White Balance](engine/src/filters/color/white_balance.cpp) y [Posterize](engine/src/filters/dithering/posterize.cpp) usan `applyPointTransform`. White Balance multiplica RGB por potencias de 2 con exponentes `temperature + tint/2`, `−tint` y `−temperature + tint/2`. [Pixelate](engine/src/filters/artistic/pixelate.cpp) distribuye filas de bloques con `parallelForRows`. Cada worker calcula y escribe sus propios bloques completos o parciales.
+
 Antes de publicar un filtro, seguir la [lista de integración](engine/src/registry/REGISTRY.md#adding-a-filter), comprobar valores omitidos y explícitos, entradas límite, resultados de referencia y memoria de trabajo. Actualizar la guía y reconstruir ambos módulos WASM.
 
 ## Frontend
@@ -131,7 +135,7 @@ Si el navegador supera la verificación, [initEngine](frontend/src/engineInitial
 
 La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada clase, la lectura de parámetros, la validación y los pasos para agregar filtros.
 
-[initFilterRegistry](engine/src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](engine/wasm/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre visible y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 15 filtros, 7 categorías y 52 parámetros.
+[initFilterRegistry](engine/src/registry/init_filter_registry.cpp) registra cada función junto con su nombre, categoría, descripción y parámetros. El [bridge](engine/wasm/wasm_bridge.cpp) exporta `get_filter_registry_json()`. El adaptador [filterRegistry.ts](frontend/src/filterRegistry.ts) llama a `ccall`, convierte los parámetros en listas, ordena los filtros por nombre visible y guarda el resultado en un `WeakMap` por instancia del motor. Si la carga falla, el editor abre Advanced y permite reintentar el cambio de modo. El catálogo actual contiene 21 filtros, 7 categorías y 68 entradas de parámetros.
 
 [HelpModal](frontend/src/components/Modals/HelpModal/HelpModal.tsx) permite buscar por nombre visible o identificador JSON y filtrar por categoría. Friendly y Help usan los campos `displayName`, `category` y `categoryOrder` del registro. La clave original del filtro se conserva al copiar, guardar o ejecutar la pipeline. Muestra los tipos, valores iniciales, modos de restricción, rangos, pasos y opciones que proporciona el registro. Escape cierra la ayuda y devuelve el foco al control anterior. **Copy JSON** usa `createFilterStep`, igual que **+ Add filter**, y copia un objeto `{ filter, params }`. La biblioteca de presets copia un documento con el array `pipeline` completo.
 

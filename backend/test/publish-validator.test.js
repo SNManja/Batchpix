@@ -57,6 +57,21 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	assert.match(mismatch.json().issues[0].message, /stride to 1 at step 1/);
 	assert.equal(rows.length, 0);
 
+	const catalog = [
+		{ filter: "gaussianBlur", params: { size: 7, sigma: 1 } },
+		{ filter: "saturation", params: { amount: 1.2 } },
+		{ filter: "gamma", params: { gamma: 0.8 } },
+		{ filter: "whiteBalance", params: { temperature: 0.2, tint: -0.1 } },
+		{ filter: "pixelate", params: { size: 8 } },
+		{ filter: "posterize", params: { depth: 4, perceptual: true } },
+	];
+	const accepted = await publish(JSON.stringify(catalog));
+	assert.equal(accepted.statusCode, 201, accepted.body);
+	const incompatible = await publish(JSON.stringify([
+		{ filter: "gaussianBlur", params: { stride: 2 } }, { filter: "alphaBlending" },
+	]));
+	assert.equal(incompatible.statusCode, 400);
+
 	const seeded = await publish('[{"filter":"FSDithering","params":{"noise":0.1,"seed":42}}]');
 	assert.equal(seeded.statusCode, 201);
 	assert.equal(JSON.parse(rows.at(-1).pipeline)[0].params.seed, 42);

@@ -17,4 +17,13 @@ void registerBlurFilters(FilterRegistry& r) {
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<gaussianBlurFilter>("gaussianBlur", "Gaussian Blur",
+            "Soften fine detail with a normalized Gaussian kernel. Nearby pixels contribute more than distant ones. Try size 7 and sigma 1.");
+        d->addCategory(FilterCategory::BlurSharpen);
+        d->addParam(parameters::blurSize.clone());
+        d->addParam(parameters::gaussianSigma.clone());
+        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        r.addDescriptor(std::move(d));
+    }
 }

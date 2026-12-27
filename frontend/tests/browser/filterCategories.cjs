@@ -18,8 +18,10 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	const filters = await select.locator("option").evaluateAll(options =>
 		options.map(o => ({ id: o.value, label: o.textContent, category: o.parentElement.label })));
 	assert.deepEqual(filters.map(f => f.id).sort(), [
-		"FSDithering", "alphaBlending", "bayerDithering", "blur", "bnw", "emboss", "invert",
-		"linearAdjustment", "lofg", "mirror", "motionblur", "sepia", "sharpen", "sobel", "threshold",
+		"FSDithering", "alphaBlending", "bayerDithering", "blur", "bnw", "emboss", "gamma",
+		"gaussianBlur", "invert",
+		"linearAdjustment", "lofg", "mirror", "motionblur", "pixelate", "posterize",
+		"saturation", "sepia", "sharpen", "sobel", "threshold", "whiteBalance",
 	]);
 	for (const { id, label } of filters) {
 		await select.selectOption(id);
