@@ -109,7 +109,7 @@ After writing starts, **Cancel** stops the export and keeps files already saved.
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 21 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 68 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 30 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 102 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for Box Blur</summary>
@@ -181,23 +181,23 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
-[Open the practical filter guide](docs/filters/README.md) for 21 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
+[Open the practical filter guide](docs/filters/README.md) for 30 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
 
-Friendly and Help group the 21 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
+Friendly and Help group the 30 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
 |---|---|---|
 | Color & Tone | Black & White, Gamma, Invert, Linear Adjustment, Saturation, Sepia, White Balance | `bnw`, `gamma`, `invert`, `linearAdjustment`, `saturation`, `sepia`, `whiteBalance` |
-| Blur & Sharpen | Box Blur, Gaussian Blur, Motion Blur, Sharpen | `blur`, `gaussianBlur`, `motionblur`, `sharpen` |
+| Blur & Sharpen | Box Blur, Gaussian Blur, Median, Motion Blur, Sharpen, Unsharp Mask | `blur`, `gaussianBlur`, `median`, `motionblur`, `sharpen`, `unsharpMask` |
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
-| Dithering & Quantization | Bayer Dithering, Floyd-Steinberg Dithering, Posterize, Threshold | `bayerDithering`, `FSDithering`, `posterize`, `threshold` |
-| Artistic Effects | Emboss, Pixelate | `emboss`, `pixelate` |
+| Dithering & Quantization | Atkinson Dithering, Bayer Dithering, Floyd-Steinberg Dithering, Posterize, Threshold | `atkinson`, `bayerDithering`, `FSDithering`, `posterize`, `threshold` |
+| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Halftone, Pixelate, Vignette | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `halftone`, `pixelate`, `vignette` |
 | Transform | Flip (horizontal or vertical) | `mirror` |
 | Blending | Alpha Blending | `alphaBlending` |
 
 Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff. Alpha Blending mixes the current result with the original using independent RGB weights.
 
-Both dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Floyd–Steinberg adds serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
+All three dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Atkinson and Floyd–Steinberg add serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### Filter registry
 
@@ -544,7 +544,7 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.
 - [ ] Evaluate compile-time specialization of convolution filters.
 - [ ] Add convolution dilation and valid padding. Evaluate alignment for even-sized kernels.
-- [ ] Extend filter parameters and add a median filter, gain, normalization and clamping controls.
+- [ ] Extend filter parameters and add gain, normalization and clamping controls.
 - [ ] Test and register the experimental 1D lookup table filter and explore gradient generation and 3D lookup tables.
 - [ ] Include the filter sequence and parameter values alongside exported histogram data.
 - [ ] Accept pipelines through standard input for use with Unix pipes.

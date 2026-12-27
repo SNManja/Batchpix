@@ -10,4 +10,14 @@ void registerSharpenFilters(FilterRegistry& r) {
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<unsharpMaskFilter>("unsharpMask", "Unsharp Mask",
+            "Sharpen by adding the difference between the input and its Gaussian blur. Raise threshold to avoid sharpening noise.");
+        d->addCategory(FilterCategory::BlurSharpen);
+        d->addParam(parameters::detailSize.clone());
+        d->addParam(parameters::gaussianSigma.clone());
+        d->addParam(parameters::detailAmount.clone());
+        d->addParam(parameters::detailThreshold.clone());
+        r.addDescriptor(std::move(d));
+    }
 }

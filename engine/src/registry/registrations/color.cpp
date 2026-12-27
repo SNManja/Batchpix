@@ -27,7 +27,8 @@ void registerColorFilters(FilterRegistry& r) {
     }
     {
         auto d = makeDescriptor<sepiaFilter>("sepia", "Sepia",
-            "Give the image warm brown tones. Follow with Alpha Blending to bring some of the original colors back.");
+            "Give the image warm brown tones. Reduce amount to keep more of the input colors.");
+        d->addParam(parameters::sepiaAmount.clone());
         d->addCategory(FilterCategory::ColorTone);
         r.addDescriptor(std::move(d));
     }

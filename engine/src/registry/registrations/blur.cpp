@@ -12,8 +12,10 @@ void registerBlurFilters(FilterRegistry& r) {
     }
     {
         auto d = makeDescriptor<motionblurFilter>("motionblur", "Motion Blur",
-            "Average five pixels along a fixed diagonal from top left to bottom right. Apply again for a wider trail.");
+            "Average samples along a line. Adjust the length and angle to simulate camera motion.");
         d->addCategory(FilterCategory::BlurSharpen);
+        d->addParam(parameters::motionSize.clone());
+        d->addParam(parameters::motionAngle.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
         r.addDescriptor(std::move(d));
     }
@@ -24,6 +26,14 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addParam(parameters::blurSize.clone());
         d->addParam(parameters::gaussianSigma.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<medianFilter>("median", "Median",
+            "Replace each channel with its neighborhood median. Remove isolated dark and bright specks while retaining edges.");
+        d->addCategory(FilterCategory::BlurSharpen);
+        d->addParam(parameters::medianSize.clone());
+        d->addParam(parameters::border.clone());
         r.addDescriptor(std::move(d));
     }
 }

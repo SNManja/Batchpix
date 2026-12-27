@@ -46,4 +46,8 @@ const FilterParameter<float> tint(
     "tint", 0.0f, "Move toward green with negative values or magenta with positive values. Start with small changes such as 0.1.",
     FloatRestriction(RestrictionMode::Strict, -1, 1));
 
+const FilterParameter<float> sepiaAmount(
+    "amount", 1, "Mix the current input with its sepia version. Use 0 for the input and 1 for full sepia.",
+    FloatRestriction(RestrictionMode::Strict, 0, 1));
+
 } // namespace parameters

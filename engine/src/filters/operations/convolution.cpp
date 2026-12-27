@@ -8,7 +8,6 @@
 #include <stdexcept>
 #include <utility>
 
-using GetPixelFunc = pixel<float> (*)(const image<float>&, int, int);
 GetPixelFunc getPixelFunction(const std::string& borderStrategy) {
     //printf("Using strategy: %s (if valid)\n", borderStrategy.c_str());
     if (borderStrategy == "clamp") {
@@ -47,35 +46,32 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
     dst.height = outH;
     dst.data.resize(outW * outH);
 
-    auto convolutionOperation = [&](const image<float>& src, image<float>& dst,const Kernel::Matrix& kernelVector, const float opScale, const float opOffset, const int opStride) {
-        int kernelWidth = kernelVector[0].size();
-        int kernelHeight = kernelVector.size();
-        int cy = kernelHeight/2; // Kernel center y
-        int cx = kernelWidth/2; // Kernel center x
+    auto convolutionOperation = [&](const image<float>& input, image<float>& output,
+                                    const Kernel::Matrix& weights, float gain, float bias, int step) {
+        // A motion trail touches at most two samples per row or column.
+        // Keep row-major accumulation order while skipping empty kernel positions.
+        struct Tap { int dx, dy; float weight; };
+        std::vector<Tap> taps;
+        const int height = static_cast<int>(weights.size());
+        const int width = static_cast<int>(weights.front().size());
+        for (int i = 0; i < height; ++i)
+            for (int j = 0; j < width; ++j)
+                if (weights[i][j] != 0.f)
+                    taps.push_back({j - width / 2, i - height / 2, weights[i][j]});
 
-        return [&, opScale, opOffset, opStride, kernelWidth, kernelHeight, cy,cx](int y0, int y1) {
-            for (int y = y0; y < y1; y++) {
-                for (int x = 0; x < dst.width; x++) {
-                    int inX = (x * opStride);
-                    int inY = (y * opStride);
-                    float newValueR = 0, newValueB = 0, newValueG = 0;
-                        for (int i=0; i < kernelHeight; i++){
-                            for (int j=0; j < kernelWidth; j++){
-                                // !This function call without inlining may have performance loss
-                                pixel<float> neigh = getPixStrat(src,inX+j-cx,inY+i-cy);
-                                newValueR += (neigh.r) * kernelVector[i][j];
-                                newValueG += (neigh.g) * kernelVector[i][j];
-                                newValueB += (neigh.b) * kernelVector[i][j];
-                            }
-                        }
-                        pixel<float> newPix = {(newValueR*opScale+opOffset), (newValueG*opScale+opOffset), (newValueB*opScale+opOffset)};
-                        setPixel<float>(dst,x,y,newPix);
-                    }
+        return [&, taps = std::move(taps), gain, bias, step](int first, int last) {
+            for (int y = first; y < last; ++y) {
+                for (int x = 0; x < output.width; ++x) {
+                    pixel<float> sum{};
+                    for (const auto& tap : taps)
+                        sum += getPixStrat(input, x * step + tap.dx, y * step + tap.dy) * tap.weight;
+                    setPixel(output, x, y, pixel<float>{sum.r * gain + bias,
+                                                        sum.g * gain + bias,
+                                                        sum.b * gain + bias});
                 }
-            };
+            }
+        };
     };
-
-
 
     if(!splitKernelEnabled || k <= 5 || (!kernel.isOuterProduct() && !isRank1(kernel.values()))){ // General case
         parallelForRows(dst.height, 0, convolutionOperation(src, dst, kernel.values(), scale, offset,stride));

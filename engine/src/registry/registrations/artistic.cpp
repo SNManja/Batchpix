@@ -16,4 +16,58 @@ void registerArtisticFilters(FilterRegistry& r) {
         d->addParam(parameters::pixelateSize.clone());
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<vignetteFilter>("vignette", "Vignette",
+            "Darken or brighten the edges around a movable center.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::vignetteAmount.clone());
+        d->addParam(parameters::vignetteRadius.clone());
+        d->addParam(parameters::vignetteSoftness.clone());
+        d->addParam(parameters::effectCenter.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<filmGrainFilter>("filmGrain", "Film Grain",
+            "Add fine monochrome or colored noise. Choose a positive seed to keep the grain fixed during Live preview.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::grainAmount.clone());
+        d->addParam(parameters::grainSeed.clone());
+        d->addParam(parameters::monochrome.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<duotoneFilter>("duotone", "Duotone",
+            "Map brightness between two linear RGB colors and mix with the input.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::shadows.clone());
+        d->addParam(parameters::highlights.clone());
+        d->addParam(parameters::duotoneAmount.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<chromaticAberrationFilter>("chromaticAberration", "Chromatic Aberration",
+            "Shift red and blue in opposite directions away from the optical center. Green stays in place.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::aberrationAmount.clone());
+        d->addParam(parameters::effectCenter.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<bloomFilter>("bloom", "Bloom",
+            "Blur the excess brightness of highlights and add it back as a soft glow. Raise threshold for a subtler effect.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::bloomThreshold.clone());
+        d->addParam(parameters::bloomSize.clone());
+        d->addParam(parameters::bloomSigma.clone());
+        d->addParam(parameters::bloomAmount.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<halftoneFilter>("halftone", "Halftone",
+            "Simulate a monochrome print with black dots. Darker cells produce larger dots.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::dotSize.clone());
+        d->addParam(parameters::dotAngle.clone());
+        r.addDescriptor(std::move(d));
+    }
 }

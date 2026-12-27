@@ -233,7 +233,7 @@ standalone `processSingleImage()` entry point requires a `const Pipeline&`.
 | Positive integer stride | `parameters::stride` | Uses the immutable stride to compute dimensions. |
 | Odd blur size from 1 through 255 | `parameters::blurSize` | Checks the limit before allocation. The kernel derives its size from the matrix. |
 | Bayer levels from 1 to 8 | `parameters::bayerLevels` | Allocates the Bayer matrix. |
-| Dithering depth of at least 2 | `parameters::depth` | Both dithering filters use the same quantization rule. |
+| Dithering depth of at least 2 | `parameters::depth` | All three dithering filters use the same quantization rule. |
 | Threshold mode | `parameters::mode` | Selects absolute or magnitude processing. |
 | Three RGB weights in [0, 1] | `parameters::alpha` | Reads the array without validating each channel again. |
 

@@ -17,3 +17,6 @@ struct convolutionConfig
 };
 
 void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config={});
+
+using GetPixelFunc = pixel<float> (*)(const image<float>&, int, int);
+GetPixelFunc getPixelFunction(const std::string& borderStrategy);

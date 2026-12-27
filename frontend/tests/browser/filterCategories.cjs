@@ -18,10 +18,12 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	const filters = await select.locator("option").evaluateAll(options =>
 		options.map(o => ({ id: o.value, label: o.textContent, category: o.parentElement.label })));
 	assert.deepEqual(filters.map(f => f.id).sort(), [
-		"FSDithering", "alphaBlending", "bayerDithering", "blur", "bnw", "emboss", "gamma",
-		"gaussianBlur", "invert",
-		"linearAdjustment", "lofg", "mirror", "motionblur", "pixelate", "posterize",
-		"saturation", "sepia", "sharpen", "sobel", "threshold", "whiteBalance",
+		"FSDithering", "alphaBlending", "atkinson", "bayerDithering", "bloom",
+		"blur", "bnw", "chromaticAberration", "duotone", "emboss",
+		"filmGrain", "gamma", "gaussianBlur", "halftone", "invert",
+		"linearAdjustment", "lofg", "median", "mirror", "motionblur",
+		"pixelate", "posterize", "saturation", "sepia", "sharpen",
+		"sobel", "threshold", "unsharpMask", "vignette", "whiteBalance",
 	]);
 	for (const { id, label } of filters) {
 		await select.selectOption(id);
@@ -30,7 +32,7 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	}
 	const floyd = page.locator(".friendly-title").filter({ hasText: "Floyd-Steinberg" });
 	if (await floyd.getAttribute("aria-expanded") === "false") await floyd.click();
-	const seed = page.getByLabel("seed", { exact: true });
+	const seed = page.locator(".friendly-card").filter({ has: floyd }).getByLabel("seed", { exact: true });
 	assert.equal(await seed.inputValue(), "0");
 	await seed.fill("42");
 	await seed.blur();

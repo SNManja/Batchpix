@@ -29,6 +29,9 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 		'[{"filter":"invert"}]\0extra', "not JSON", "null", "[]", "{}", '[{"filter":"unknown"}]',
 		'[{"filter":"FSDithering","params":{"seed":-1}}]',
 		'[{"filter":"FSDithering","params":{"seed":0.5}}]',
+		'[{"filter":"vignette","params":{"center":[0.2,0.4,0.6]}}]',
+		'[{"filter":"duotone","params":{"shadows":[0,1,3]}}]',
+		'[{"filter":"motionblur","params":{"size":8}}]',
 		'[{"filter":"blur","params":{"size":4}}]',
 		'[{"filter":"blur","params":{"size":257}}]',
 		'[{"filter":"blur","params":{"size":3.0}}]',
@@ -58,6 +61,17 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	assert.equal(rows.length, 0);
 
 	const catalog = [
+		{ filter: "median", params: { size: 3 } },
+		{ filter: "motionblur", params: { size: 9, angle: 35 } },
+		{ filter: "unsharpMask", params: { sigma: 1, amount: 0.5 } },
+		{ filter: "sepia", params: { amount: 0.3 } },
+		{ filter: "duotone", params: { shadows: [0, 0, 0.1], highlights: [1, 0.5, 0] } },
+		{ filter: "bloom", params: { threshold: 0.8 } },
+		{ filter: "vignette", params: { center: [0.5, 0.4] } },
+		{ filter: "chromaticAberration", params: { amount: 3 } },
+		{ filter: "filmGrain", params: { seed: 42 } },
+		{ filter: "halftone", params: { size: 8 } },
+		{ filter: "atkinson", params: { noise: 0.1, seed: 42 } },
 		{ filter: "gaussianBlur", params: { size: 7, sigma: 1 } },
 		{ filter: "saturation", params: { amount: 1.2 } },
 		{ filter: "gamma", params: { gamma: 0.8 } },

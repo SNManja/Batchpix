@@ -46,4 +46,28 @@ const FilterParameter<float> gaussianSigma(
     "sigma", 1.0f, "Standard deviation in pixels. Larger values spread the blur. Try size 13 with sigma 2 to cover three standard deviations per side.",
     FloatRestriction(RestrictionMode::Strict, 0.1, 100));
 
+const FilterParameter<int> motionSize(
+    "size", 5, "Odd length along the dominant axis. Use 1 to leave the image sharp.",
+    IntRestriction(RestrictionMode::Strict, 1, 255, 2, true));
+
+const FilterParameter<float> motionAngle(
+    "angle", 45, "Clockwise degrees from horizontal. Try 90 for vertical motion.",
+    FloatRestriction(RestrictionMode::Strict, 0, 180));
+
+const FilterParameter<int> medianSize(
+    "size", 3, "Odd neighborhood width. Start at 3 for isolated specks. Large windows cost more and remove fine detail.",
+    IntRestriction(RestrictionMode::Strict, 1, 15, 2, true));
+
+const FilterParameter<int> detailSize(
+    "size", 7, "Odd width of the Gaussian window in pixels. Try a width close to six times sigma plus one.",
+    IntRestriction(RestrictionMode::Strict, 1, 255, 2, true));
+
+const FilterParameter<float> detailAmount(
+    "amount", 1, "Multiply detail before adding it back. Start at 0.5 for subtle sharpening.",
+    FloatRestriction(RestrictionMode::Strict, 0, 5));
+
+const FilterParameter<float> detailThreshold(
+    "threshold", 0, "Minimum absolute channel difference to sharpen. Raise it to leave small fluctuations untouched.",
+    FloatRestriction(RestrictionMode::Strict, 0, 1));
+
 } // namespace parameters

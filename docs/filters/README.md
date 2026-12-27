@@ -47,10 +47,10 @@ Applies `clamp(x × scale + offset, 0, 1)` per channel. Defaults 1 and 0 leave i
 
 ### Sepia · `sepia`
 
-A fixed RGB matrix gives a warm brown cast. It clips each output channel. No controls. For a lighter effect, follow it with [Alpha Blending](#blending) using equal weights of 0.4.
+Mix the input of this step with a warm, clipped RGB matrix result. `amount` ranges from 0 (unchanged) to 1 (full sepia, default). Earlier edits stay in the mix. Alpha Blending instead uses the original file.
 
 ```json
-{"pipeline":[{"filter":"sepia"},{"filter":"alphaBlending","params":{"alpha":[0.4,0.4,0.4]}}]}
+{"pipeline":[{"filter":"sepia","params":{"amount":0.4}}]}
 ```
 
 ### Saturation · `saturation`
@@ -79,7 +79,7 @@ Both controls run from −1 to 1 and default to 0. Increase `temperature` for wa
 
 ## Blur & Sharpen
 
-These four filters also accept the five [shared convolution controls](#shared-controls).
+Box Blur, Gaussian Blur, Motion Blur and Sharpen also accept the five [shared convolution controls](#shared-controls).
 
 ### Box Blur · `blur`
 
@@ -99,10 +99,10 @@ Smooth with a normalized bell-shaped kernel. `size` is an odd pixel width from 1
 
 ### Motion Blur · `motionblur`
 
-Averages five equally weighted samples along the top-left to bottom-right diagonal, centered on each pixel. Angle and length are fixed. A second pass strengthens the trail, with more weight toward its center. `stride` changes sampling density rather than trail length.
+Average a line of samples through each pixel. `size` is the odd length along the dominant axis (1–255, default 5). `angle` runs clockwise from 0° to 180°. The default 45° keeps the original top-left to bottom-right diagonal. Use 90° for vertical trails. Intermediate angles interpolate neighboring samples.
 
 ```json
-{"pipeline":[{"filter":"motionblur"},{"filter":"motionblur"}]}
+{"pipeline":[{"filter":"motionblur","params":{"size":15,"angle":30}}]}
 ```
 
 ### Sharpen · `sharpen`
@@ -111,6 +111,22 @@ Adds `amount × (4 × center − north − south − east − west)` to the cent
 
 ```json
 {"pipeline":[{"filter":"sharpen","params":{"amount":0.25}}]}
+```
+
+### Unsharp Mask · `unsharpMask`
+
+Subtract a Gaussian blur and add the detail back to the input. The odd `size` (1–255, default 7) and `sigma` (0.1–100, default 1) define the blur. `amount` (0–5, default 1) scales the detail. Only channel differences above `threshold` (0–1, default 0) are sharpened. Increase it to avoid amplifying fine noise.
+
+```json
+{"pipeline":[{"filter":"unsharpMask","params":{"size":7,"sigma":1,"amount":0.8,"threshold":0.02}}]}
+```
+
+### Median · `median`
+
+Replace each channel with its median in an odd window (`size` 1–15, default 3). Try 3 on isolated bright or dark spots. The [border](#border-examples) default is `clamp`. A larger window removes more texture and takes longer.
+
+```json
+{"pipeline":[{"filter":"median","params":{"size":3,"border":"mirror"}}]}
 ```
 
 ## Edge Detection
@@ -145,7 +161,7 @@ The default cutoff is 0.5, with suggested range 0 to 1. Lowering it passes more 
 {"pipeline":[{"filter":"threshold","params":{"mode":"magnitude","center":0.5,"threshold":0.2,"minVal":0,"maxVal":1}}]}
 ```
 
-### Controls shared by both dithering filters
+### Controls shared by Bayer, Floyd-Steinberg and Atkinson
 
 | Control | Default | How to choose |
 |---|---|---|
@@ -173,6 +189,14 @@ With noise enabled, omit `seed` or set it to 0 for fresh noise each run. Choose 
 {"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0.1,"seed":42,"serpentine":true}}],"output_extension":"png"}
 ```
 
+### Atkinson Dithering · `atkinson`
+
+At full diffusion each of six neighbors receives one eighth of the error. The remaining quarter is discarded, giving more solid dark and light regions. Use the same controls and defaults as [Floyd-Steinberg](#floyd-steinberg-dithering--fsdithering), including `amount`, `noise`, `seed` and `serpentine`. Try Black & White before this step for a monochrome print.
+
+```json
+{"pipeline":[{"filter":"atkinson","params":{"depth":2,"serpentine":true}}]}
+```
+
 ### Posterize · `posterize`
 
 Round each RGB channel to the nearest of `depth` levels (integer, minimum and default 2). At depth 4, each channel has four choices, giving up to 64 colors. The input is clipped to [0, 1]. With `perceptual` enabled (default), rounding happens in gamma-encoded space. Turn it off for even spacing in linear light. Try Pixelate first for larger areas of flat color.
@@ -197,6 +221,54 @@ Each square block takes the average RGB color of its pixels in linear light. `si
 
 ```json
 {"pipeline":[{"filter":"pixelate","params":{"size":12}}]}
+```
+
+### Vignette · `vignette`
+
+Positive `amount` darkens edges and negative values brighten them (−1 to 1, default 0.5). The center is [x, y] from the top left in normalized coordinates, default [0.5, 0.5]. `radius` sets where shading starts and `softness` sets the width of the fade. Both run from 0 to 2 in half-diagonals, defaulting to 0.55 and 0.45. Zero softness creates a hard edge.
+
+```json
+{"pipeline":[{"filter":"vignette","params":{"amount":0.6,"center":[0.45,0.5],"radius":0.4,"softness":0.6}}]}
+```
+
+### Film Grain · `filmGrain`
+
+Add uniform noise in gamma-encoded space, clip to [0, 1] and return to linear light. `amount` (0–1, default 0.05) sets the maximum deviation. Zero bypasses the effect. `monochrome` (default true) shares a sample across channels. The default `seed` of 1 keeps grain repeatable. Use any positive integer for a fixed pattern or 0 for fresh grain each run.
+
+```json
+{"pipeline":[{"filter":"filmGrain","params":{"amount":0.04,"seed":42,"monochrome":true}}]}
+```
+
+### Duotone · `duotone`
+
+Interpolate by weighted gray between `shadows` (default [0.02, 0.05, 0.2]) and `highlights` (default [1, 0.65, 0.1]). Both use linear RGB components in [0, 1]. Adjust `amount` from 0 (input) to 1 (full mapping, default).
+
+```json
+{"pipeline":[{"filter":"duotone","params":{"shadows":[0.02,0.05,0.2],"highlights":[1,0.65,0.1],"amount":0.9}}]}
+```
+
+### Chromatic Aberration · `chromaticAberration`
+
+Shift red and blue in opposite directions while keeping green fixed. `amount` is the shift in pixels at half a diagonal from the center (−100 to 100, default 4). Negative values reverse the channels. `center` uses the same normalized [x, y] coordinates as Vignette. Fractional samples are interpolated and edges are clamped.
+
+```json
+{"pipeline":[{"filter":"chromaticAberration","params":{"amount":5,"center":[0.5,0.5]}}]}
+```
+
+### Bloom · `bloom`
+
+Extract the brightness above `threshold` (0–1, default 0.25), blur that light and add it back. `size` and `sigma` follow Unsharp Mask, with defaults 41 and 7. `amount` (0–5, default 2) scales the glow. Strong highlights can clip on export.
+
+```json
+{"pipeline":[{"filter":"bloom","params":{"size":41,"sigma":7,"threshold":0.25,"amount":2}}]}
+```
+
+### Halftone · `halftone`
+
+A rotated grid samples brightness at each cell center. Dark samples produce larger black dots on white. `size` sets spacing in pixels (2–256, default 8) and `angle` rotates the grid clockwise (0–180°, default 45°). Inspect at actual size. Try a light blur first to soften fine detail.
+
+```json
+{"pipeline":[{"filter":"halftone","params":{"size":10,"angle":30}}]}
 ```
 
 ## Transform
@@ -240,7 +312,7 @@ Box Blur, Gaussian Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and
 | `border` | `clamp` | Supplies missing neighbors when the kernel crosses the frame. See the examples below. |
 | `splitKernelEnabled` | true | Allows two one-dimensional passes when the kernel is rank one and wider than 5. Currently useful for Box Blur from size 7. Requires a full-size temporary image. Turn off to compare performance. |
 
-A direct k × k kernel visits k² positions for each output pixel. With stride 1 a separable kernel visits 2k positions across both passes. At stride greater than 1 the first pass still runs at full resolution. The second pass applies stride, scale and offset. Floating-point rounding can differ between paths.
+A dense direct k × k kernel visits k² positions for each output pixel. With stride 1 a separable kernel visits 2k positions across both passes. At stride greater than 1 the first pass still runs at full resolution. The second pass applies stride, scale and offset. Floating-point rounding can differ between paths.
 
 ### Border examples
 

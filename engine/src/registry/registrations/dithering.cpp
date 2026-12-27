@@ -33,4 +33,17 @@ void registerDitheringFilters(FilterRegistry& r) {
         d->addParam(parameters::perceptual.clone());
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<atkinsonFilter>("atkinson", "Atkinson Dithering",
+            "Send one eighth of the rounding error to each of six neighbors for stronger light and dark regions.");
+        d->addCategory(FilterCategory::Dithering);
+        d->addParam(parameters::depth.clone());
+        d->addParam(parameters::perceptual.clone());
+        d->addParam(parameters::diffusionAmount.clone());
+        d->addParam(parameters::noise.clone());
+        d->addParam(parameters::noiseSeed.clone());
+        d->addParam(parameters::serpentine.clone());
+        d->addParam(parameters::domain.clone());
+        r.addDescriptor(std::move(d));
+    }
 }
