@@ -1,11 +1,7 @@
 #include "filters/dithering.hpp"
 #include "filters/operations/point_transform.hpp"
 #include "registry/parameters.hpp"
-#include <stdexcept>
-#include <thread>
-#include <mutex>
-#include <algorithm>
-#include <cstdlib>
+#include <cmath>
 
 std::vector<std::vector<float>> calcBayerMatrix(int levels){
 	std::vector<std::vector<float>> matrix;
@@ -48,30 +44,24 @@ std::vector<std::vector<float>> getBayerMatrix(int levels){
 	return matrix;
 }
 
-
 void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
 	const int levels = ctx.read(parameters::bayerLevels);
+	const int depth = ctx.read(parameters::depth);
+	const bool perceptual = ctx.read(parameters::perceptual);
+	const bool shouldClamp = ctx.read(parameters::domain) == "clamp";
 
 	resizeToMatchSrc(src, dst);
-	image<float> original = src; // Not efficient. But this is not a filter i'll improve memory usage for the time being
+	const auto bayerMatrix = getBayerMatrix(levels);
+	const int bayerSize = 1 << levels;
 
-	const int depth = ctx.read(parameters::depth);
-	bool perceptual = ctx.read(parameters::perceptual);
-	std::string domain = ctx.read(parameters::domain);
+	applyPointTransform(src, dst,
+		[&bayerMatrix, depth, bayerSize, perceptual, shouldClamp]
+		(const image<float>& src, image<float>& dst, int x, int y) {
+		const float threshold = bayerMatrix[y % bayerSize][x % bayerSize];
+		pixel<float> p = getPixelClamped(src, x, y);
 
-	if (strcmp(domain.c_str(), "clamp") == 0){
-		clampImage(original);
-	}
-
-	const std::vector<std::vector<float>> bayerMatrix = getBayerMatrix(levels);
-	int bayerSize = pow(2,levels);
-	if (perceptual){
-		perceptualGamma(original);
-	}
-
-	applyPointTransform(original, dst, [&bayerMatrix, depth, bayerSize](const image<float>& original, image<float>& dst, int x, int y){
-		float threshold = bayerMatrix[y % bayerSize][x % bayerSize];
-		pixel<float> p = getPixelClamped(original, x, y);
+		if (shouldClamp) clampPixel(p);
+		if (perceptual) perceptualGamma(p);
 
 		auto ditherChannel = [threshold, depth](float color) {
 			float scaled = color * (depth - 1);
@@ -85,13 +75,8 @@ void bayerDitheringFilter(const image<float>& src, image<float>& dst, const filt
 		p.g = ditherChannel(p.g);
 		p.b = ditherChannel(p.b);
 
+		if (perceptual) linearizeGamma(p);
+		if (shouldClamp) clampPixel(p);
 		setPixel(dst, x, y, p);
 	});
-
-	if(perceptual){
-		linearizeGamma(dst);
-	}
-	if(strcmp(domain.c_str(), "clamp") == 0){
-		clampImage(dst);
-	}
 }

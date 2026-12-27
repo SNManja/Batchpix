@@ -78,3 +78,31 @@ template <typename T> struct pixel {
         return *this;
     }
 };
+
+inline void clampPixel(pixel<float>& p) {
+    p.r = clamp(p.r);
+    p.g = clamp(p.g);
+    p.b = clamp(p.b);
+}
+
+// Signed intermediate responses (e.g. LoG) must survive both gamma passes.
+inline float signedGamma(float value, float exponent) {
+    return std::copysign(std::pow(std::abs(value), exponent), value);
+}
+
+inline void applyGamma(pixel<float>& p, float exponent) {
+    p.r = signedGamma(p.r, exponent);
+    p.g = signedGamma(p.g, exponent);
+    p.b = signedGamma(p.b, exponent);
+}
+
+inline constexpr float kLinearGamma = 2.2f;
+inline constexpr float kPerceptualGamma = 1.0f / kLinearGamma;
+
+inline void linearizeGamma(pixel<float>& p) {
+    applyGamma(p, kLinearGamma);
+}
+
+inline void perceptualGamma(pixel<float>& p) {
+    applyGamma(p, kPerceptualGamma);
+}

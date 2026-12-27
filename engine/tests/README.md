@@ -9,7 +9,7 @@ then CTest runs each case separately. To run a subset after building, use
 | [batch](batch) | `[batch]`, `[identity]` | File processing, pixel equality, validation before cleanup, warnings and conversion without filters |
 | [registry](registry) | `[registry]` | Parameter bounds, fixed arrays, defaults and direct calls |
 | [convolution](convolution) | `[kernel]` | Kernel shape, blur limits and mirror padding on small images |
-| [dithering](dithering) | `[dithering]` | Signed gamma and LoG responses in raw and clamped dithering |
+| [dithering](dithering) | `[dithering]` | Bayer pattern, ties, source preservation, signed gamma and LoG responses in raw and clamped dithering |
 | [transform](transform) | `[mirror]` | Flip direction, center lines and double flips |
 | [fixtures/pipelines](fixtures/pipelines) | | JSON inputs for batch identity tests |
 

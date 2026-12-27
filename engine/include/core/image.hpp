@@ -31,39 +31,24 @@ template <typename T> struct image {
     }
 };
 
-
-inline void clampPixel(pixel<float>& p) {
-    // Usamos std::clamp (C++17) que es más limpio y evita valores negativos
-    p.r = clamp(p.r);
-    p.g = clamp(p.g);
-    p.b = clamp(p.b);
-}
-
 inline void clampImage(image<float>& i) {
     for (pixel<float>& p : i.data) {
         clampPixel(p);
     }
 }
 
-// Signed intermediate responses (e.g. LoG) must survive both gamma passes.
-inline float signedGamma(float value, float exponent) {
-    return std::copysign(std::pow(std::abs(value), exponent), value);
-}
-
 inline void applyGamma(image<float>& img, float exponent) {
     for (auto& p : img.data) {
-        p.r = signedGamma(p.r, exponent);
-        p.g = signedGamma(p.g, exponent);
-        p.b = signedGamma(p.b, exponent);
+        applyGamma(p, exponent);
     }
 }
 
 inline void linearizeGamma(image<float>& img) {
-    applyGamma(img, 2.2f);
+    applyGamma(img, kLinearGamma);
 }
 
 inline void perceptualGamma(image<float>& img) {
-    applyGamma(img, 1.0f / 2.2f);
+    applyGamma(img, kPerceptualGamma);
 }
 
 template <typename T> pixel<T>* pixel_ptr(image<T>& img, int x, int y);
