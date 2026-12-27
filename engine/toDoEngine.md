@@ -51,7 +51,7 @@ Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa
    - Un array vacío pasa la validación de pasos. El motor rechaza el documento sin conversión explícita y acepta `output_extension: "png"`. Publish recibe solo pasos y necesita al menos uno.
    - Con filtros, `output_extension: "webp"` conserva la extensión original silenciosamente. Definir el diagnóstico para extensiones desconocidas y validar tipo y contenido de `output_suffix`.
    - `statistics.histograms.greyscale: "true"` pasa la validación de pasos y falla en `calcStatistics()` después de procesar. Comprobar estructura, nombres y booleanos antes de ejecutar.
-3. **Validación dependiente del lote (opcional, fuera de alcance).** Dejar al usuario la elección de imágenes. El mismo blur con stride 2 seguido de alphaBlending falla con 8 × 8 y funciona con 1 × 1. Mantener las comprobaciones de ejecución y las de colisiones de salida existentes. Solo si se retoma, evaluar simular dimensiones con metadatos de cada filtro. No condicionar Publish a imágenes concretas.
+3. **Compatibilidad de dimensiones entre pasos (implementada).** El validador rechaza Alpha Blending después de un stride mayor que 1 antes de conocer las imágenes. Las llamadas directas siguen verificando las dimensiones reales. Al incorporar transformaciones que restauren el tamaño original, revisar el seguimiento de dimensiones.
 
 ### Editor (pendiente)
 

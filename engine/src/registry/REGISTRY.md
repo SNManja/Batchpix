@@ -237,10 +237,12 @@ standalone `processSingleImage()` entry point requires a `const Pipeline&`.
 | Threshold mode | `parameters::mode` | Selects absolute or magnitude processing. |
 | Three RGB weights in [0, 1] | `parameters::alpha` | Reads the array without validating each channel again. |
 
-**Image-dependent checks stay in the engine.** For example, `blur` with
-`stride: 2` can shrink the current image. The parameters for a subsequent
-`alphaBlending` step can all be valid while the current and original
-dimensions differ. The filter reports that mismatch at execution time.
+**Cross-step validation.** The [blending registration](registrations/blending.cpp)
+calls `requireOriginalSize()`. The validator tracks the first registered, valid
+`stride` above 1 and rejects subsequent steps with that requirement. The error
+identifies both steps. CLI, Process and Publish share this rule before reading
+images, even for a 1 × 1 input that would happen to keep its size. Direct C++
+calls still check actual dimensions.
 
 To check an already parsed document, pass its array of steps to the validator.
 

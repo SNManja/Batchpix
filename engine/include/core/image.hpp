@@ -45,20 +45,25 @@ inline void clampImage(image<float>& i) {
     }
 }
 
-inline void linearizeGamma(image<float>& img) {
-    for (pixel<float>& p : img.data) {
-        p.r = std::pow(p.r, 2.2f);
-        p.g = std::pow(p.g, 2.2f);
-        p.b = std::pow(p.b, 2.2f);
+// Signed intermediate responses (e.g. LoG) must survive both gamma passes.
+inline float signedGamma(float value, float exponent) {
+    return std::copysign(std::pow(std::abs(value), exponent), value);
+}
+
+inline void applyGamma(image<float>& img, float exponent) {
+    for (auto& p : img.data) {
+        p.r = signedGamma(p.r, exponent);
+        p.g = signedGamma(p.g, exponent);
+        p.b = signedGamma(p.b, exponent);
     }
 }
 
+inline void linearizeGamma(image<float>& img) {
+    applyGamma(img, 2.2f);
+}
+
 inline void perceptualGamma(image<float>& img) {
-    for (pixel<float>& p : img.data) {
-        p.r = std::pow(p.r, (1.0f / 2.2f));
-        p.g = std::pow(p.g, (1.0f / 2.2f));
-        p.b = std::pow(p.b, (1.0f / 2.2f));
-    }
+    applyGamma(img, 1.0f / 2.2f);
 }
 
 template <typename T> pixel<T>* pixel_ptr(image<T>& img, int x, int y);

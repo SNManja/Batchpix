@@ -36,5 +36,6 @@ public:
 private:
     const FilterRegistry& registry_;
     UnknownParameter unknown_;
-    void validateStep(const nlohmann::json& step, std::size_t index, ValidationResult& result) const;
+    void validateStep(const nlohmann::json& step, std::size_t index,
+                      std::size_t& firstStrideStep, ValidationResult& result) const;
 };

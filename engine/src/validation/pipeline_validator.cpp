@@ -29,14 +29,15 @@ ValidationResult PipelineValidator::validatePipeline(const nlohmann::json& steps
         return result;
     }
 
+    std::size_t firstStrideStep = 0;
     for (std::size_t i = 0; i < steps.size(); ++i) {
-        validateStep(steps[i], i + 1, result);
+        validateStep(steps[i], i + 1, firstStrideStep, result);
     }
     return result;
 }
 
 void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t index,
-                                     ValidationResult& result) const {
+                                     std::size_t& firstStrideStep, ValidationResult& result) const {
     if (!step.is_object()) {
         result.issues.push_back({index, "", "", "Expected a filter step object."});
         return;
@@ -52,6 +53,13 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
     if (!descriptor) {
         result.issues.push_back({index, filter, "", "Unknown filter."});
         return;
+    }
+
+    if (firstStrideStep && descriptor->requiresOriginalSize()) {
+        result.issues.push_back({index, filter, "",
+            "Requires original dimensions. Set stride to 1 at step " +
+            std::to_string(firstStrideStep) + " and any other earlier downsampling steps, "
+            "or move this filter before downsampling."});
     }
 
     const auto params = step.find("params");
@@ -72,7 +80,12 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
             continue;
         }
 
-        for (const auto& issue : param->validateJson(value)) {
+        const auto issues = param->validateJson(value);
+        // Only registered, valid strides change the size contract. The default is 1.
+        if (!firstStrideStep && key == "stride" && issues.empty() && value.get<int>() > 1)
+            firstStrideStep = index;
+
+        for (const auto& issue : issues) {
             const auto path = issue.index ? key + "[" + std::to_string(*issue.index) + "]" : key;
             switch (issue.status) {
                 case ParameterValidation::Valid:

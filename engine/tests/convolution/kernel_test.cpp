@@ -1,3 +1,4 @@
+#include "filters/edges.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <limits>
@@ -51,4 +52,17 @@ TEST_CASE("Mirror padding repeats when the kernel exceeds the image", "[kernel]"
         REQUIRE(std::abs(dst.data[0].g - 0.5f) < 0.001f);
         REQUIRE(std::abs(dst.data[0].b - 1.0f) < 0.001f);
     }
+}
+
+TEST_CASE("LoG rejects constant signals and preserves signed edge responses", "[kernel]") {
+    image<float> src(9, 9), dst;
+    const json step = {{"filter", "lofg"}};
+    for (auto& p : src.data) p = {0.25f, 0.5f, 1.f};
+    laplacianOfGaussianFilter(src, dst, {step, src});
+    for (const auto& p : dst.data) REQUIRE((p.r == 0 && p.g == 0 && p.b == 0));
+
+    src.data[40].r += 0.5f;
+    laplacianOfGaussianFilter(src, dst, {step, src});
+    REQUIRE(dst.data[40].r == 8.f);
+    REQUIRE(dst.data[39].r == -1.f);
 }

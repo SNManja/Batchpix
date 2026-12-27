@@ -69,11 +69,15 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await start({ pipeline: [{ filter: "blur", params: { size: 4 } }] });
 	await page.getByText("Pipeline rejected", { exact: true }).waitFor();
 	assert.deepEqual(await page.evaluate(() => trace), { validated: 1, images: [], released: 0 });
+	await start({ pipeline: [{ filter: "blur", params: { stride: 2 } }, { filter: "alphaBlending" }] });
+	await page.getByText(/Requires original dimensions.*stride to 1 at step 1/).waitFor();
+	assert.deepEqual(await page.evaluate(() => trace), { validated: 2, images: [], released: 0 });
+	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
 	await start({ pipeline: [], output_extension: "ppm" });
 	await page.locator('img[alt="0.ppm processed"]').waitFor();
 	await idle();
 	const completed = await page.evaluate(() => trace);
-	assert.equal(completed.validated, 2);
+	assert.equal(completed.validated, 3);
 	assert.equal(completed.released, 1);
 	assert.deepEqual(completed.images, names.map(name => ({ name, scratch: [[name], [], []] })));
 	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);

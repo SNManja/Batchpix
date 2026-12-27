@@ -25,6 +25,7 @@ private:
     std::string displayName_;
     std::string description_;
     BasicFilter filterFn_;
+    bool requiresOriginalSize_ = false;
     std::vector<std::shared_ptr<FilterParameterBase>> parameters_;
     std::vector<FilterCategory> categories_;
 
@@ -43,6 +44,8 @@ public:
     void addParam(std::shared_ptr<FilterParameterBase> param);
     void addParams(std::vector<std::shared_ptr<FilterParameterBase>>&& params);
     void addCategory(FilterCategory category);
+    void requireOriginalSize() noexcept { requiresOriginalSize_ = true; }
+    bool requiresOriginalSize() const noexcept { return requiresOriginalSize_; }
 
     const FilterParameterBase* findParam(const std::string& paramName) const noexcept;
     bool hasParam(const std::string& paramName) const noexcept;

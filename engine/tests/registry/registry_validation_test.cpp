@@ -153,3 +153,27 @@ TEST_CASE("Valid parameters can still produce incompatible image dimensions", "[
     image<float> src(4, 4), original(8, 8), dst;
     REQUIRE_THROWS_AS(alphaBlending(src, dst, {step, original}), std::invalid_argument);
 }
+
+TEST_CASE("Original-size filters reject earlier downsampling before processing", "[registry]") {
+    const PipelineValidator validator(getFilterRegistry(), PipelineValidator::UnknownParameter::Warn);
+    const json blend = {{"filter", "alphaBlending"}};
+    const json invert = {{"filter", "invert"}};
+    for (const auto* filter : {"blur", "motionblur", "sharpen", "emboss", "lofg", "sobel"}) {
+        CAPTURE(filter);
+        json step = {{"filter", filter}, {"params", {{"stride", 2}}}};
+        const auto steps = json::array({invert, step, invert, blend});
+        const auto result = validator.validatePipeline(steps);
+        REQUIRE_FALSE(result.isValid());
+        REQUIRE(result.issues.size() == 1);
+        REQUIRE(result.issues.front().step == 4);
+        REQUIRE(result.issues.front().message.find("step 2") != std::string::npos);
+        REQUIRE_THROWS_AS(Pipeline(json{{"pipeline", steps}}), std::invalid_argument);
+        REQUIRE(validator.validatePipeline(json::array({blend, step})).isValid());
+        step["params"]["stride"] = 1;
+        REQUIRE(validator.validatePipeline(json::array({step, blend})).isValid());
+        step.erase("params");
+        REQUIRE(validator.validatePipeline(json::array({step, blend})).isValid());
+    }
+    const json ignored = {{"filter", "invert"}, {"params", {{"stride", 2}}}};
+    REQUIRE(validator.validatePipeline(json::array({ignored, blend})).isValid());
+}

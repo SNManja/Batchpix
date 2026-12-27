@@ -45,6 +45,14 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	]));
 	assert.equal(bad.statusCode, 400);
 	assert.deepEqual(bad.json().issues.map(i => [i.step, i.parameter]), [[1, "stride"], [2, "alpha[0]"]]);
+	const mismatch = await publish(JSON.stringify([
+		{ filter: "sobel", params: { stride: 2 } },
+		{ filter: "invert" },
+		{ filter: "alphaBlending" },
+	]));
+	assert.equal(mismatch.statusCode, 400);
+	assert.equal(mismatch.json().issues[0].step, 3);
+	assert.match(mismatch.json().issues[0].message, /stride to 1 at step 1/);
 	assert.equal(rows.length, 0);
 
 	const largestBlur = await publish('[{"filter":"blur","params":{"size":255}}]');

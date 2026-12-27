@@ -95,7 +95,7 @@ The [shared controls](#shared-controls) apply to each axis before magnitude. For
 
 ### Laplacian of Gaussian · `lofg`
 
-A fixed 5 × 5 kernel with center weight 12 and zero total weight produces a signed response. Flat areas are near zero. The negative side of an edge can disappear when exported. To see both signs, reduce `scale` and move zero to a visible gray with `offset`. To isolate both signs with Threshold, use magnitude mode with `center` equal to that offset.
+A fixed 5 × 5 kernel with center weight 16 and zero total weight produces a signed response. With the default settings, flat areas are near zero. Older builds used a center weight of 12, so existing presets using `lofg` may look different. The negative side of an edge can disappear when exported. To see both signs, reduce `scale` and move zero to a visible gray with `offset`. To isolate both signs with Threshold, use magnitude mode with `center` equal to that offset.
 
 ```json
 {"pipeline":[{"filter":"lofg","params":{"scale":0.1,"offset":0.5}}]}
@@ -119,7 +119,7 @@ The default cutoff is 0.5, with suggested range 0 to 1. Lowering it passes more 
 |---|---|---|
 | `depth` | 2 | Integer levels per channel, minimum 2. With grayscale input, 4 gives up to four tones. With RGB input, four levels per channel permit up to 64 combinations within the normal range. |
 | `perceptual` | true | Applies gamma encoding before quantization and converts back afterward. This places more steps in dark regions of linear light. Turn off to space levels uniformly in linear light. |
-| `domain` | `clamp` | Limits values to [0, 1] before and after dithering. `raw` skips both limits. For signed signals, disable perceptual mode when using raw. The fractional gamma power is undefined for negative inputs. |
+| `domain` | `clamp` | Limits values to [0, 1] before and after dithering. `raw` skips both limits. With `raw` and `perceptual` enabled, both gamma passes apply the power to the absolute value and restore the sign. Negative edge responses stay finite. |
 
 ### Bayer Dithering · `bayerDithering`
 
@@ -172,7 +172,7 @@ Existing pipelines with just `{"filter":"mirror"}` still flip horizontally. For 
 
 For each channel the result is `clamp(alpha × current + (1 − alpha) × original, 0, 1)`. The original is the input to the **whole pipeline**. A blend in the first position normally has no visible effect. In a longer pipeline it can bring back color removed by earlier steps.
 
-`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. A change in dimensions, for example from `stride: 2`, prevents blending with the original.
+`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. Validation rejects Alpha Blending after a convolution with `stride` above 1. Move the blend before downsampling or set all earlier strides to 1.
 
 ```json
 {"pipeline":[{"filter":"blur","params":{"size":9}},{"filter":"alphaBlending","params":{"alpha":[0.5,0.5,0.5]}}]}
