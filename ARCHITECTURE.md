@@ -309,11 +309,15 @@ El CI ejecuta `npm test --prefix frontend` para PPM y `npm test --prefix backend
 | `POST /api/auth/logout` | Cerrar sesión. |
 | `GET /api/me` · `PATCH /api/me/updateUsername` | Consultar el perfil y establecer el nombre una sola vez. |
 | `GET /api/communityPresets` · `GET /api/userPresets` | Listar los presets de la comunidad o los del usuario autenticado. |
+| `GET /api/likedPresets` | Listar los presets que le gustan al usuario de la sesión, empezando por el voto más reciente. |
+| `PUT /api/presets/:id/like` · `DELETE /api/presets/:id/like` | Dar o quitar un voto de forma idempotente. Devuelve `liked` y el total `votes`. |
 | `GET /api/pipeline/:id` | Recuperar los pasos de un preset por ID. |
 | `POST /api/publishPreset` | Publicar con sesión válida y nombre de usuario. Devuelve el ID creado. |
 | `DELETE /api/presets/:id` | Valida el UUID y elimina el preset si el autor coincide con la sesión. Devuelve 204 al borrar, 400 por ID inválido, 401 sin sesión y 404 si no existe o es ajeno. |
 
 El [esquema SQL](backend/src/db/sql/) vincula cada fila de `user_identities` y `sessions` con `users.id`. Cada preset tiene un autor en `presets.creator_id`, pasos en una columna JSONB y un [hash único](backend/src/utils/presetHash.js) calculado sobre el nombre y el pipeline. **My presets** filtra por autor. Los presets publicados también aparecen en **Community**.
+
+**Votos.** [preset_likes](backend/src/db/sql/preset_likes.sql) admite un voto por usuario y preset, incluido el propio. Al borrar el preset o la cuenta se eliminan sus votos. El repositorio calcula el total desde esta tabla y conserva la columna histórica `presets.votes` sin usarla. Community acepta `sort=votes&order=DESC` y `period=all|24h|7d|30d|year`. El orden usa los votos vigentes recibidos durante ese período (`period_votes`), luego la fecha de publicación y el ID. Repetir PUT conserva la fecha del voto.
 
 ### Cómo viaja un preset
 

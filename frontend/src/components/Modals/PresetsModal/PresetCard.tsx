@@ -10,11 +10,14 @@ type Action = "apply" | "copy";
 type PresetCardProps = {
 	preset: PresetListItem;
 	showToast: ShowToast;
+	onLike?: (preset: PresetListItem) => void;
+	liking: boolean;
+	showPeriod: boolean;
 	onDelete?: (preset: PresetListItem) => void;
 	onApply: (presetJson: string) => void;
 };
 
-export function PresetCard({ preset, onApply, onDelete, showToast }: PresetCardProps) {
+export function PresetCard({ preset, onApply, onDelete, onLike, liking, showPeriod, showToast }: PresetCardProps) {
 	const cachedJsonRef = useRef<string | null>(null);
 	const [pending, setPending] = useState<Action | null>(null);
 	const [completed, setCompleted] = useState<Action | null>(null);
@@ -68,7 +71,19 @@ export function PresetCard({ preset, onApply, onDelete, showToast }: PresetCardP
 				{preset.description && (
 					<p className="preset-card__description">{preset.description}</p>
 				)}
-				<p className="preset-card__meta">By {preset.creator_name || "Unknown creator"}</p>
+				<div className="preset-card__meta">
+					<span>By {preset.creator_name || "Unknown creator"}</span>
+					{onLike && <button type="button" className="preset-card__like"
+						aria-label={`Like ${preset.name}, ${preset.votes ?? 0} likes`} aria-pressed={!!preset.liked}
+						disabled={liking} onClick={() => onLike(preset)}>
+						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
+							fill={preset.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8">
+							<path d="M12 21 3.5 12.5C-2 6.5 6 0 12 6.2 18 0 26 6.5 20.5 12.5Z" />
+						</svg>
+						{preset.votes ?? 0}
+					</button>}
+					{showPeriod && <span>{preset.period_votes} in this period</span>}
+				</div>
 			</div>
 			<div className="preset-card__actions">
 				{(["copy", "apply"] as const).map((action) => (

@@ -9,6 +9,8 @@ import {
 	fetchCommunityPresets,
 	fetchUserPresets,
 	PresetSignInRequired,
+	setPresetLike,
+	type LikePeriod,
 	type PresetSort,
 } from "../../../api/presets";
 import { DeletePresetDialog } from "./DeletePresetDialog";
@@ -16,12 +18,15 @@ import { PresetCard } from "./PresetCard";
 import { PresetMark } from "./PresetMark";
 import "./PresetModal.css";
 
-type Section = "builtin" | "mine" | "community";
+type Section = "builtin" | "mine" | "community" | "liked";
 
 export type PresetListItem = {
 	id: string;
 	name: string;
 	description: string;
+	votes?: number;
+	period_votes?: number;
+	liked?: boolean;
 	localJson?: string;
 	creator_name?: string | null;
 };
@@ -54,27 +59,15 @@ type PaginationInfo = {
 	hasPrev: boolean;
 };
 
-function fetchPresets(
-	section: "mine" | "community",
-	query: string,
-	sort: PresetSort,
-	page: number,
-	signal?: AbortSignal,
-) {
-	if (section === "mine") {
-		return fetchUserPresets(query, sort, page, signal);
-	} else {
-		return fetchCommunityPresets(query, sort, page, signal);
-	}
-}
-
 export function PresetModal({
+	signedIn,
 	engine,
 	open,
 	onClose,
 	showToast,
 	onApply,
 }: {
+	signedIn: boolean;
 	engine: EngineModule;
 	open: boolean;
 	onClose: () => void;
@@ -88,6 +81,8 @@ export function PresetModal({
 	const [revision, setRevision] = useState(0);
 	const [inputValue, setInputValue] = useState("");
 	const [sort, setSort] = useState<PresetSort>("newest");
+	const [period, setPeriod] = useState<LikePeriod>("all");
+	const [pendingLikes, setPendingLikes] = useState<string[]>([]);
 	const [result, setResult] = useState<{
 		key: string;
 		items: PresetListItem[];
@@ -102,7 +97,7 @@ export function PresetModal({
 
 	const debouncedQuery = useDebounce(inputValue, 400, handleDebouncedQuery);
 
-	const key = JSON.stringify([section, debouncedQuery, sort, page, revision]);
+	const key = JSON.stringify([section, debouncedQuery, sort, period, page]);
 	const [builtIns] = useState(() => {
 		try {
 			return readBuiltIns(engine);
@@ -125,6 +120,8 @@ export function PresetModal({
 		if (nextSection === section) return;
 		setInputValue("");
 		setSection(nextSection);
+		setSort(nextSection === "community" ? "popular" : "newest");
+		setPeriod(nextSection === "community" ? "7d" : "all");
 		goToFirstPage();
 	};
 
@@ -141,13 +138,9 @@ export function PresetModal({
 
 		async function loadPresets() {
 			try {
-				const { items, pagination } = await fetchPresets(
-					remoteSection,
-					debouncedQuery,
-					sort,
-					page,
-					controller.signal,
-				);
+				const { items, pagination } = remoteSection === "mine"
+					? await fetchUserPresets(debouncedQuery, sort, page, controller.signal)
+					: await fetchCommunityPresets(debouncedQuery, sort, page, controller.signal, period, remoteSection === "liked");
 				if (controller.signal.aborted) return;
 				const lastPage = Math.max(1, pagination.totalPages);
 				if (page > lastPage) {
@@ -170,7 +163,32 @@ export function PresetModal({
 		return () => {
 			controller.abort();
 		};
-	}, [debouncedQuery, sort, section, page, key]);
+	}, [debouncedQuery, sort, period, section, page, key, revision]);
+
+	async function toggleLike(preset: PresetListItem) {
+		const { id, liked = false, votes = 0 } = preset;
+		if (pendingLikes.includes(id)) return;
+		const signIn = () => showToast({ type: "info", title: "Sign in to like presets", message: "Use your Google account to save your likes." });
+		if (!signedIn) return signIn();
+		function update(values: Pick<PresetListItem, "votes" | "liked">) {
+			setResult(prev => prev?.key === key ? {
+				...prev, items: prev.items.map(item => item.id === id ? { ...item, ...values } : item),
+			} : prev);
+		}
+		setPendingLikes(prev => [...prev, id]);
+		update({ liked: !liked, votes: votes + (liked ? -1 : 1) });
+		try {
+			update(await setPresetLike(id, !liked));
+			// Reconcile ranking, membership and pagination with the server.
+			setRevision(v => v + 1);
+		} catch (error) {
+			update({ liked, votes });
+			if (error instanceof PresetSignInRequired) signIn();
+			else showToast({ type: "error", title: "Couldn’t update like", message: "Check your connection and try again." });
+		} finally {
+			setPendingLikes(prev => prev.filter(value => value !== id));
+		}
+	}
 
 	async function confirmDelete() {
 		if (!toDelete || deleting) return;
@@ -227,6 +245,10 @@ export function PresetModal({
 			);
 		}
 
+		if (section === "liked" && !current.error) {
+			return <><h3>No liked presets yet</h3><p>Like a preset in Community to find it here.</p></>;
+		}
+
 		if (section === "community") {
 			return (
 				<>
@@ -263,7 +285,7 @@ export function PresetModal({
 					<h2 className="preset-modal__title">Presets</h2>
 
 					<div className="preset-modal__header-actions">
-						{(["builtin", "community", "mine"] as const).map((tab) => (
+						{(["builtin", "community", "liked", "mine"] as const).filter(tab => tab !== "liked" || signedIn).map((tab) => (
 							<FeatureButton
 								key={tab}
 								type="button"
@@ -275,7 +297,7 @@ export function PresetModal({
 								aria-pressed={section === tab}
 								onClick={() => handleSectionChange(tab)}
 							>
-								{tab === "builtin" ? "Built-in" : tab === "community" ? "Community" : "My presets"}
+								{tab === "builtin" ? "Built-in" : tab === "community" ? "Community" : tab === "liked" ? "Liked" : "My presets"}
 							</FeatureButton>
 						))}
 
@@ -301,7 +323,7 @@ export function PresetModal({
 						onChange={(e) => setInputValue(e.target.value)}
 					/>
 
-					{section !== "builtin" && <select
+					{section !== "builtin" && section !== "liked" && <select
 						className="preset-modal__sort"
 						aria-label="Sort presets"
 						value={sort}
@@ -312,8 +334,17 @@ export function PresetModal({
 						}
 					>
 						<option value="newest">Newest</option>
+						{section === "community" && <option value="popular">Most liked</option>}
 						<option value="oldest">Oldest</option>
 						<option value="az">A–Z</option>
+					</select>}
+					{sort === "popular" && <select className="preset-modal__sort" aria-label="Likes received"
+						value={period} onChange={event => { setPeriod(event.target.value as LikePeriod); goToFirstPage(); }}>
+						<option value="all">All time</option>
+						<option value="24h">Last 24 hours</option>
+						<option value="7d">Last 7 days</option>
+						<option value="30d">Last 30 days</option>
+						<option value="year">Last year</option>
 					</select>}
 				</div>
 
@@ -324,6 +355,9 @@ export function PresetModal({
 								<PresetCard
 									key={preset.id}
 									preset={preset}
+									onLike={section === "builtin" ? undefined : toggleLike}
+									liking={pendingLikes.includes(preset.id)}
+									showPeriod={sort === "popular" && period !== "all"}
 									onApply={onApply}
 									onDelete={section === "mine" ? setToDelete : undefined}
 									showToast={showToast}

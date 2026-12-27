@@ -144,6 +144,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 			<ToastStack {...stack} />
 			<ModalsHost
+				signedIn={authStatus === "authenticated"}
 				engine={engine}
 				showToast={showToast}
 				activeModal={activeModal}

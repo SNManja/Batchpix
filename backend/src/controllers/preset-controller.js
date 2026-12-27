@@ -1,5 +1,8 @@
+import { validateSessionId } from "../services/sessions.services.js";
 import {
 	deletePresetByOwner,
+	periods,
+	setPresetLike,
 	fetchPresetPipelineById,
 	fetchPresets,
 	fetchPresetsByCreator,
@@ -32,10 +35,18 @@ function parsePresetsQuery(request) {
 	if (order !== "ASC" && order !== "DESC")
 		throw new Error(`INVALID_ORDER:${order}`);
 
-	return { q, sort, order, limit: safeLimit, page }; // <-- return page
+	const period = request.query.period ?? "all";
+	if (!periods.has(period)) throw new Error("INVALID_PERIOD");
+	return { q, sort, order, limit: safeLimit, page, period, viewer: request.user?.id };
 }
 
-export async function getPresets(request, reply) {
+export async function updateLike(request, reply) {
+	const result = await setPresetLike(request.server.db, request.params.id, request.user.id, request.method === "PUT");
+	if (!result) return reply.code(404).send({ error: "Preset not found" });
+	return reply.send(result);
+}
+
+export async function getPresets(request, reply, likedOnly = false) {
 	const { db } = request.server;
 
 	let query;
@@ -47,8 +58,10 @@ export async function getPresets(request, reply) {
 	}
 
 	try {
+		query.likedOnly = likedOnly;
+		query.viewer = request.user?.id ?? await validateSessionId(db, request.cookies?.session_id);
+		reply.header("Cache-Control", "private, no-store");
 		const { items, pagination } = await fetchPresets(db, query);
-		console.log("This is the result size", items.length);
 		return reply.send({ items, pagination });
 	} catch (e) {
 		return reply.code(500).send({ error: "Failed to fetch presets" });

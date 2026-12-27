@@ -1,13 +1,5 @@
-/*
-Api list:
-	- get "/api/communityPresets"
-	- get "/api/userPresets"
-	- post "/api/publishPresets"
-	- get "/api/pipeline/:id"
-
-
-*/
-export type PresetSort = "newest" | "oldest" | "az";
+export type PresetSort = "newest" | "oldest" | "az" | "popular";
+export type LikePeriod = "all" | "24h" | "7d" | "30d" | "year";
 
 function parseParams(query: string, sort: PresetSort) {
 	const params = new URLSearchParams();
@@ -18,8 +10,8 @@ function parseParams(query: string, sort: PresetSort) {
 
 	params.set("limit", "20");
 
-	params.set("sort", sort === "az" ? "name" : "created_at");
-	params.set("order", sort === "newest" ? "DESC" : "ASC");
+	params.set("sort", sort === "popular" ? "votes" : sort === "az" ? "name" : "created_at");
+	params.set("order", sort === "newest" || sort === "popular" ? "DESC" : "ASC");
 	return params;
 }
 
@@ -50,19 +42,25 @@ export async function fetchCommunityPresets(
 	sort: PresetSort,
 	page: number,
 	signal?: AbortSignal,
+	period: LikePeriod = "all",
+	likedOnly = false,
 ) {
 	const params = parseParams(query, sort);
+	params.set("page", String(page));
+	if (sort === "popular") params.set("period", period);
+	const endpoint = likedOnly ? "likedPresets" : "communityPresets";
+	const res = await fetch(`/api/${endpoint}?${params}`, { signal });
+	if (res.status === 401) throw new PresetSignInRequired();
+	if (!res.ok) throw new Error("Failed to fetch presets");
+	return res.json();
+}
 
-	params.set("page", page.toString());
-
-	const res = await fetch(`/api/communityPresets?${params.toString()}`, {
-		signal,
+export async function setPresetLike(id: string, liked: boolean): Promise<{ liked: boolean; votes: number }> {
+	const res = await fetch(`/api/presets/${encodeURIComponent(id)}/like`, {
+		method: liked ? "PUT" : "DELETE",
 	});
-
-	if (!res.ok) {
-		throw new Error("Failed to fetch community presets");
-	}
-
+	if (res.status === 401) throw new PresetSignInRequired();
+	if (!res.ok) throw new Error("Failed to update like");
 	return res.json();
 }
 

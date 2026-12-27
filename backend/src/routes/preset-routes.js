@@ -4,12 +4,21 @@ import {
 	deletePreset,
 	getPipelineFromPresetID,
 	getPresets,
+	updateLike,
 	getUserPresets,
 } from "../controllers/preset-controller.js";
 
 export default async function presetRoutes(app) {
 	await app.register(pipelineValidator);
 	app.get("/api/communityPresets", getPresets);
+	app.get("/api/likedPresets", { preHandler: app.requireAuth }, (request, reply) => getPresets(request, reply, true));
+	app.route({
+		method: ["PUT", "DELETE"],
+		url: "/api/presets/:id/like",
+		preHandler: app.requireAuth,
+		schema: { params: { type: "object", required: ["id"], properties: { id: { type: "string", format: "uuid" } } } },
+		handler: updateLike,
+	});
 	app.get("/api/userPresets", { preHandler: app.requireAuth }, getUserPresets);
 	app.post(
 		"/api/publishPreset",

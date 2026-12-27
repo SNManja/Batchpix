@@ -28,7 +28,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		}
 	});
 	await db.raw("CREATE SCHEMA ??", [schema]);
-	for (const table of ["users", "user_identities", "sessions", "presets"]) {
+	for (const table of ["users", "user_identities", "sessions", "presets", "preset_likes"]) {
 		const sql = await readFile(new URL(`../src/db/sql/${table}.sql`, import.meta.url), "utf8");
 		// PostgreSQL 16 provides gen_random_uuid() without installing extensions.
 		await db.raw(sql.replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
@@ -158,7 +158,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal(pipeline.statusCode, 200);
 	});
 
-	await t.test("only the owner can delete a preset from both libraries", async () => {
+	await t.test("likes are personal, ranked by time and removed on owner deletion", async () => {
 		const cookies = { session_id: await createSession(db, id) };
 		const otherId = await login({ provider_user_id: "other", email: "other@example.test" });
 		const other = { session_id: await createSession(db, otherId) };
@@ -177,7 +177,28 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal(denied.statusCode, 404);
 		const pipeline = "/api/pipeline/" + presetId;
 		assert.equal((await app.inject({ url: pipeline })).statusCode, 200);
+		const like = (method, session) => app.inject({ method, url: url + "/like", cookies: session });
+		assert.equal((await like("PUT")).statusCode, 401);
+		assert.equal((await app.inject({ url: "/api/likedPresets" })).statusCode, 401);
+		assert.equal((await like("PUT", cookies)).json().votes, 1);
+		await db("preset_likes").where({ preset_id: presetId }).update({ created_at: db.raw("now() - interval '8 days'") });
+		assert.equal((await like("PUT", cookies)).json().votes, 1);
+		assert.equal((await like("PUT", other)).json().votes, 2);
+		const list = async (path, session) => (await app.inject({ url: "/api/" + path, cookies: session })).json();
+		const ranked = await list("communityPresets?sort=votes&period=7d");
+		assert.equal(ranked.items[0].id, presetId);
+		assert.equal(ranked.items[0].period_votes, 1);
+		assert.equal(ranked.items[0].votes, 2);
+		assert.equal(ranked.items[0].liked, false);
+		assert.equal((await list("communityPresets?sort=votes&period=30d", other)).items[0].period_votes, 2);
+		assert.equal((await list("likedPresets?q=Delete", cookies)).items[0].liked, true);
+		assert.equal((await like("DELETE", other)).json().votes, 1);
+		assert.equal((await like("DELETE", other)).json().votes, 1);
+		assert.equal((await list("likedPresets", other)).pagination.total, 0);
+		assert.equal((await list("likedPresets", cookies)).pagination.total, 1);
 		const success = await app.inject({ method: "DELETE", url, cookies });
+		assert.equal(await db("preset_likes").where({ preset_id: presetId }).first(), undefined);
+		assert.equal((await like("PUT", cookies)).statusCode, 404);
 		assert.equal(success.statusCode, 204);
 		assert.equal(success.body, "");
 		assert.equal((await app.inject({ method: "DELETE", url, cookies })).statusCode, 404);

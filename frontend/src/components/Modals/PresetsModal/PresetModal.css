@@ -500,3 +500,34 @@
 .preset-modal__search:only-child {
 	grid-column: 1 / -1;
 }
+
+.preset-card__meta {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.preset-card__like {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 6px;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	background: transparent;
+	border: none;
+	cursor: pointer;
+}
+
+.preset-card__like:hover,
+.preset-card__like[aria-pressed="true"] { color: #ff849a; }
+.preset-card__like:disabled { cursor: wait; }
+
+@media (min-width: 701px) {
+	.preset-modal__toolbar:has(select + select) {
+		grid-template-columns: minmax(0, 1fr) 140px 148px;
+	}
+	.preset-modal__search:only-child { grid-column: 1 / -1; }
+}

@@ -9,6 +9,7 @@ import { PublishModal } from "./PublishModal/PublishModal";
 import type { ActiveModal } from "./types";
 
 type ModalsHostProps = {
+	signedIn: boolean;
 	engine: EngineModule;
 	activeModal: ActiveModal;
 	showToast: ShowToast;
@@ -19,6 +20,7 @@ type ModalsHostProps = {
 };
 
 export function ModalsHost({
+	signedIn,
 	engine,
 	activeModal,
 	showToast,
@@ -57,6 +59,7 @@ export function ModalsHost({
 		case "presets":
 			return (
 				<PresetModal
+					signedIn={signedIn}
 					engine={engine}
 					open={true}
 					onClose={onClose}

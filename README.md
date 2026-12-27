@@ -138,7 +138,7 @@ For example, paste this complete document into the JSON editor to export graysca
 
 ### Presets
 
-Open **Presets → Built-in** to browse the eight examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date or name. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+Open **Presets → Built-in** to browse the eight examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
 
 <details>
 <summary>See the built-in preset library</summary>
@@ -147,7 +147,7 @@ Open **Presets → Built-in** to browse the eight examples included in the demo 
 
 </details>
 
-Sign in with Google to manage your published pipelines in **My presets**. Deleting one removes it from both libraries after confirmation. The pipeline currently open in your editor stays intact.
+Sign in with Google to like published presets and find them in **Liked**, newest likes first. Click the heart again to remove a like. Manage your published pipelines in **My presets**. Deleting one removes it from all libraries after confirmation. The pipeline currently open in your editor stays intact.
 
 ## Features
 
