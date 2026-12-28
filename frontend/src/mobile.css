@@ -2,6 +2,8 @@
 
 /* The editor stays mounted so switching views preserves the pipeline and live preview. */
 @media (max-width: 720px), (max-width: 900px) and (max-height: 500px) {
+	/* Match the visible viewport while mobile browser bars are expanded. */
+	body { min-height: 100dvh; }
 	.app-shell {
 		display: flex;
 		flex-direction: column;
