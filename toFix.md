@@ -171,6 +171,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ### Otras propuestas del editor
 
+- [ ] **Prioridad baja · Revisar y refactorizar los UIHint.** Mantener por ahora la estructura simple de [ParameterUI](engine/include/registry/filter_parameter.hpp). Si crecen las opciones específicas de cada control, evaluar separar `pairWith` y `gradient` por representación, por ejemplo con `std::variant`. Verificar que se conserve el JSON del catálogo, el comportamiento de Friendly y la compatibilidad con presets existentes.
+
 - **Asistente conversacional para crear pipelines.** Evaluar un chat que traduzca una estética pedida en lenguaje natural («quiero una foto cálida de los años 90») en una pipeline editable y permita refinarla («un poco menos de contraste»). Usar el registro de filtros y sus parámetros para orientar al modelo, validar el JSON con el motor y mostrar la propuesta antes de aplicarla en Friendly. Mantener el procesamiento de las imágenes en el navegador.
   - **Prototipo y evaluación.** Comparar modelos locales y por API en cuanto a privacidad, costo, latencia, memoria, validez de las pipelines y fidelidad al estilo pedido. Identificar qué estéticas requieren ampliar el catálogo.
 
