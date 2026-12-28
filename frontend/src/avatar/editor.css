@@ -1,0 +1,164 @@
+.avatar-editor {
+	display: grid;
+	grid-template-columns: 42% 1fr;
+	border: 1px solid #383f4c;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #1c2029;
+	color: #f2f5fb;
+	font:
+		14px system-ui,
+		sans-serif;
+}
+.avatar-editor * {
+	box-sizing: border-box;
+}
+.avatar-editor button {
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	border: 0;
+	border-radius: 8px;
+	min-height: 38px;
+	padding: 0 12px;
+}
+.avatar-editor button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.avatar-editor button:enabled:hover {
+	background-color: #ffffff18;
+}
+.avatar-editor svg {
+	width: 100%;
+	display: block;
+	border-radius: inherit;
+}
+.portrait-pane {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 24px;
+	padding: 28px 12px;
+	background:
+		radial-gradient(#414858 1px, transparent 1px) 0 0/14px 14px,
+		#161a22;
+}
+.portrait-main {
+	width: min(26vw, 240px);
+	border-radius: 14px;
+	box-shadow: 0 10px 24px #0004;
+}
+.portrait-actions {
+	display: flex;
+	background: #282f3b;
+	border-radius: 10px;
+	padding: 3px;
+}
+.portrait-actions button:not(:nth-child(2)) {
+	font-size: 21px;
+}
+.portrait-settings {
+	min-height: 470px;
+	display: flex;
+	flex-direction: column;
+	padding: 22px;
+	min-width: 0;
+	gap: 18px;
+}
+.portrait-settings nav {
+	display: flex;
+	background: #11151d;
+	border-radius: 10px;
+	padding: 4px;
+}
+.portrait-settings nav button {
+	flex: 1;
+	color: #adbacb;
+	padding: 0 4px;
+}
+.portrait-settings nav button[aria-pressed="true"] {
+	background: #354358;
+	color: white;
+}
+.portrait-settings fieldset {
+	padding: 0;
+	border: 0;
+	margin: 0;
+	min-width: 0;
+}
+.portrait-settings legend {
+	margin-bottom: 10px;
+	color: #b5c3d6;
+	font-weight: 600;
+	font-size: 13px;
+}
+.portrait-settings :is(.variants, .swatches) {
+	display: grid;
+	gap: 9px;
+	grid-template-columns: repeat(5, 1fr);
+}
+.portrait-settings .swatches {
+	grid-template-columns: repeat(8, 1fr);
+	gap: 5px;
+}
+.portrait-settings fieldset button {
+	padding: 3px;
+	min-height: 0;
+	aspect-ratio: 1;
+	border-radius: 10px;
+}
+.portrait-settings fieldset button[aria-pressed="true"] {
+	outline: 2px solid #89d7ff;
+}
+.swatches span {
+	display: block;
+	height: 100%;
+	border-radius: 7px;
+}
+.portrait-settings footer {
+	margin-top: auto;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	border-top: 1px solid #343d49;
+	padding-top: 16px;
+}
+.portrait-settings footer span {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: #adbacb;
+	font-size: 12px;
+}
+.portrait-settings footer svg {
+	width: 28px;
+	border-radius: 6px;
+}
+.portrait-settings footer button {
+	background: #91d7ff;
+	color: #112433;
+}
+.portrait-settings footer button:hover:enabled {
+	background: #b7e4ff;
+}
+@media (max-width: 680px) {
+	.avatar-editor {
+		display: flex;
+		flex-direction: column;
+	}
+	.portrait-pane {
+		gap: 14px;
+		padding: 16px;
+	}
+	.portrait-main {
+		width: min(42vw, 160px);
+	}
+	.portrait-settings {
+		min-height: 0;
+		padding: 14px;
+		gap: 14px;
+	}
+}
