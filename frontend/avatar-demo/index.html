@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Batchpix · Avatar studio</title>
+		<style>
+			body {
+				background: #101319;
+				color: white;
+				margin: 0;
+				font: 14px system-ui;
+			}
+			main {
+				max-width: 840px;
+				margin: 5vh auto;
+				padding: 0 14px;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: bold;
+			}
+			header svg {
+				width: 36px;
+				border-radius: 8px;
+				margin-left: auto;
+			}
+			header small {
+				color: #91d7ff;
+				letter-spacing: 2px;
+				font-size: 10px;
+			}
+			h1 {
+				font-size: clamp(24px, 5vw, 34px);
+				letter-spacing: -1px;
+				margin: 26px 0 18px;
+			}
+			p {
+				color: #a4b4ca;
+				font-size: 13px;
+			}
+			@media (max-width: 680px) {
+				main {
+					margin: 12px auto;
+				}
+				h1 {
+					margin: 12px 0;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<main></main>
+		<script type="module" src="./main.tsx"></script>
+	</body>
+</html>
