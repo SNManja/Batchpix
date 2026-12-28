@@ -19,41 +19,33 @@ export default function ImageSlot({
 	missingLabel = "Not available",
 	isOriginal,
 }: ImageSlotProps) {
-	if (loading || (engineStatus === "processing" && !isOriginal && !src)) {
-		return (
-			<div className="viewer-placeholder viewer-loading" aria-busy="true">
-				Loading…
-			</div>
-		);
-	}
-
-	if (engineStatus === "error" && !isOriginal) {
-		return <div className="viewer-placeholder viewer-error">Error</div>;
-	}
-
-	if (!src) {
-		return <div className="image-slot"><div className="image-slot-placeholder">{missingLabel}</div></div>;
-	}
-
-	return <ImagePreview key={src} src={src} filename={filename} label={isOriginal ? "Original" : "Processed"} />;
-}
-
-function ImagePreview({ src, filename, label }: { src: string; filename: string; label: string }) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const [dimensions, setDimensions] = useState("");
+	const [size, setSize] = useState({ url: "", dimensions: "" });
+	const dimensions = src === size.url ? size.dimensions : "";
+	const label = isOriginal ? "Original" : "Processed";
+	const pending = loading || (engineStatus === "processing" && !isOriginal && !src);
+	const error = engineStatus === "error" && !isOriginal;
+	const placeholder = pending ? "Loading…" : error ? "Error" : missingLabel;
 	const alt = `${filename} ${label.toLowerCase()}`;
 
 	return (
 		<>
-			<button type="button" className="image-slot preview-trigger" aria-label={`Enlarge ${alt}`}
-				aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-				<img className="image-slot-img" src={src} alt={alt} onLoad={({ currentTarget: img }) =>
-					setDimensions(`${img.naturalWidth} × ${img.naturalHeight}`)} />
-				<svg className="preview-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-					strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-					<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
-				</svg>
-			</button>
+			{src && !error && !pending ? (
+				<button type="button" className="image-slot preview-trigger" aria-label={`Enlarge ${alt}`}
+					aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+					<img className="image-slot-img" src={src} alt={alt} onLoad={({ currentTarget: img }) =>
+						setSize({ url: src, dimensions: `${img.naturalWidth} × ${img.naturalHeight}` })} />
+					<svg className="preview-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+						strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+						<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+					</svg>
+				</button>
+			) : (
+				<div className="image-slot" aria-busy={pending}>
+					<div className="image-slot-placeholder">{placeholder}</div>
+				</div>
+			)}
+			{/* Keep the dialog mounted while a swipe loads another preview URL. */}
 			<dialog ref={dialog} className="image-preview" aria-label={`${label} preview of ${filename}`}>
 				<form method="dialog" className="preview-frame">
 					<div className="preview-toolbar">
@@ -68,7 +60,7 @@ function ImagePreview({ src, filename, label }: { src: string; filename: string;
 						</button>
 					</div>
 					<button type="submit" className="preview-canvas" aria-label="Return to comparison" tabIndex={-1}>
-						<img src={src} alt="" />
+						{src && !error && !pending ? <img src={src} alt="" /> : placeholder}
 					</button>
 				</form>
 			</dialog>

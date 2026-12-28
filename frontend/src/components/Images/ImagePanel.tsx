@@ -2,7 +2,7 @@ import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
-import { useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
@@ -43,6 +43,18 @@ export default function ImagePanel({
 	const mobile = useSyncExternalStore(subscribeCompact, () => compact.matches);
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? (mobile ? images[0] : null);
+
+	const activeChip = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (mobile) activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}, [mobile, selectedImage?.id]);
+
+	function navigate(direction: -1 | 1) {
+		const index = images.findIndex(image => image.id === selectedImage?.id);
+		const next = images[index + direction];
+		if (next) onSelectImage(next.id);
+		return next;
+	}
 
 	const exporting = download.status;
 	const labels = { selecting: "Choosing destination…", checking: "Checking files…", reviewing: "Reviewing conflicts…" };
@@ -121,6 +133,7 @@ export default function ImagePanel({
 					{images.map((image) => (
 						<div
 							key={image.id}
+							ref={image.id === selectedImage?.id ? activeChip : undefined}
 							className={image.id === selectedImage?.id ? "image-chip active" : "image-chip"}
 						>
 							<button
@@ -156,7 +169,8 @@ export default function ImagePanel({
 				</div>
 
 				{selectedImage ? (
-					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus} />
+					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus}
+						onNavigate={mobile && images.length > 1 ? navigate : undefined} />
 				) : (
 					<div className="viewer-placeholder">No image selected</div>
 				)}

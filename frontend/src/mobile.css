@@ -63,6 +63,7 @@
 	.batch-panel .panel-toolbar { margin-left: auto; }
 	.image-viewer { flex-direction: column; }
 	.viewer-stage { grid-template-columns: 1fr; min-height: 0; }
+	.viewer-stage, .preview-canvas { touch-action: pan-y pinch-zoom; }
 	.viewer-card-title, [data-preview="result"] .viewer-card:first-child,
 	[data-preview="original"] .viewer-card:last-child { display: none; }
 	.mobile-compare { display: flex; flex: none; background: var(--panel-strong); }

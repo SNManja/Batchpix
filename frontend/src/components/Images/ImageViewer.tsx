@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import type { EngineStatus, ImageItem } from "../../types";
 import ImageSlot from "./ImageSlot";
@@ -7,6 +7,7 @@ import "./ImageViewer.css";
 type ImageViewerProps = {
 	imagePresentation: ImageItem;
 	engineStatus: EngineStatus;
+	onNavigate?: (direction: -1 | 1) => ImageItem | undefined;
 };
 
 function PreviewTitle({ label, path }: { label: string; path?: string | null }) {
@@ -21,6 +22,7 @@ function PreviewTitle({ label, path }: { label: string; path?: string | null }) 
 
 export function ImageViewer({
 	imagePresentation,
+	onNavigate,
 	engineStatus,
 }: ImageViewerProps) {
 	const original = useImagePreview(imagePresentation.original);
@@ -30,6 +32,9 @@ export function ImageViewer({
 	const [compareAgainst, setCompareAgainst] = useState<ImageItem["processed"]>(null);
 	const showResult = !!processed && compareAgainst !== processed;
 
+	const touch = useRef<{ x: number; y: number } | null>(null);
+	const swiped = useRef(false);
+
 	return (
 		<div className="image-viewer">
 			<div className="mobile-compare" role="group" aria-label="Image comparison">
@@ -37,10 +42,41 @@ export function ImageViewer({
 				<button type="button" aria-pressed={showResult} disabled={!processed}
 					onClick={() => setCompareAgainst(null)}>Processed</button>
 			</div>
-			<div className="viewer-stage" data-preview={showResult ? "result" : "original"}>
+			<div className="viewer-stage" data-preview={showResult ? "result" : "original"}
+				onPointerDown={() => { swiped.current = false; }}
+				onTouchStart={event => {
+					const point = event.touches[0];
+					touch.current = onNavigate && event.touches.length === 1 &&
+						!(event.target as Element).closest(".preview-toolbar") &&
+						(window.visualViewport?.scale ?? 1) <= 1
+						? { x: point.clientX, y: point.clientY } : null;
+				}}
+				onTouchCancel={() => { touch.current = null; }}
+				onTouchEnd={event => {
+					const start = touch.current;
+					touch.current = null;
+					if (!start || !onNavigate || event.touches.length) return;
+					const point = event.changedTouches[0];
+					const dx = point.clientX - start.x;
+					const dy = point.clientY - start.y;
+					if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+					swiped.current = true;
+					const next = onNavigate(dx < 0 ? 1 : -1);
+					if (next && showResult && !next.processed)
+						event.currentTarget.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+					if (next) setCompareAgainst(showResult ? null : next.processed);
+				}}
+				onClickCapture={event => {
+					// A synthesized tap after a swipe must not open or close fullscreen.
+					if (swiped.current && event.detail > 0) {
+						event.preventDefault();
+						event.stopPropagation();
+						swiped.current = false;
+					}
+				}}>
 				<div className="viewer-card">
 					<PreviewTitle label="Original" path={name} />
-					<ImageSlot
+					<ImageSlot key={onNavigate ? undefined : imagePresentation.id}
 						src={original.url}
 						loading={original.loading}
 						filename={name}
@@ -52,7 +88,7 @@ export function ImageViewer({
 
 				<div className="viewer-card">
 					<PreviewTitle label="Processed" path={processed?.name} />
-					<ImageSlot
+					<ImageSlot key={onNavigate ? undefined : imagePresentation.id}
 						src={result.url}
 						loading={result.loading}
 						filename={processedName ?? name}

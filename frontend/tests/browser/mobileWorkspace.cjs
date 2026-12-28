@@ -36,3 +36,50 @@ test("Mobile pipeline opens over the preview and preserves edits across resizes"
 	assert.equal(await radius.inputValue(), "0.35");
 	assert.equal(await button("Pipeline").count(), 0);
 });
+
+test("Swipes select adjacent photos in the viewer and fullscreen without changing comparison mode", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+	page.setDefaultTimeout(12000);
+	const session = await page.context().newCDPSession(page);
+	const button = name => page.getByRole("button", { name, exact: true });
+	async function swipe(dx, dy = 0, fingers = 1) {
+		const points = Array.from({ length: fingers }, (_, id) => ({ x: 190, y: 380 + id * 50, id }));
+		await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points });
+		for (let i = 1; i <= 6; i++) {
+			await page.waitForTimeout(25);
+			await session.send("Input.dispatchTouchEvent", { type: "touchMove",
+				touchPoints: points.map(p => ({ ...p, x: p.x + dx * i / 6, y: p.y + dy * i / 6 })) });
+		}
+		await page.waitForTimeout(100);
+		await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+		await page.waitForTimeout(100);
+	}
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await button("Enlarge bridge.png original").waitFor();
+	await swipe(-110);
+	await button("Enlarge capuchin.png original").tap();
+	const dialog = page.locator("dialog[open]");
+	await dialog.waitFor();
+	await swipe(110);
+	await dialog.getByText("bridge.png").waitFor();
+	await button("Close preview").tap();
+	await button("Pipeline").tap();
+	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+	await button("+ Add filter").tap();
+	await button("Process").tap();
+	await button("Enlarge bridge.png processed").waitFor();
+	await swipe(-110);
+	await button("Enlarge capuchin.png processed").waitFor();
+	await button("Original").tap();
+	await swipe(110);
+	await button("Enlarge bridge.png original").waitFor();
+	for (const gesture of [[110], [-20], [-60, 110], [-110, 0, 2]]) {
+		await swipe(...gesture);
+		assert.equal(await button("bridge.png").getAttribute("aria-pressed"), "true");
+	}
+	await button("thinking.jpeg").tap();
+	await swipe(-110);
+	assert.equal(await button("thinking.jpeg").getAttribute("aria-pressed"), "true");
+});
