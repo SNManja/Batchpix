@@ -76,7 +76,7 @@ export function ImageViewer({
 				}}>
 				<div className="viewer-card">
 					<PreviewTitle label="Original" path={name} />
-					<ImageSlot key={onNavigate ? undefined : imagePresentation.id}
+					<ImageSlot
 						src={original.url}
 						loading={original.loading}
 						filename={name}
@@ -88,7 +88,7 @@ export function ImageViewer({
 
 				<div className="viewer-card">
 					<PreviewTitle label="Processed" path={processed?.name} />
-					<ImageSlot key={onNavigate ? undefined : imagePresentation.id}
+					<ImageSlot
 						src={result.url}
 						loading={result.loading}
 						filename={processedName ?? name}

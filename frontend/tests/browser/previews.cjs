@@ -52,13 +52,23 @@ test("only selected images own preview URLs throughout a WASM batch", async t =>
 		const modal = page.locator("dialog[open]");
 		assert.equal(await modal.locator("img").getAttribute("src"), url);
 		if (index) await page.keyboard.press("Escape");
-		else await click("Close preview");
+		else await modal.getByRole("button", { name: "Close preview", exact: true }).click();
 		await modal.waitFor({ state: "hidden" });
 	};
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
 	await page.locator(".thumb").first().waitFor();
 	assert.equal(await page.locator(".thumb").count(), 9);
-	await count(0);
+	await count(1);
+	const thumbs = page.locator(".thumb");
+	const selected = () => page.locator(".thumb[aria-pressed=true]").textContent();
+	assert.equal(await selected(), await thumbs.first().textContent());
+	await page.keyboard.press("ArrowRight");
+	assert.equal(await selected(), await thumbs.nth(1).textContent());
+	await page.locator(".preview-trigger").first().click();
+	await page.keyboard.press("ArrowLeft");
+	await page.locator("dialog[open] img").waitFor();
+	assert.equal(await selected(), await thumbs.first().textContent());
+	await page.keyboard.press("Escape");
 	for (const name of await page.locator(".thumb").allTextContents()) await select(name, 1);
 	await fullscreen(0);
 	await clear();
@@ -74,7 +84,7 @@ test("only selected images own preview URLs throughout a WASM batch", async t =>
 	await upload([{ name: "bad.ppm", mimeType: "image/x-portable-pixmap", buffer: Buffer.from("P6") }]);
 	await page.getByText("Invalid PPM skipped", { exact: true }).waitFor();
 	assert.equal(await page.locator(".thumb").count(), 3);
-	await count(0);
+	await count(1);
 	await select(names[0], 1);
 	// Hold a real PPM conversion until another original has already rendered.
 	await page.evaluate(() => {
@@ -122,7 +132,7 @@ test("only selected images own preview URLs throughout a WASM batch", async t =>
 	const buffer = await readFile(fixture("bridge.png"));
 	await upload(Array.from({ length: 100 }, (_, i) => ({ name: i + ".png", mimeType: "image/png", buffer })));
 	await page.locator(".thumb").nth(99).waitFor();
-	await count(0);
+	await count(1);
 	await select("99.png", 1);
 	await select("0.png", 1);
 	await click("Process");

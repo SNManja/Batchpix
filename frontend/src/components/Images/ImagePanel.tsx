@@ -2,7 +2,7 @@ import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
@@ -42,11 +42,11 @@ export default function ImagePanel({
 }: ImagePanelProps) {
 	const mobile = useSyncExternalStore(subscribeCompact, () => compact.matches);
 	const selectedImage =
-		images.find((image) => image.id === selectedImageId) ?? (mobile ? images[0] : null);
+		images.find((image) => image.id === selectedImageId) ?? images[0];
 
 	const activeChip = useRef<HTMLDivElement>(null);
 	useEffect(() => {
-		if (mobile) activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+		activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [mobile, selectedImage?.id]);
 
 	function navigate(direction: -1 | 1) {
@@ -55,6 +55,23 @@ export default function ImagePanel({
 		if (next) onSelectImage(next.id);
 		return next;
 	}
+
+	const navigateByKey = useEffectEvent(navigate);
+	useEffect(() => {
+		if (images.length < 2) return;
+		function handleKey(event: KeyboardEvent) {
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+			if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			const target = event.target;
+			if (target instanceof HTMLElement && (target.isContentEditable ||
+				target.closest('input, textarea, select, [role="spinbutton"], [role="separator"], .point-pad'))) return;
+			if (document.querySelector('dialog[open]:not(.image-preview), [role="dialog"][aria-modal="true"]')) return;
+			event.preventDefault();
+			navigateByKey(event.key === "ArrowLeft" ? -1 : 1);
+		}
+		window.addEventListener("keydown", handleKey);
+		return () => window.removeEventListener("keydown", handleKey);
+	}, [images.length]);
 
 	const exporting = download.status;
 	const labels = { selecting: "Choosing destination…", checking: "Checking files…", reviewing: "Reviewing conflicts…" };

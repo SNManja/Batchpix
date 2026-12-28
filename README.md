@@ -83,7 +83,7 @@ Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app 
 4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
 5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
 
-On mobile, tap **Pipeline** to open the editor. Swipe left or right to switch photos, even in fullscreen.
+The first photo is selected automatically. On desktop, use ← and → to switch photos, including in fullscreen. On mobile, tap **Pipeline** to open the editor. Swipe left or right to switch photos, even in fullscreen.
 
 To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, choose **Download → .zip** to save the latest results and any requested histograms as a ZIP before running another batch.
 
