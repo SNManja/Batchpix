@@ -187,10 +187,13 @@ Los tooltips de [ParameterLabel](frontend/src/components/Pipeline/FriendlyEditor
 | `color` | Muestra y HEX con gamma 2,2. Conserva el RGB lineal original hasta una edición válida. |
 | `seed` | Random guarda 0. Fixed usa un entero positivo. El dado elige otro valor fijo. |
 | `gradientSlider` | Usa los colores de `gradient` y los límites del parámetro. Admite teclado, entrada numérica y restablecimiento. |
+| `point2D` | [Point2DControl](frontend/src/components/Pipeline/FriendlyEditor/controls/Point2DControl.tsx) edita un par de floats normalizados desde la esquina superior izquierda. El lote comparte la posición relativa. |
 | Entero o decimal | [Knob SVG](frontend/src/components/Pipeline/FriendlyEditor/Knob.tsx) y entrada numérica. El dial tiene recorrido acotado cuando hay dos extremos y giro continuo en los demás casos. Aplica límites y pasos declarados, incluidos los impares de `blur.size`. |
 | Booleano | Interruptor compartido con el resto de la interfaz. |
 | Texto con `allowedValues` | Selector con las opciones del registro. |
 | `alphaBlending.alpha` | El registro publica un array nativo de tres floats. Friendly genera los controles RGB a partir de las etiquetas y las cotas por elemento (0 a 1). |
+
+[Comparar las tarjetas de Friendly antes y después de incorporar los controles del registro](docs/images/friendly-controls-comparison.png). La columna izquierda corresponde a `20795ab`. La derecha muestra los mismos filtros con sus nuevos controles y los valores actualizados de Vignette.
 
 El arrastre del dial captura el puntero. Shift reduce la sensibilidad y las flechas permiten ajustes por teclado. Doble clic o Home restauran el valor inicial. El botón de restablecimiento de la tarjeta aplica los valores del registro a los parámetros conocidos y conserva los adicionales.
 

@@ -105,7 +105,10 @@ After writing starts, **Cancel** stops the export and keeps files already saved.
 | Action | In Friendly mode |
 |---|---|
 | Adjust a value | Drag a knob up or down, hold Shift for finer movement, or type a number. Hover over a parameter name for its description and default. |
-| Restore defaults | Double-click a knob or press Home while it has focus. Use the reset arrow to restore the whole card. |
+| Choose colors | Click a Duotone swatch or enter a HEX value. **Swap colors** exchanges shadows and highlights. |
+| Position an effect | Drag the center point in Vignette or Chromatic Aberration, or type X and Y. The batch shares the same relative position. |
+| Repeat a noise pattern | Choose **Fixed** and enter a seed or roll the die. **Random** picks a new pattern per run. |
+| Restore defaults | Double-click a knob or center pad, or press Home while it has focus. The reset arrow in the card header restores the entire step. |
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
@@ -210,7 +213,13 @@ Consider a pipeline that requests `blur` with `size: 3`.
 1. **Registration.** The [blur descriptor](engine/src/registry/registrations/blur.cpp) binds `blur` to `boxblurFilter`. Its [size parameter](engine/src/registry/parameters/convolution.cpp) declares an odd integer from 1 through 255, with a default of 3.
 2. **Validation.** Before opening images, [PipelineValidator](engine/src/validation/pipeline_validator.cpp) checks every step against the registry once per batch. A size of 3 passes. A size of 4 stops the batch and identifies the step and parameter. For older saved steps with size 10, use 11 to preserve the previous result.
 3. **Execution.** [Pipeline](engine/src/pipeline/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
-4. **Visual controls.** The WASM bridge exports the same metadata through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) use it to show an odd-number dial for size and the available border strategies.
+4. **Visual controls.** The WASM bridge exports the catalog through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) read the same defaults and restrictions. Friendly uses them to build an odd-number dial for size and a selector for border strategies.
+
+Two parameters can share a type and still call for different controls. Alpha Blending and Duotone both accept three floats between 0 and 1. Alpha Blending uses three dials for independent channel weights. Duotone declares `UIHint::Color` so [Friendly](frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) shows a color picker for each RGB triplet.
+
+The same [optional metadata](engine/src/registry/REGISTRY.md#presentation-hints) drives White Balance gradients, seed controls and the two-axis center pad. Pipelines and presets store only the values. For example, dragging the pad to the upper right saves `"center": [1, 0]`.
+
+![Friendly controls for Duotone colors, White Balance gradients, a fixed Film Grain seed and the Chromatic Aberration center pad](docs/images/registry-controls.png)
 
 **Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
 

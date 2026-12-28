@@ -227,7 +227,9 @@ Each square block takes the average RGB color of its pixels in linear light. `si
 
 ### Vignette · `vignette`
 
-Positive `amount` darkens edges and negative values brighten them (−1 to 1, default 0.5). The center is [x, y] from the top left in normalized coordinates, default [0.5, 0.5]. `radius` sets where shading starts and `softness` sets the width of the fade. Both run from 0 to 2 in half-diagonals, defaulting to 0.55 and 0.45. Zero softness creates a hard edge.
+In Friendly, drag the point on the center pad or enter X and Y directly. Arrow keys move by 0.01 and Shift reduces the step to 0.001. Double-click, press Home or use ↺ to reset. Chromatic Aberration uses the same pad. Each image in the batch uses the same relative position.
+
+Positive `amount` darkens edges and negative values brighten them (−1 to 1, default 0.75). The center is [x, y] from the top left in normalized coordinates, default [0.5, 0.5]. `radius` sets where shading starts and `softness` sets the width of the fade. Both run from 0 to 2 in half-diagonals, defaulting to 0.25 and 0.45. Zero softness creates a hard edge.
 
 ```json
 {"pipeline":[{"filter":"vignette","params":{"amount":0.6,"center":[0.45,0.5],"radius":0.4,"softness":0.6}}]}

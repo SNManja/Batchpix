@@ -94,6 +94,7 @@ FilterRegistry
   |                            +-- default: [1, 1, 1]
   |                            +-- labels: R, G, B
   |                            +-- rule: each value in [0, 1]
+  |                            +-- uiHint: auto (three weight dials)
   |
   +-- "blur"           FilterDescriptor
   |                      +-- function: boxblurFilter
@@ -303,7 +304,7 @@ WASM   get_filter_registry_json()
 React  getFilterRegistry(engine)  -->  HelpModal
              |
              +-- createFilterStep()  -->  editable pipeline JSON
-             +-- ParameterControl    -->  [ R ]  [ G ]  [ B ]
+             +-- ParameterControl    -->  uiHint or type-based control
 ```
 
 The [WASM bridge](../../wasm/wasm_bridge.cpp) exports the catalog.
@@ -315,6 +316,7 @@ For `alpha`, the exported metadata includes these fields.
 ```json
 {
   "name": "alpha",
+  "uiHint": "auto",
   "type": "array",
   "defaultValue": [1, 1, 1],
   "restriction": {
@@ -332,6 +334,40 @@ uses the length, labels and element rule to build the three dials.
 uses the same fields to display `float[3]`, the default and the bounds.
 Neither component needs to recognize the name `alpha`.
 
+### Presentation hints
+
+[FilterParameter<T>](../../include/registry/filter_parameter.hpp) accepts a fifth argument, `ParameterUI`. Its three fields are `hint` (default `UIHint::Auto`), `gradient` (ordered color stops) and `pairWith` (the other endpoint of a color pair). [Cloning and serialization](../../include/registry/filter_parameter.tpp) preserve the hint and export the relevant fields in the catalog. The filter reads the same typed values regardless of the control.
+
+| Constructor argument | JSON hint | Friendly control |
+|---|---|---|
+| Omitted | `auto` | Infer from type and restriction |
+| `{UIHint::Color}` | `color` | Linear RGB triplet with components in [0, 1] |
+| `{UIHint::Color, {}, "highlights"}` | `color` | First endpoint of a pair. Set `pairWith` only here, naming the second color in this filter |
+| `{UIHint::Point2D}` | `point2D` | Normalized float pair [x, y] in [0, 1], with the origin at the top left |
+| `{UIHint::Seed}` | `seed` | Nonnegative integer with 0 reserved for random runs |
+| `{UIHint::GradientSlider, {"#4285ff", "#ffffff", "#ff9933"}}` | `gradientSlider` | Bounded float with at least two `#RRGGBB` stops in `gradient`, from minimum to maximum |
+
+Use Auto for RGB weights. Friendly falls back to its regular controls when hints are absent, unknown or incompatible. Test new hints in the cloned descriptor and in the browser with a pipeline that omits the parameter.
+
+For example, [artistic.cpp](parameters/artistic.cpp) defines one center parameter for Vignette and Chromatic Aberration. Both [descriptors](registrations/artistic.cpp) clone it.
+
+```cpp
+const FilterParameter<Point> effectCenter(
+    "center", Point{0.5f, 0.5f}, "Relative center from the top left.",
+    ArrayRestriction<float, 2>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"X", "Y"}),
+    {UIHint::Point2D});
+```
+
+The constructor checks the C++ types for the explicit hints. It also rejects malformed gradient stops and self-pairing. Friendly checks the array shape, element bounds and current value before rendering [Point2DControl](../../../frontend/src/components/Pipeline/FriendlyEditor/controls/Point2DControl.tsx). Dragging the pad a quarter of the way across and halfway down produces this step when the other parameters are omitted.
+
+```json
+{"filter":"vignette","params":{"center":[0.25,0.5]}}
+```
+
+The same coordinates apply to every image in the batch. Each filter maps them to that image’s dimensions. Neither the preset nor the CLI needs to know how the user selected them.
+
+For Duotone, `shadows` declares `pairWith` and `highlights` uses a plain color hint. [FriendlyEditor](../../../frontend/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) resolves the second parameter in the same card and swaps both linear RGB arrays in one edit. The color picker uses gamma 2.2 for display. Opening a preset leaves its original precision intact.
+
 ## Adding a filter
 
 1. **Write the operation.** Implement the [BasicFilter](../../include/filters/basic_filter.hpp)
@@ -340,7 +376,7 @@ Neither component needs to recognize the name `alpha`.
 2. **Define its inputs.** Declare each new parameter in
    [parameters.hpp](../../include/registry/parameters.hpp) and define it
    in the appropriate [parameter file](parameters/). Reuse a definition when the name,
-   meaning, default and rules match. Sharpen and Floyd-Steinberg both use
+   meaning, default, rules and presentation match. Pick an existing [presentation hint](#presentation-hints) when the type alone cannot describe the control. Sharpen and Floyd-Steinberg both use
    the name `amount`, but their bounds differ, so they have separate definitions.
 3. **Read the step.** Use `ctx.read(parameter)` in the filter.
    For a fixed vector of scalars, pair `std::array<T, N>` with
@@ -353,17 +389,4 @@ Neither component needs to recognize the name `alpha`.
    types and boundary values. Choose inputs that make a changed default visible.
 6. **Refresh the browser build.** Follow the [WASM build instructions](../../../ARCHITECTURE.md).
    Verify the new filter in Friendly and Help, and inspect the JSON it generates.
-
-## Presentation hints
-
-The optional last argument of `FilterParameter<T>` is a `ParameterUI`. Cloning a parameter copies its presentation. The registry exports `uiHint` alongside the existing type, default and restriction. These fields belong to the catalog only. Pipeline validation and processing still use the typed value.
-
-| Constructor argument | JSON hint | Friendly control |
-|---|---|---|
-| Omitted | `auto` | Infer from type and restriction |
-| `{UIHint::Color}` | `color` | Linear RGB triplet with components in [0, 1] |
-| `{UIHint::Color, {}, "highlights"}` | `color` | First endpoint of a pair. Set `pairWith` only here, naming the second color in this filter |
-| `{UIHint::Seed}` | `seed` | Nonnegative integer with 0 reserved for random runs |
-| `{UIHint::GradientSlider, {"#4285ff", "#ffffff", "#ff9933"}}` | `gradientSlider` | Bounded float with at least two `#RRGGBB` stops in `gradient`, from minimum to maximum |
-
-Use Auto for RGB weights. Friendly falls back to its regular controls when hints are absent, unknown or incompatible. Test new hints in the cloned descriptor and in the browser with a pipeline that omits the parameter.
+   For a new hint, update the [TypeScript catalog](../../../frontend/src/filterRegistry.ts) and [control selection](../../../frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx). Cover both [descriptor cloning](../../tests/filters/catalog_test.cpp) and [browser behavior](../../../frontend/tests/browser/filterCategories.cjs), including fallback and a JSON round trip.
