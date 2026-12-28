@@ -15,7 +15,7 @@ function Pair({ children }: { children: React.ReactNode }) {
 	);
 }
 
-export function Portrait({ value: v }: { value: Avatar }) {
+export function Portrait({ value: v, size }: { value: Avatar; size?: number }) {
 	const body = colorValue("body", v.body),
 		detail = colorValue("accent", v.accent);
 	const species = v.species;
@@ -130,7 +130,14 @@ export function Portrait({ value: v }: { value: Avatar }) {
 		),
 	};
 	return (
-		<svg viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true">
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width={size}
+			height={size}
+			viewBox="0 0 32 32"
+			shapeRendering="crispEdges"
+			aria-hidden="true"
+		>
 			<Background index={v.bg} />
 			<path fill="#20104044" d="M6 28h20v2H6z" />
 			{name === "Monkey" && <path fill={body} {...outline} d="M12 10V7h2V4h2v1h2v2h2v3z" />}

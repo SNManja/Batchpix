@@ -1,8 +1,13 @@
+import {fileURLToPath} from "node:url";
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+	resolve: {
+		alias: { "@batchpix/pixel-creatures": fileURLToPath(new URL("../packages/pixel-creatures/src/index.ts", import.meta.url)) },
+		dedupe: ["react","react-dom"],
+	},
 	plugins: [
 		react({
 			babel: {
@@ -71,6 +76,7 @@ export default defineConfig({
 		},
 	],
 	server: {
+		fs: {allow: [".", "../packages/pixel-creatures"]},
 		proxy: {
 			"/api": {
 				target: "http://localhost:5500",

@@ -1,0 +1,8 @@
+{
+  "name": "@batchpix/pixel-creatures",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./core": "./src/core.ts" },
+  "peerDependencies": { "react": ">=19" }
+}

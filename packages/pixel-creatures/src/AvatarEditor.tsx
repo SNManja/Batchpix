@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
 	catalog,
 	colors,
@@ -29,18 +29,6 @@ const groups = {
 	Scene: ["bg"],
 } satisfies Record<string, Part[]>;
 type Group = keyof typeof groups;
-
-const recentKey = "batchpix.avatar.recentColors";
-function loadRecent(): string[] {
-	try {
-		const saved: unknown = JSON.parse(localStorage.getItem(recentKey) ?? "[]");
-		if (Array.isArray(saved))
-			return saved.filter((c) => typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)).slice(0, 8);
-	} catch {
-		/* Storage may be disabled. */
-	}
-	return [];
-}
 
 function ColorInput({
 	label,
@@ -91,20 +79,27 @@ function ColorInput({
 	);
 }
 
-export function AvatarEditor({ initial, onSave }: { initial: Avatar; onSave: (v: Avatar) => void }) {
+type EditorProps = {
+	initial: Avatar;
+	onSave: (v: Avatar) => void;
+	recent: string[];
+	onRecent: (colors: string[]) => void;
+	disabled?: boolean;
+	saveLabel?: string;
+};
+export function AvatarEditor({
+	initial,
+	onSave,
+	recent,
+	onRecent,
+	disabled,
+	saveLabel = "Save avatar",
+}: EditorProps) {
 	const [group, setGroup] = useState<Group>("Creature");
 	const [history, setHistory] = useState([initial]);
 	const [index, setIndex] = useState(0);
 	const v = history[index];
-	const [recent, setRecent] = useState(loadRecent);
 	const beforeEdit = useRef(recent);
-	useEffect(() => {
-		try {
-			localStorage.setItem(recentKey, JSON.stringify(recent));
-		} catch {
-			/* Keep the palette available in memory. */
-		}
-	}, [recent]);
 	// Coalesce live updates from one color edit into a single undo step.
 	const editing = useRef<Part | null>(null);
 	function change(next: Avatar, part: Part | null = null) {
@@ -113,7 +108,7 @@ export function AvatarEditor({ initial, onSave }: { initial: Avatar; onSave: (v:
 			// Keep only the final shade from a continuous color picker gesture.
 			if (!replace) beforeEdit.current = recent;
 			const color = next[part].toLowerCase();
-			setRecent([color, ...beforeEdit.current.filter((c) => c !== color)].slice(0, 8));
+			onRecent([color, ...beforeEdit.current.filter((c) => c !== color)].slice(0, 8));
 		}
 		editing.current = part;
 		const list = [...history.slice(0, replace ? index : index + 1), next].slice(-100);
@@ -237,7 +232,9 @@ export function AvatarEditor({ initial, onSave }: { initial: Avatar; onSave: (v:
 					<span>
 						<Portrait value={v} /> Profile preview
 					</span>
-					<button onClick={() => onSave(v)}>Save avatar</button>
+					<button disabled={disabled} onClick={() => onSave(v)}>
+						{saveLabel}
+					</button>
 				</footer>
 			</div>
 		</section>
