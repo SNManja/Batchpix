@@ -89,6 +89,7 @@ export type PublishedPresetResponse = {
 	description: string | null;
 	pipeline?: unknown[];
 	creator_id?: string;
+	creator_avatar_url?: string | null;
 	creator_name?: string | null;
 	created_at?: string;
 	votes?: number;

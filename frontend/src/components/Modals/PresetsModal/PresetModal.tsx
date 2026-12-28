@@ -38,6 +38,7 @@ export type PresetListItem = {
 	liked?: boolean;
 	liked_in_period?: boolean;
 	localJson?: string;
+	creator_avatar_url?: string | null;
 	creator_name?: string | null;
 };
 

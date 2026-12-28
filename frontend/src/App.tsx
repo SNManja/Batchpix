@@ -1,8 +1,9 @@
+import { ProfileEditor } from "./features/avatars/avatars";
 import { features, isDemo } from "./config";
 import { getFilterRegistry } from "./filterRegistry";
 import { ToastStack } from "./components/ui/Toast";
 import { useToast } from "./hooks/useToast";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { fetchMe, logout } from "./api/auth";
 import { checkBackendHealth, checkDatabaseHealth } from "./api/health";
 import "./App.css";
@@ -41,6 +42,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 	const [authStatus, setAuthStatus] = useState<AuthStatus>(features.authentication ? "loading" : "unauthenticated");
 	const [user, setUser] = useState<User | null>(null);
+	const [editingAvatar, setEditingAvatar] = useState(false);
 	const [editingUsername, setEditingUsername] = useState(false);
 	const needsUsernameOnboarding =
 		authStatus === "authenticated" && !user?.username;
@@ -99,6 +101,7 @@ function App({ engine }: { engine: EngineModule }) {
 			<Header
 				authStatus={authStatus}
 				user={user}
+				onEditAvatar={() => setEditingAvatar(true)}
 				onChangeUsername={() => setEditingUsername(true)}
 				onLogout={handleLogout}
 				onOpenPresets={() => setActiveModal({ type: "presets" })}
@@ -151,6 +154,12 @@ function App({ engine }: { engine: EngineModule }) {
 				onPresetApply={handlePresetApply}
 				editorRef={editorRef}
 			/>
+			{user && editingAvatar && <Suspense fallback={<span role="status">Loading avatar editor…</span>}>
+				<ProfileEditor close={() => setEditingAvatar(false)} onSave={avatarUrl => {
+					setUser({ ...user, avatarUrl });
+					setEditingAvatar(false);
+				}}/>
+			</Suspense>}
 			{user && (needsUsernameOnboarding || editingUsername) && (
 				<UsernameOnboarding
 					user={user}

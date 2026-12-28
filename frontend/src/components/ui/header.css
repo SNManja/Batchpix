@@ -55,17 +55,6 @@
 	color: var(--text);
 }
 
-.account-initial {
-	display: grid;
-	place-items: center;
-	flex: none;
-	width: 25px;
-	height: 25px;
-	border-radius: 50%;
-	background: #365c80;
-	color: #edf6ff;
-	font: 600 13px system-ui;
-}
 .account-trigger svg { flex: none; width: 14px; color: var(--text-muted); }
 .account-trigger:has(+ :popover-open) svg { transform: rotate(180deg); }
 #account-panel {

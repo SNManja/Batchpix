@@ -1,0 +1,68 @@
+.profile-avatar {
+	flex: none;
+	image-rendering: pixelated;
+	vertical-align: middle;
+	border-radius: 4px;
+}
+.preset-card .profile-avatar {
+	margin-right: 5px;
+}
+#account-panel .profile-avatar {
+	float: left;
+	margin-right: 10px;
+}
+#account-panel button {
+	clear: both;
+}
+.onboarding-avatar {
+	padding: 14px 12px 0;
+	text-align: center;
+}
+.onboarding-avatar > svg {
+	display: block;
+	width: 96px;
+	margin: 0 auto 10px;
+}
+.onboarding-avatar > div {
+	display: flex;
+	gap: 10px;
+	justify-content: center;
+}
+.avatar-dialog {
+	padding: 12px;
+	width: min(890px, calc(100vw - 16px));
+	max-width: none;
+	max-height: calc(100dvh - 16px);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	background: var(--bg);
+	color: var(--text);
+	text-align: left;
+}
+.avatar-dialog::backdrop {
+	background: #000b;
+}
+.avatar-dialog > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0 3px 10px;
+}
+.avatar-dialog > [role="alert"] {
+	color: #ffaaa5;
+}
+@media (max-width: 680px) {
+	.avatar-dialog {
+		padding: 5px;
+	}
+	.avatar-dialog > header {
+		margin: 4px;
+	}
+	.avatar-dialog .portrait-pane {
+		padding: 10px;
+		gap: 8px;
+	}
+	.avatar-dialog .portrait-main {
+		width: min(32vw, 128px);
+	}
+}

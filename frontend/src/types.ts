@@ -29,6 +29,7 @@ export type User = {
 	id: string;
 	email: string;
 	username?: string | null;
+	avatarUrl?: string | null;
 	username_available_at?: string | null;
 	created_at: string;
 };

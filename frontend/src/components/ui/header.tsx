@@ -1,3 +1,4 @@
+import { Avatar } from "../../features/avatars/Avatar";
 import { features, isDemo } from "../../config";
 import { FeatureButton, DemoHint } from "../ui/FeatureButton";
 import { startGoogleLogin } from "../../api/auth";
@@ -7,6 +8,7 @@ type HeaderProps = {
 	authStatus: AuthStatus;
 	user: User | null;
 	onLogout: () => void;
+	onEditAvatar: () => void;
 	onChangeUsername: () => void;
 	onOpenPresets: () => void;
 };
@@ -15,6 +17,7 @@ export function Header({
 	authStatus,
 	user,
 	onLogout,
+	onEditAvatar,
 	onChangeUsername,
 	onOpenPresets,
 }: HeaderProps) {
@@ -44,15 +47,21 @@ export function Header({
 					<>
 						<button type="button" className="btn header-tool account-trigger"
 							popoverTarget="account-panel" aria-label={`Account: ${displayName}`}>
-							<span className="account-initial" aria-hidden="true">
-								{Array.from(displayName)[0].toUpperCase()}
-							</span>
+							<Avatar src={user?.avatarUrl} />
 							<span className="header-user">{displayName}</span>
 							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
 						</button>
 						<div id="account-panel" popover="auto">
+							<Avatar src={user?.avatarUrl} size={36} />
 							<strong>{displayName}</strong>
 							{user?.email && user.email !== displayName && <span>{user.email}</span>}
+							<button type="button" className="btn header-tool" popoverTarget="account-panel"
+								popoverTargetAction="hide" onClick={onEditAvatar}>
+								<svg viewBox="0 0 20 20" aria-hidden="true">
+									<path d="M3 5h14v12H3zM7 9h1m4 0h1m-6 4h6M10 5V2" />
+								</svg>
+								Edit avatar
+							</button>
 							<button type="button" className="btn header-tool" popoverTarget="account-panel"
 								popoverTargetAction="hide" onClick={onChangeUsername}>
 								<svg viewBox="0 0 20 20" aria-hidden="true">

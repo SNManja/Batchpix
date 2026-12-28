@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { OnboardingAvatar, type AvatarConfig } from "../../features/avatars/avatars";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { updateUsername } from "../../api/auth";
 import type { User } from "../../types";
 import "./UsernameOnboarding.css";
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
+	const [avatar, setAvatar] = useState<AvatarConfig>();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [username, setUsername] = useState(user.username ?? "");
 	const [error, setError] = useState("");
@@ -45,7 +47,7 @@ export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
 		setSaving(true);
 		setError("");
 		try {
-			onUsernameSaved(await updateUsername(normalized));
+			onUsernameSaved(await updateUsername(normalized, avatar));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not save username.");
 		} finally {
@@ -68,6 +70,9 @@ export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
 					{user.username ? "Change username" : "Set your username"}
 				</h3>
 			</div>
+			{!user.username && <Suspense fallback={<p>Loading avatar…</p>}>
+				<OnboardingAvatar onChange={setAvatar}/>
+			</Suspense>}
 			<form className="username-onboarding-modal__form" onSubmit={submit}>
 				<div className="username-onboarding-modal__requirements" id="username-info">
 					{availableAt
@@ -106,7 +111,7 @@ export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
 					{!availableAt && (
 						<button
 							className="username-onboarding-modal__submit"
-							disabled={saving || !normalized || normalized === user.username}
+							disabled={saving || (!user.username && !avatar) || !normalized || normalized === user.username}
 						>
 							{saving ? "Saving…" : "Save"}
 						</button>

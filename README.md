@@ -397,6 +397,10 @@ See the [batch memory study](benchmarks/memory-management-improvements/README.md
 
 Google sign-in uses browser redirects. Fastify exchanges the authorization code with Google, verifies the ID token and sets a session cookie. The React app uses the API to load the signed-in user's profile and browse presets.
 
+On first sign-in, choose a username and a creature. **Shuffle** creates another character and **Customize** opens the editor. **Edit avatar** in the account menu updates your public image without changing your username. The header and community presets display the same versioned PNG.
+
+The [pixel creatures package](packages/pixel-creatures/README.md) defines the editor, catalog and drawing instructions. The server validates the selection, generates the image and stores the editable configuration and PNG in PostgreSQL. The API accepts no uploaded pictures. Run the database migrations before serving the new API. Docker Compose builds from the repository root to include the shared package.
+
 Use **Change username** in the account menu to rename a profile. Saving a new name starts a 30-day wait. Accounts created before this change can rename immediately. The server checks the date and keeps the account ID, login and published presets intact.
 
 ```mermaid

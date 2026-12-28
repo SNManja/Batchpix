@@ -1,3 +1,4 @@
+import { Avatar } from "../../../features/avatars/Avatar";
 import type { ShowToast } from "../../../hooks/useToast";
 import { useEffect, useRef, useState } from "react";
 import { useEditorTooltip } from "../../Pipeline/FriendlyEditor/useEditorTooltip";
@@ -76,7 +77,7 @@ export function PresetCard({ preset, onApply, onDelete, onLike, liking, periodLa
 					<p className="preset-card__description">{preset.description}</p>
 				)}
 				<div className="preset-card__meta">
-					<span>By {preset.creator_name || "Unknown creator"}</span>
+					<span><Avatar src={preset.creator_avatar_url} size={22}/>By {preset.creator_name || "Unknown creator"}</span>
 					{onLike && <button type="button" className="preset-card__like" {...hint.trigger}
 						aria-label={`Like ${preset.name}, ${preset.votes ?? 0} likes`} aria-pressed={!!preset.liked}
 						disabled={liking} onClick={() => onLike(preset)}>

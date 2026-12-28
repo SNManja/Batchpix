@@ -1,3 +1,4 @@
+import type { AvatarConfig } from "../features/avatars/avatars";
 import type { User } from "../types";
 /*
 Backend api list
@@ -25,14 +26,14 @@ export async function fetchMe() {
 	return res.json();
 }
 
-export async function updateUsername(username: string) {
+export async function updateUsername(username: string, avatar?: AvatarConfig) {
 	const res = await fetch("/api/me/updateUsername", {
 		method: "PATCH",
 		credentials: "include",
 		headers: {
 			"Content-Type": "application/json",
 		},
-		body: JSON.stringify({ username }),
+		body: JSON.stringify({ username, avatar }),
 	});
 
 	const data = await res.json();
