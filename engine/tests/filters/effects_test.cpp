@@ -60,6 +60,8 @@ TEST_CASE("Sepia blends with the current step and Duotone maps both endpoints", 
 TEST_CASE("Radial effects keep their center and move channels independently", "[filters]") {
     image<float> src(5, 5);
     for (int i = 0; i < 25; ++i) src.data[i] = {i / 24.f, 1, i / 24.f};
+    const json vignetteDefaults = {{"amount", 0.75}, {"radius", 0.25}, {"softness", 0.45}};
+    REQUIRE(runEffect(src, "vignette") == runEffect(src, "vignette", vignetteDefaults));
     const auto dark = runEffect(src, "vignette", {{"center", {0,0}}, {"softness", 0}});
     REQUIRE(dark.data[0] == src.data[0]);
     REQUIRE(dark.data[24].g < 1.f);

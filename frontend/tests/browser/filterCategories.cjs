@@ -162,3 +162,61 @@ test("Unknown, missing and incompatible presentation hints keep numeric controls
 		await page.getByRole("spinbutton", { name: name + " dial" }).waitFor();
 	}
 });
+
+test("Point pads edit normalized coordinates independently and preserve the pipeline format", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage({ hasTouch: true, viewport: { width: 1400, height: 1060 } });
+	page.setDefaultTimeout(8000);
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	for (const id of ["chromaticAberration", "vignette"]) {
+		await page.getByLabel("Filter", { exact: true }).selectOption(id);
+		await click("+ Add filter");
+	}
+	const pads = page.getByRole("group", { name: "center pad" });
+	await pads.last().waitFor();
+	assert.equal(await pads.count(), 2);
+	assert.equal(await page.getByLabel("amount", { exact: true }).last().inputValue(), "0.75");
+	assert.equal(await page.getByLabel("radius", { exact: true }).inputValue(), "0.25");
+	assert.equal(await page.getByLabel("softness", { exact: true }).inputValue(), "0.45");
+	const pad = pads.first();
+	const x = page.getByLabel("center X", { exact: true }).first();
+	const y = page.getByLabel("center Y", { exact: true }).first();
+	const box = await pad.boundingBox();
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x - 12, box.y + box.height + 12);
+	await page.mouse.up();
+	assert.equal(await x.inputValue(), "0");
+	assert.equal(await y.inputValue(), "1");
+	await pad.dblclick({ position: { x: 10, y: 15 } });
+	assert.equal(await x.inputValue(), "0.5");
+	assert.equal(await y.inputValue(), "0.5");
+	await pad.press("ArrowUp");
+	assert.equal(await y.inputValue(), "0.49");
+	await pad.press("Shift+ArrowRight");
+	assert.equal(await x.inputValue(), "0.501");
+	await pad.press("Home");
+	assert.equal(await x.inputValue(), "0.5");
+	await x.fill("0.123456");
+	await y.fill("0.75");
+	const second = await pads.last().boundingBox();
+	await page.touchscreen.tap(Math.round(second.x + second.width / 4), Math.round(second.y + second.height / 4));
+	await click("JSON");
+	await page.locator(".cm-content").click();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.press("ControlOrMeta+c");
+	const { pipeline } = await page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()));
+	assert.equal(pipeline[1].params.amount, 0.75);
+	assert.equal(pipeline[1].params.radius, 0.25);
+	assert.equal(pipeline[1].params.softness, Math.fround(0.45));
+	assert.deepEqual(pipeline[0].params.center, [0.123456, 0.75]);
+	for (const n of pipeline[1].params.center) assert.ok(Math.abs(n - 0.25) < 0.01);
+	await click("Friendly");
+	assert.equal(await x.inputValue(), "0.123456");
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(await page.locator(".hint-point2D").evaluateAll(rows =>
+		rows.length === 2 && rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+});

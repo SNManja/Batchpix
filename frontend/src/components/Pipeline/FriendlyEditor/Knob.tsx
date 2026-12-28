@@ -10,6 +10,12 @@ type Props = {
 	onChange: (next: number) => void;
 };
 
+// Show compact registry defaults only when they round-trip to the same C++ float.
+function displayDefault(value: number) {
+	const compact = Number(value.toPrecision(7));
+	return Math.fround(compact) === value ? compact : value;
+}
+
 export function Knob({ name, value, initial, min, max, step, onChange }: Props) {
 	const [draft, setDraft] = useState<string | null>(null);
 	const drag = useRef<{ x: number; y: number; position: number } | null>(null);
@@ -73,7 +79,7 @@ export function Knob({ name, value, initial, min, max, step, onChange }: Props) 
 						transform={`rotate(${angle} 32 32)`} />
 				</svg>
 			</div>
-			<input type="number" aria-label={name} value={draft ?? value} required
+			<input type="number" aria-label={name} value={draft ?? (value === initial ? displayDefault(value) : value)} required
 				min={min} max={max} step={step ?? "any"}
 				onChange={event => {
 					const input = event.currentTarget;

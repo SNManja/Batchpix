@@ -95,6 +95,9 @@ TEST_CASE("Catalog filters reject invalid controls during pipeline construction"
 
 TEST_CASE("Presentation metadata survives cloning without changing parameter values", "[registry]") {
     using namespace parameters;
+    REQUIRE(effectCenter.clone()->toJson().at("uiHint") == "point2D");
+    REQUIRE_THROWS_AS(FilterParameter<RGB>("bad", shadows.defaultValue(), "", shadows.restriction(),
+        {UIHint::Point2D}), std::invalid_argument);
     REQUIRE(alpha.toJson().at("uiHint") == "auto");
     REQUIRE(shadows.clone()->toJson().at("pairWith") == "highlights");
     REQUIRE(highlights.toJson().at("uiHint") == "color");

@@ -2,11 +2,11 @@
 
 namespace parameters {
 const FilterParameter<float> vignetteAmount(
-    "amount", 0.5f, "Positive values darken the frame edges. Negative values brighten them.",
+    "amount", 0.75f, "Positive values darken the frame edges. Negative values brighten them.",
     FloatRestriction(RestrictionMode::Strict, -1, 1));
 
 const FilterParameter<float> vignetteRadius(
-    "radius", 0.55f, "Distance at which shading begins, relative to the center-to-corner distance.",
+    "radius", 0.25f, "Distance at which shading begins, relative to the center-to-corner distance.",
     FloatRestriction(RestrictionMode::Strict, 0, 2));
 
 const FilterParameter<float> vignetteSoftness(
@@ -15,7 +15,8 @@ const FilterParameter<float> vignetteSoftness(
 
 const FilterParameter<Point> effectCenter(
     "center", Point{0.5f, 0.5f}, "Relative center from the top left. Both coordinates range from 0 to 1.",
-    ArrayRestriction<float, 2>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"X", "Y"}));
+    ArrayRestriction<float, 2>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"X", "Y"}),
+    {UIHint::Point2D});
 
 const FilterParameter<float> grainAmount(
     "amount", 0.05f, "Maximum noise amplitude in perceptual space. Try 0.03 for fine grain.",

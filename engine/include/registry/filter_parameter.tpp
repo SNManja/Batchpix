@@ -30,6 +30,7 @@ FilterParameter<T>::FilterParameter(
         throw std::invalid_argument("Unexpected gradient stops");
     }
     if ((ui_.hint == UIHint::Color && !std::is_same_v<T, std::array<float, 3>>) ||
+        (ui_.hint == UIHint::Point2D && !std::is_same_v<T, std::array<float, 2>>) ||
         (ui_.hint == UIHint::Seed && !std::is_same_v<T, int>) ||
         (!ui_.pairWith.empty() && (ui_.hint != UIHint::Color || ui_.pairWith == name_)))
         throw std::invalid_argument("Invalid parameter presentation for " + name_);
@@ -132,6 +133,7 @@ nlohmann::json FilterParameter<T>::toJson() const {
     j["restriction"] = restriction_.toJson();
     switch (ui_.hint) {
         case UIHint::Auto: j["uiHint"] = "auto"; break;
+        case UIHint::Point2D: j["uiHint"] = "point2D"; break;
         case UIHint::Seed: j["uiHint"] = "seed"; break;
         case UIHint::Color:
             j["uiHint"] = "color";

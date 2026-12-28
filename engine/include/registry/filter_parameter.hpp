@@ -11,7 +11,7 @@
 #include "filter_restrictions.hpp"
 #include "restriction_traits.hpp"
 
-enum class UIHint { Auto, Color, Seed, GradientSlider };
+enum class UIHint { Auto, Color, Seed, GradientSlider, Point2D };
 
 struct ParameterUI {
     UIHint hint = UIHint::Auto;

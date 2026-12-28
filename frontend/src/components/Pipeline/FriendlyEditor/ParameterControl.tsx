@@ -6,6 +6,7 @@ import { hexPattern, isColor } from "./controls/color";
 import { ColorControl } from "./controls/ColorControl";
 import { GradientSlider } from "./controls/GradientSlider";
 import { SeedControl } from "./controls/SeedControl";
+import { Point2DControl } from "./controls/Point2DControl";
 
 type Props = {
 	param: Parameter;
@@ -14,8 +15,16 @@ type Props = {
 	onChange: (value: unknown) => void;
 };
 
+function isPoint(value: unknown): value is [number, number] {
+	return Array.isArray(value) && value.length === 2 &&
+		value.every(n => Number.isFinite(n) && n >= 0 && n <= 1);
+}
+
 function hintedControl({ param, value, initial, onChange }: Props) {
 	const { name, type, uiHint, gradient, restriction: rule } = param;
+	if (uiHint === "point2D" && type === "array" && rule.length === 2 && rule.elementType === "float" &&
+		rule.elementRestriction?.min === 0 && rule.elementRestriction.max === 1 && isPoint(initial) && isPoint(value))
+		return <Point2DControl name={name} value={value} initial={initial} onChange={onChange} />;
 	if (isColor(param, value)) return <ColorControl name={name} value={value} onChange={onChange} />;
 	if (typeof value !== "number" || typeof initial !== "number") return null;
 	const { min, max } = rule;
