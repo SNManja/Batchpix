@@ -107,22 +107,15 @@
 	.app-header, .app-header .header-actions { flex-wrap: nowrap; }
 	.app-header .header-actions { min-width: 0; margin-left: auto; }
 	.app-title, .header-actions .header-tool { flex-shrink: 0; }
-	.header-user { max-width: 36vw; }
+	.header-actions .account-trigger { min-width: 0; flex-shrink: 1; gap: 5px; }
 	.batch-panel .panel-title-block { flex: 1; min-width: 0; }
 	.batch-panel .panel-subtitle { white-space: normal; }
-}
-@media (max-width: 540px) {
-	.logout-label { display: none; }
-	.header-actions .header-auth { min-width: 44px; }
 }
 @media (max-width: 400px) {
 	.app-title { font-size: 14px; gap: 4px; }
 }
 @media (max-width: 339px) {
 	.brand-name { display: none; }
-}
-@media (max-width: 300px) {
-	.app-title img { display: none; }
 }
 @media (max-width: 370px) {
 	.header-actions .header-divider, .editor-mode svg { display: none; }
@@ -140,4 +133,9 @@
 	.image-viewer { min-width: 0; }
 	.pipeline-launcher { top: auto; bottom: 6px; right: 6px; width: calc(25% - 12px); justify-content: center; writing-mode: horizontal-tb;
 		transform: none; border: 1px solid #628bb7; border-radius: 8px; padding: 10px 12px; }
+}
+@media (max-width: 300px) {
+	.app-title img { display: none; }
+	.account-trigger .header-user, .account-trigger svg { display: none; }
+	.header-actions .account-trigger { min-width: 44px; }
 }

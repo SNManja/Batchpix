@@ -16,17 +16,6 @@ export function Header({
 	onLogout,
 	onOpenPresets,
 }: HeaderProps) {
-	function handleAuthClick() {
-		if (authStatus === "authenticated") {
-			onLogout();
-			return;
-		}
-
-		if (authStatus === "unauthenticated") {
-			startGoogleLogin();
-		}
-	}
-
 	const displayName = user?.username || user?.email || "User";
 
 	return (
@@ -49,35 +38,44 @@ export function Header({
 					Presets
 				</button>
 				<span className="header-divider" aria-hidden="true" />
-				{authStatus === "authenticated" && (
-					<span className="header-user" title={displayName}>
-						{displayName}
-					</span>
+				{authStatus === "authenticated" ? (
+					<>
+						<button type="button" className="btn header-tool account-trigger"
+							popoverTarget="account-panel" aria-label={`Account: ${displayName}`}>
+							<span className="account-initial" aria-hidden="true">
+								{Array.from(displayName)[0].toUpperCase()}
+							</span>
+							<span className="header-user">{displayName}</span>
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
+						</button>
+						<div id="account-panel" popover="auto">
+							<strong>{displayName}</strong>
+							{user?.email && user.email !== displayName && <span>{user.email}</span>}
+							<button type="button" className="btn header-tool" popoverTarget="account-panel"
+								popoverTargetAction="hide" onClick={onLogout}>
+								<svg viewBox="0 0 20 20" aria-hidden="true">
+									<path d="M9 3H3v14h6M7 10h11m-4-4 4 4-4 4" />
+								</svg>
+								Logout
+							</button>
+						</div>
+					</>
+				) : (
+					<FeatureButton
+						available={features.authentication}
+						explanation="Sign in to the full version of Batchpix to access your account."
+						className="btn header-tool header-auth"
+						onClick={startGoogleLogin}
+						disabled={authStatus === "loading"}
+					>
+						{features.authentication && (
+							<svg viewBox="0 0 20 20" aria-hidden="true">
+								<path d="M9 3H3v14h6M18 10H7m4-4-4 4 4 4" />
+							</svg>
+						)}
+						{authStatus === "loading" ? "Loading..." : "Login"}
+					</FeatureButton>
 				)}
-
-				<FeatureButton
-					available={features.authentication}
-					explanation="Sign in to the full version of Batchpix to access your account."
-					className="btn header-tool header-auth"
-					aria-label={authStatus === "authenticated" ? "Logout" : undefined}
-					title={authStatus === "authenticated" ? "Logout" : undefined}
-					onClick={handleAuthClick}
-					disabled={authStatus === "loading"}
-				>
-					{features.authentication && (
-						<svg viewBox="0 0 20 20" aria-hidden="true">
-							<path d="M9 3H3v14h6" />
-							<path d={authStatus === "authenticated"
-								? "M7 10h11m-4-4 4 4-4 4"
-								: "M18 10H7m4-4-4 4 4 4"} />
-						</svg>
-					)}
-					{authStatus === "loading"
-						? "Loading..."
-						: authStatus === "authenticated"
-							? <span className="logout-label">Logout</span>
-							: "Login"}
-				</FeatureButton>
 			</div>
 		</header>
 	);
