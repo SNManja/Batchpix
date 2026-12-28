@@ -1,3 +1,4 @@
+import { up as migrateUsernames } from "../src/db/migrations/20261228000000_username_changes.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -36,6 +37,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		// PostgreSQL 16 provides gen_random_uuid() without installing extensions.
 		await db.raw(sql.replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
 	}
+	await migrateUsernames(db);
 	app.decorate("db", db);
 	app.register(cookie);
 	app.register(authPlugin);
@@ -137,6 +139,21 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 			payload: { username: "tester", userId: other },
 		});
 		assert.equal(update.statusCode, 200);
+		const rename = username => app.inject({
+			method: "PATCH", url: "/api/me/updateUsername", cookies, payload: { username },
+		});
+		const available = update.json().user.username_available_at;
+		assert.ok(Math.abs(Date.parse(available) - Date.now() - 30 * 86400000) < 10000);
+		assert.equal((await rename(" TESTER ")).json().user.username_available_at, available);
+		assert.equal((await rename("next_name")).json().availableAt, available);
+		assert.equal((await rename(42)).statusCode, 400);
+		await db("users").where({ id: other }).update({username: "reserved"});
+		await db("users").where({ id }).update({username_available_at: db.fn.now()});
+		assert.equal((await rename("Reserved")).json().error, "USERNAME_TAKEN");
+		const concurrent = await Promise.all([rename("new_name"), rename("second_name")]);
+		assert.deepEqual(concurrent.map(r=>r.statusCode).sort(), [200,409]);
+		assert.equal((await app.inject({ url: "/api/me", cookies })).json().user.username,
+			concurrent.find(r=>r.statusCode===200).json().user.username);
 		const rejected = await app.inject({
 			method: "POST", url: "/api/publishPreset", cookies,
 			payload: { name: "Invalid", pipeline: '[{"filter":"bnw","params":{"typo":1}}]' },

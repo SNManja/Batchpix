@@ -1,21 +1,20 @@
-export async function userWithUsername(db, username) {
-	const row = await db("users")
-		.select("id")
-		.whereRaw("lower(username) = lower(?)", [username])
-		.first();
-
-	return !!row;
-}
-
-export async function setUsernameOnce(db, userId, username) {
-	const rows = await db("users")
-		.where({ id: userId })
-		.whereNull("username")
-		.update({ username })
-		.returning(["id", "email", "username", "created_at"]);
-
-	if (!rows?.length) {
-		throw new Error("USERNAME_ALREADY_SET");
-	}
-	return rows[0];
+export async function changeUsername(db, id, username) {
+	// Lock this account until the check and write finish, including concurrent tabs.
+	return db.transaction(async (trx) => {
+		const user = await trx("users").where({ id }).forUpdate().first();
+		if (!user) return null;
+		if (user.username === username) return { user };
+		const [{ now }] = await trx.select(trx.raw("clock_timestamp() as now"));
+		if (user.username_available_at > now) {
+			return { error: "USERNAME_COOLDOWN", availableAt: user.username_available_at };
+		}
+		const [updated] = await trx("users")
+			.where({ id })
+			.update({
+				username,
+				username_available_at: trx.raw("clock_timestamp() + interval '720 hours'"),
+			})
+			.returning("*");
+		return { user: updated };
+	});
 }

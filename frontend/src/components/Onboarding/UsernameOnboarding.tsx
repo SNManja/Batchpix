@@ -1,159 +1,118 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { updateUsername } from "../../api/auth";
+import type { User } from "../../types";
 import "./UsernameOnboarding.css";
 
-type UsernameOnboardingProps = {
-	open: boolean;
-	onUsernameSaved: (username: string) => void;
+type Props = {
+	user: User;
+	onUsernameSaved: (user: User) => void;
+	onCancel: () => void;
 };
 
-export function UsernameOnboarding({
-	open,
-	onUsernameSaved,
-}: UsernameOnboardingProps) {
-	const [username, setUsername] = useState("");
-	const [error, setError] = useState<string | null>(null);
-	const [isSaving, setIsSaving] = useState(false);
+export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
+	const dialog = useRef<HTMLDialogElement>(null);
+	const [username, setUsername] = useState(user.username ?? "");
+	const [error, setError] = useState("");
+	const [saving, setSaving] = useState(false);
+	const [availableAt, setAvailableAt] = useState(() => {
+		const date = new Date(user.username_available_at ?? 0);
+		return date.getTime() > Date.now() ? date : null;
+	});
+	const normalized = username.trim().toLowerCase();
 
 	useEffect(() => {
-		if (!open) {
-			setUsername("");
-			setError(null);
-			setIsSaving(false);
-		}
-	}, [open]);
+		const modal = dialog.current!;
+		modal.showModal();
+		return () => modal.close();
+	}, []);
 
-	if (!open) return null;
+	useEffect(() => {
+		if (!availableAt) return;
+		// A 30-day wait exceeds the maximum delay of a single browser timer.
+		const timer = window.setInterval(() => {
+			if (Date.now() >= availableAt.getTime()) setAvailableAt(null);
+		}, 1000);
+		return () => clearInterval(timer);
+	}, [availableAt]);
 
-	function validateUsername(rawValue: string): string | null {
-		const value = rawValue.trim().toLowerCase();
-
-		if (!value) {
-			return "Username is required.";
-		}
-
-		if (value.length < 3 || value.length > 30) {
-			return "Username must be 3–30 characters.";
-		}
-
-		if (!/^[a-z0-9_]+$/.test(value)) {
-			return "Only letters, numbers, and underscores (_) are allowed.";
-		}
-
-		return null;
-	}
-
-	async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-
-		const normalized = username.trim().toLowerCase();
-		const validationError = validateUsername(normalized);
-
-		if (validationError) {
-			setError(validationError);
+	async function submit(event: FormEvent) {
+		event.preventDefault();
+		if (saving || availableAt || normalized === user.username) return;
+		if (!/^[a-z0-9_]{3,30}$/.test(normalized)) {
+			setError("Use 3–30 letters, numbers or underscores.");
 			return;
 		}
-
-		setIsSaving(true);
-		setError(null);
-
+		setSaving(true);
+		setError("");
 		try {
-			//const response =
-			await updateUsername(normalized);
-
-			// Si tu backend devuelve algo útil, podrías usarlo.
-			// Por ahora alcanza con asumir éxito si no tiró error.
-			onUsernameSaved(normalized);
-		} catch (err: unknown) {
-			console.error("Failed to update username", err);
-
-			// Si después querés, acá podés parsear mejor el error del backend.
-			setError("Could not save username. It may already be taken.");
+			onUsernameSaved(await updateUsername(normalized));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Could not save username.");
 		} finally {
-			setIsSaving(false);
+			setSaving(false);
 		}
 	}
 
 	return (
-		<div className="username-onboarding-backdrop" role="presentation">
-			<div
-				className="username-onboarding-modal"
-				role="dialog"
-				aria-modal="true"
-				aria-labelledby="username-onboarding-title"
-				aria-describedby="username-onboarding-desc"
-			>
-				<div className="username-onboarding-modal__header">
-					<h3
-						id="username-onboarding-title"
-						className="username-onboarding-modal__title"
-					>
-						Set your username
-					</h3>
-				</div>
-
-				<form
-					className="username-onboarding-modal__form"
-					onSubmit={handleSubmit}
-				>
-					<div
-						id="username-onboarding-desc"
-						className="username-onboarding-modal__requirements"
-					>
-						<div className="username-onboarding-modal__requirements-title">
-							Username requirements
-						</div>
-
-						<ul className="username-onboarding-modal__requirements-list">
-							<li>Between 3 and 30 characters</li>
-							<li>Only letters, numbers, and underscores</li>
-							<li>Must be unique</li>
-							<li>Case-insensitive, saved in lowercase</li>
-							<li>Can only be set once</li>
-						</ul>
-					</div>
-
-					<div className="username-onboarding-modal__field">
-						<label
-							htmlFor="username-onboarding-input"
-							className="username-onboarding-modal__label"
-						>
-							Username
-						</label>
-
-						<input
-							id="username-onboarding-input"
-							type="text"
-							autoComplete="username"
-							minLength={3}
-							maxLength={30}
-							placeholder="Enter a username here..."
-							className="username-onboarding-modal__input"
-							value={username}
-							onChange={(e) => setUsername(e.target.value)}
-							disabled={isSaving}
-							required
-							autoFocus
-						/>
-
-						{error && (
-							<p className="username-onboarding-modal__error">
-								{error}
-							</p>
-						)}
-					</div>
-
-					<div className="username-onboarding-modal__actions">
-						<button
-							type="submit"
-							className="username-onboarding-modal__submit"
-							disabled={isSaving}
-						>
-							{isSaving ? "Saving..." : "Save"}
-						</button>
-					</div>
-				</form>
+		<dialog
+			ref={dialog}
+			className="username-onboarding-modal"
+			aria-labelledby="username-title"
+			onCancel={(event) => {
+				if (!user.username || saving) event.preventDefault();
+				else onCancel();
+			}}
+		>
+			<div className="username-onboarding-modal__header">
+				<h3 id="username-title" className="username-onboarding-modal__title">
+					{user.username ? "Change username" : "Set your username"}
+				</h3>
 			</div>
-		</div>
+			<form className="username-onboarding-modal__form" onSubmit={submit}>
+				<div className="username-onboarding-modal__requirements" id="username-info">
+					{availableAt
+						? "You can change your username on " + availableAt.toLocaleString()
+						: "Choose a unique name with 3–30 letters, numbers or underscores. Names are saved in lowercase. After saving, you’ll need to wait 30 days to change it again."}
+				</div>
+				<label
+					className="username-onboarding-modal__label username-onboarding-modal__field"
+					htmlFor="username"
+				>
+					Username
+				</label>
+				<input
+					id="username"
+					className="username-onboarding-modal__input"
+					autoComplete="username"
+					aria-describedby="username-info"
+					value={username}
+					autoFocus
+					required
+					maxLength={30}
+					disabled={saving || !!availableAt}
+					onChange={(e) => setUsername(e.target.value)}
+				/>
+				{error && (
+					<p role="alert" className="username-onboarding-modal__error">
+						{error}
+					</p>
+				)}
+				<div className="username-onboarding-modal__actions">
+					{user.username && (
+						<button type="button" className="btn" disabled={saving} onClick={onCancel}>
+							{availableAt ? "Close" : "Cancel"}
+						</button>
+					)}
+					{!availableAt && (
+						<button
+							className="username-onboarding-modal__submit"
+							disabled={saving || !normalized || normalized === user.username}
+						>
+							{saving ? "Saving…" : "Save"}
+						</button>
+					)}
+				</div>
+			</form>
+		</dialog>
 	);
 }

@@ -397,6 +397,8 @@ See the [batch memory study](benchmarks/memory-management-improvements/README.md
 
 Google sign-in uses browser redirects. Fastify exchanges the authorization code with Google, verifies the ID token and sets a session cookie. The React app uses the API to load the signed-in user's profile and browse presets.
 
+Use **Change username** in the account menu to rename a profile. Saving a new name starts a 30-day wait. Accounts created before this change can rename immediately. The server checks the date and keeps the account ID, login and published presets intact.
+
 ```mermaid
 sequenceDiagram
     participant UI as Browser

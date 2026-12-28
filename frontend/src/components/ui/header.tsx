@@ -7,6 +7,7 @@ type HeaderProps = {
 	authStatus: AuthStatus;
 	user: User | null;
 	onLogout: () => void;
+	onChangeUsername: () => void;
 	onOpenPresets: () => void;
 };
 
@@ -14,6 +15,7 @@ export function Header({
 	authStatus,
 	user,
 	onLogout,
+	onChangeUsername,
 	onOpenPresets,
 }: HeaderProps) {
 	const displayName = user?.username || user?.email || "User";
@@ -51,6 +53,13 @@ export function Header({
 						<div id="account-panel" popover="auto">
 							<strong>{displayName}</strong>
 							{user?.email && user.email !== displayName && <span>{user.email}</span>}
+							<button type="button" className="btn header-tool" popoverTarget="account-panel"
+								popoverTargetAction="hide" onClick={onChangeUsername}>
+								<svg viewBox="0 0 20 20" aria-hidden="true">
+									<path d="M3 13 14 2l4 4L7 17l-5 1zM11 5l4 4" />
+								</svg>
+								Change username
+							</button>
 							<button type="button" className="btn header-tool" popoverTarget="account-panel"
 								popoverTargetAction="hide" onClick={onLogout}>
 								<svg viewBox="0 0 20 20" aria-hidden="true">

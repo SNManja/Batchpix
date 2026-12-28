@@ -1,22 +1,14 @@
-.username-onboarding-backdrop {
-	position: fixed;
-	inset: 0;
-	z-index: 1000;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 16px;
-	background: rgba(0, 0, 0, 0.65);
-}
+.username-onboarding-modal::backdrop { background: #000a; }
 
 .username-onboarding-modal {
-	width: 100%;
+	width: calc(100% - 32px);
+	padding: 0;
 	max-width: 460px;
 	background: var(--bg);
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	border-radius: 16px;
 	color: var(--text);
-	overflow: hidden;
+	overflow: auto;
 }
 
 .username-onboarding-modal__header {
@@ -39,20 +31,6 @@
 	border-radius: 12px;
 	background: rgba(255, 255, 255, 0.03);
 	border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.username-onboarding-modal__requirements-title {
-	font-size: 12px;
-	font-weight: 600;
-	margin-bottom: 8px;
-}
-
-.username-onboarding-modal__requirements-list {
-	margin: 0;
-	padding-left: 18px;
-	font-size: 12px;
-	line-height: 1.5;
-	color: var(--text-muted);
 }
 
 .username-onboarding-modal__field {
@@ -91,6 +69,7 @@
 	margin-top: 16px;
 	display: flex;
 	justify-content: flex-end;
+	gap: 12px;
 }
 
 .username-onboarding-modal__submit {

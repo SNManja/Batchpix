@@ -1,8 +1,5 @@
 import { findUserByID } from "../repos/user.repository.js";
-import {
-	setUsernameOnce,
-	userWithUsername,
-} from "../services/user.services.js";
+import { changeUsername } from "../services/user.services.js";
 
 export async function me(request, reply) {
 	const { db } = request.server;
@@ -19,44 +16,19 @@ export async function me(request, reply) {
 }
 
 export async function updateUsername(request, reply) {
-	const { db } = request.server;
-
+	const value = request.body?.username;
+	const username = typeof value === "string" ? value.trim().toLowerCase() : "";
+	if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+		return reply.code(400).send({ error: "Invalid username" });
+	}
 	try {
-		const user = await findUserByID(db, request.user.id);
-		if (!user) return reply.code(401).send({ error: "Unauthorized" });
-		if (user.username)
-			return reply
-				.code(409)
-				.send({ error: "Username already set in this user" });
-
-		const { username } = request.body;
-		if (!username) return reply.code(400).send({ error: "Bad Request" });
-
-		const normalized = username.trim().toLowerCase();
-		if (normalized.length < 3 || normalized.length > 30) {
-			return reply.code(400).send({ error: "Invalid username length" });
-		}
-
-		if (!/^[a-z0-9_]+$/i.test(normalized))
-			return reply.code(400).send({ error: "Invalid username format" });
-
-		if (await userWithUsername(db, normalized)) {
-			return reply.code(409).send({ error: "USERNAME_TAKEN" });
-		}
-
-		const updatedUser = await setUsernameOnce(db, user.id, normalized);
-
-		return reply.send({ user: updatedUser });
+		const result = await changeUsername(request.server.db, request.user.id, username);
+		if (!result) return reply.code(401).send({ error: "Unauthorized" });
+		return reply.code(result.error ? 409 : 200).send(result);
 	} catch (err) {
-		// Postgres unique violation
 		if (err?.code === "23505") {
 			return reply.code(409).send({ error: "USERNAME_TAKEN" });
 		}
-		// Si tu servicio tira un error propio de "already set"
-		if (err?.message === "USERNAME_ALREADY_SET") {
-			return reply.code(409).send({ error: "USERNAME_ALREADY_SET" });
-		}
-
 		request.log.error("PATCH /me/updateUsername failed");
 		return reply.code(500).send({ error: "Internal server error" });
 	}

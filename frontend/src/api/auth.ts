@@ -1,3 +1,4 @@
+import type { User } from "../types";
 /*
 Backend api list
 	- "/api/auth/:provider/start"
@@ -34,11 +35,13 @@ export async function updateUsername(username: string) {
 		body: JSON.stringify({ username }),
 	});
 
-	if (!res.ok) {
-		throw new Error(`PATCH /api/me/updateUsername failed: ${res.status}`);
+	const data = await res.json();
+	if (res.ok) return data.user as User;
+	if (data.error === "USERNAME_TAKEN") throw new Error("That username is already taken.");
+	if (data.error === "USERNAME_COOLDOWN") {
+		throw new Error("You can change your username on " + new Date(data.availableAt).toLocaleString());
 	}
-
-	return res.json();
+	throw new Error("Could not save username. Please try again.");
 }
 
 export async function logout() {

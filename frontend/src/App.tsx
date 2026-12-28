@@ -41,6 +41,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 	const [authStatus, setAuthStatus] = useState<AuthStatus>(features.authentication ? "loading" : "unauthenticated");
 	const [user, setUser] = useState<User | null>(null);
+	const [editingUsername, setEditingUsername] = useState(false);
 	const needsUsernameOnboarding =
 		authStatus === "authenticated" && !user?.username;
 
@@ -51,13 +52,6 @@ function App({ engine }: { engine: EngineModule }) {
 			setSelectedImageId(images[index + 1]?.id ?? images[index - 1]?.id ?? null);
 		}
 		return true;
-	}
-
-	function handleUsernameSaved(username: string) {
-		setUser((prev) => {
-			if (!prev) return prev;
-			return { ...prev, username };
-		});
 	}
 
 	async function handleLogout() {
@@ -105,6 +99,7 @@ function App({ engine }: { engine: EngineModule }) {
 			<Header
 				authStatus={authStatus}
 				user={user}
+				onChangeUsername={() => setEditingUsername(true)}
 				onLogout={handleLogout}
 				onOpenPresets={() => setActiveModal({ type: "presets" })}
 			/>
@@ -156,10 +151,16 @@ function App({ engine }: { engine: EngineModule }) {
 				onPresetApply={handlePresetApply}
 				editorRef={editorRef}
 			/>
-			<UsernameOnboarding
-				open={needsUsernameOnboarding}
-				onUsernameSaved={handleUsernameSaved}
-			/>
+			{user && (needsUsernameOnboarding || editingUsername) && (
+				<UsernameOnboarding
+					user={user}
+					onCancel={() => setEditingUsername(false)}
+					onUsernameSaved={updated => {
+						setUser(updated);
+						setEditingUsername(false);
+					}}
+				/>
+			)}
 		</div>
 	);
 }
