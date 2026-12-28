@@ -151,5 +151,21 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		await live.click();
 		assert.equal(await warning.count(), 0);
 	});
+	await t.test("Swapping a color pair schedules a single batch", async () => {
+		await page.evaluate(() => { window.pauseAt = null; });
+		await edit({ pipeline: [{ filter: "duotone" }] });
+		await click("Friendly");
+		const live = page.getByRole("switch", { name: "Live preview" });
+		await live.click();
+		await page.waitForTimeout(500);
+		await idle();
+		const before = await page.evaluate(() => trace.validated);
+		await page.getByRole("button", { name: /Swap colors/ }).click();
+		await page.waitForFunction(n => trace.validated > n, before);
+		await idle();
+		await page.waitForTimeout(450);
+		assert.equal(await page.evaluate(() => trace.validated), before + 1);
+		await live.click();
+	});
 	assert.deepEqual(errors, []);
 });

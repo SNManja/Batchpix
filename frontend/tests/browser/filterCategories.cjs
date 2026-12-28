@@ -32,10 +32,18 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	}
 	const floyd = page.locator(".friendly-title").filter({ hasText: "Floyd-Steinberg" });
 	if (await floyd.getAttribute("aria-expanded") === "false") await floyd.click();
-	const seed = page.locator(".friendly-card").filter({ has: floyd }).getByLabel("seed", { exact: true });
-	assert.equal(await seed.inputValue(), "0");
+	const card = page.locator(".friendly-card").filter({ has: floyd });
+	const mode = card.getByLabel("seed mode");
+	assert.equal(await mode.inputValue(), "random");
+	await mode.selectOption("fixed");
+	const seed = card.getByLabel("seed", { exact: true });
+	assert.equal(await seed.inputValue(), "1");
 	await seed.fill("42");
 	await seed.blur();
+	await mode.selectOption("random");
+	await mode.selectOption("fixed");
+	assert.equal(await seed.inputValue(), "42");
+	await card.getByLabel("noise", { exact: true }).fill("0.1");
 	const flip = page.locator(".friendly-title").filter({ hasText: "Flip" });
 	if (await flip.getAttribute("aria-expanded") === "false") await flip.click();
 	const direction = page.getByLabel("direction", { exact: true });
@@ -59,5 +67,98 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 		await search.fill(label);
 		await click("Copy JSON");
 		assert.equal(await page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()).filter), id);
+	}
+});
+
+test("Friendly edits colors, seeds and gradients without rewriting untouched preset values", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(8000);
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	const field = name => page.getByLabel(name, { exact: true });
+	const original = [0.123456789, 0.02, 0.4];
+	const preset = { pipeline: [
+		{ filter: "duotone", params: { shadows: original, highlights: [1, 1, 1] } },
+		{ filter: "whiteBalance" }, { filter: "filmGrain" }, { filter: "alphaBlending" },
+	] };
+	await field("Filter").waitFor();
+	await click("JSON");
+	const editor = page.locator(".cm-content");
+	await editor.click();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText(JSON.stringify(preset));
+	async function read() {
+		await click("JSON");
+		await editor.click();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.press("ControlOrMeta+c");
+		return page.evaluate(async () => JSON.parse(await navigator.clipboard.readText()));
+	}
+	await click("Friendly");
+	assert.equal(await page.locator(".hint-color .parameter-label").first().innerText(), "shadows");
+	await field("shadows HEX").focus();
+	assert.deepEqual(await read(), preset);
+	await click("Friendly");
+	await field("highlights HEX").fill("#808000");
+	await page.getByRole("button", { name: /Swap colors/ }).click();
+	assert.equal(await field("shadows color").inputValue(), "#808000");
+	await field("temperature slider").press("ArrowRight");
+	assert.equal(await field("temperature").inputValue(), "0.01");
+	await click("Reset temperature");
+	await field("tint").fill("-0.12345");
+	assert.equal(await field("seed").inputValue(), "1");
+	await click("Generate another fixed seed");
+	const rolled = Number(await field("seed").inputValue());
+	assert.ok(rolled > 1 && rolled <= 2147483647);
+	assert.equal(await page.locator(".friendly-array .dial").count(), 3);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		assert.ok(await page.locator(".friendly-hint").evaluateAll(rows =>
+			rows.length === 5 && rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const { pipeline } = await read();
+	const half = (128 / 255) ** 2.2;
+	assert.deepEqual(pipeline[0].params, { shadows: [half, half, 0], highlights: original });
+	assert.deepEqual(pipeline[1].params, { temperature: 0, tint: -0.12345 });
+	assert.deepEqual(pipeline[2].params, { seed: rolled });
+});
+
+test("Unknown, missing and incompatible presentation hints keep numeric controls", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(8000);
+	await page.route("**/wasm/engine.js", async route => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: await response.text() + `
+			if (typeof window !== "undefined") {
+				const factory = createEngine;
+				createEngine = async options => {
+					const engine = await factory(options);
+					const call = engine.ccall;
+					engine.ccall = (...args) => {
+						const raw = call(...args);
+						if (args[0] !== "get_filter_registry_json") return raw;
+						const catalog = JSON.parse(raw);
+						delete catalog.whiteBalance.params.temperature.uiHint;
+						catalog.whiteBalance.params.tint.uiHint = "future";
+						catalog.filmGrain.params.seed.uiHint = "color";
+						return JSON.stringify(catalog);
+					};
+					return engine;
+				};
+			}` });
+	});
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	for (const id of ["whiteBalance", "filmGrain"]) {
+		await page.getByLabel("Filter", { exact: true }).selectOption(id);
+		await page.getByRole("button", { name: "+ Add filter", exact: true }).click();
+	}
+	for (const name of ["temperature", "tint", "seed"]) {
+		await page.getByRole("spinbutton", { name: name + " dial" }).waitFor();
 	}
 });

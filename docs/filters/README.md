@@ -71,7 +71,7 @@ Set `gamma` from 0.1 to 5. The default 1 is neutral. Each channel becomes `sign(
 
 ### White Balance · `whiteBalance`
 
-Both controls run from −1 to 1 and default to 0. Increase `temperature` for warmer colors and decrease it for cooler colors. Positive `tint` adds magenta, negative adds green. These are relative adjustments in linear RGB. They have no Kelvin calibration. Start with a neutral gray object and adjust in small increments. Strong corrections can push highlights above 1.
+Use the colored sliders or enter exact values. Click ↺ to reset one control. Both controls run from −1 to 1 and default to 0. Increase `temperature` for warmer colors and decrease it for cooler colors. Positive `tint` adds magenta, negative adds green. These are relative adjustments in linear RGB. They have no Kelvin calibration. Start with a neutral gray object and adjust in small increments. Strong corrections can push highlights above 1.
 
 ```json
 {"pipeline":[{"filter":"whiteBalance","params":{"temperature":0.2,"tint":-0.05}}]}
@@ -183,6 +183,8 @@ Rounds each channel to the nearest level, then passes its error to unprocessed n
 
 `amount` ranges from 0 (plain rounding) to 1 (default, full diffusion). `noise` defaults to 0. A value of 0.1 randomly scales each pixel’s outgoing error by a factor between 0.9 and 1.1. This has no effect at zero amount. Keep `noise` between 0 and 1. Larger values can reverse the direction of the error and trigger a warning.
 
+In Friendly, choose **Random** or **Fixed**. The die picks a different fixed seed. Film Grain and Atkinson use the same control.
+
 With noise enabled, omit `seed` or set it to 0 for fresh noise each run. Choose an integer from 1 to 2147483647 to repeat a pattern. The generator restarts for each image, so changing batch order does not change its output. Try the example twice with 42, then switch to 43. The seed has no effect when `noise` or `amount` is zero.
 
 ```json
@@ -240,6 +242,8 @@ Add uniform noise in gamma-encoded space, clip to [0, 1] and return to linear li
 ```
 
 ### Duotone · `duotone`
+
+Click a swatch or enter a six-digit HEX color starting with #. **Swap colors** exchanges both endpoints. Friendly converts display colors to linear RGB with gamma 2.2 and preserves untouched values.
 
 Interpolate by weighted gray between `shadows` (default [0.02, 0.05, 0.2]) and `highlights` (default [1, 0.65, 0.1]). Both use linear RGB components in [0, 1]. Adjust `amount` from 0 (input) to 1 (full mapping, default).
 

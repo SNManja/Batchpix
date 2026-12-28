@@ -5,6 +5,8 @@ import { createFilterStep, getFilterCategories, type Filter } from "../../../fil
 import type { Step } from "../../../hooks/usePipelineEditor";
 import { ParameterControl } from "./ParameterControl";
 import { useCardReorder } from "./useCardReorder";
+import { ColorPair } from "./controls/ColorControl";
+import { isColor } from "./controls/color";
 import "./FriendlyEditor.css";
 
 type Props = {
@@ -33,6 +35,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	const info = useEditorTooltip(filter?.description);
 	const defaults = filter && createFilterStep(filter).params;
 	const params = step.params ?? {};
+	const values = { ...defaults, ...params };
 	const extra = Object.keys(params).filter(key => !Object.hasOwn(defaults ?? {}, key));
 
 	return (
@@ -82,12 +85,23 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 					{!filter ? <p>Unknown filter. Edit in JSON.</p> : (
 						<>
 							{!filter.params.length && <p>{filter.description}</p>}
-							{filter.params.map(param => (
+							{[...filter.params].sort((a, b) => Number(!!b.pairWith) - Number(!!a.pairWith)).map(param => (
 								<ParameterControl key={param.name} param={param} initial={defaults?.[param.name]}
-									value={Object.hasOwn(params, param.name) ? params[param.name] : defaults?.[param.name]}
+									value={values[param.name]}
 									onChange={value => onEdit({ ...step, params: { ...params, [param.name]: value } })}
 								/>
 							))}
+							{filter.params.map(first => {
+								if (!first.pairWith) return null;
+								const second = filter.params.find(p => p.name === first.pairWith);
+								if (!second || first === second) return null;
+								const start = values[first.name], end = values[second.name];
+								if (!isColor(first, start) || !isColor(second, end)) return null;
+								return <ColorPair key={first.name} start={start} end={end}
+									onSwap={() => onEdit({ ...step, params: {
+										...params, [first.name]: end, [second.name]: start,
+									} })} />;
+							})}
 							{!!extra.length && <p>Edit in JSON: {extra.join(", ")}</p>}
 						</>
 					)}

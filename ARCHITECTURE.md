@@ -178,10 +178,15 @@ La conversión usa la misma lectura RGB en coma flotante y la misma escritura qu
 
 ### Parámetros y tarjetas
 
-[ParameterControl](frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) decide el control según los metadatos y el valor recibido. Los tooltips de [ParameterLabel](frontend/src/components/Pipeline/FriendlyEditor/ParameterLabel.tsx) se muestran fuera de la lista desplazable mediante un portal.
+Los tooltips de [ParameterLabel](frontend/src/components/Pipeline/FriendlyEditor/ParameterLabel.tsx) se muestran fuera de la lista desplazable mediante un portal.
+
+[ParameterControl](frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) consulta primero `uiHint` en el catálogo WASM. Si falta o es incompatible, elige el control por tipo y restricción. Solo los valores se guardan en la pipeline. [FriendlyEditor](frontend/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) resuelve `pairWith` dentro de la misma tarjeta y actualiza ambos extremos en una edición para Live preview.
 
 | Parámetro | Comportamiento |
 |---|---|
+| `color` | Muestra y HEX con gamma 2,2. Conserva el RGB lineal original hasta una edición válida. |
+| `seed` | Random guarda 0. Fixed usa un entero positivo. El dado elige otro valor fijo. |
+| `gradientSlider` | Usa los colores de `gradient` y los límites del parámetro. Admite teclado, entrada numérica y restablecimiento. |
 | Entero o decimal | [Knob SVG](frontend/src/components/Pipeline/FriendlyEditor/Knob.tsx) y entrada numérica. El dial tiene recorrido acotado cuando hay dos extremos y giro continuo en los demás casos. Aplica límites y pasos declarados, incluidos los impares de `blur.size`. |
 | Booleano | Interruptor compartido con el resto de la interfaz. |
 | Texto con `allowedValues` | Selector con las opciones del registro. |
