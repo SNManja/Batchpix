@@ -1,6 +1,8 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is an open-source image processing tool designed around three principles: ease of use, high performance, and shareability.** Create reusable filter pipelines through an intuitive visual interface or fine-tune them directly in JSON. Apply them to entire batches of images, convert between formats, and share your creations with the community. Powered by a multithreaded C++17 engine compiled to WebAssembly, Batchpix runs directly in your browser without installation or image uploads, while also supporting native command-line execution.
+**Batchpix is an image processing tool designed around three principles: ease of use, high performance, and shareability.** Create reusable filter pipelines through an intuitive visual interface or fine-tune them directly in JSON. Apply them to entire batches of images, convert between formats, and share your creations with the community. Powered by a multithreaded C++17 engine compiled to WebAssembly, Batchpix runs directly in your browser without installation or image uploads, while also supporting native command-line execution.
+
+All rights reserved. See [LICENSE](LICENSE) for the terms governing the source code and hosted application.
 
 <p align="center">
   <a href="https://snmanja.github.io/Batchpix/"><strong>Live demo</strong></a> ·
