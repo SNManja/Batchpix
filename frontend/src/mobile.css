@@ -1,0 +1,125 @@
+.mobile-compare, .mobile-back, .pipeline-launcher { display: none; }
+
+/* The editor stays mounted so switching views preserves the pipeline and live preview. */
+@media (max-width: 720px), (max-width: 900px) and (max-height: 500px) {
+	.app-shell {
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+		min-height: 0;
+	}
+	.app-header { flex: none; padding: 4px 8px; gap: 4px; }
+	.workspace {
+		flex: 1;
+		min-height: 0;
+		position: relative;
+		grid-template-rows: minmax(0, 1fr);
+	}
+	.pipeline-launcher {
+		position: absolute;
+		right: 0;
+		top: 50%;
+		transform: translateY(-50%);
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		writing-mode: vertical-rl;
+		min-width: 44px;
+		padding: 14px 10px;
+		border: 1px solid #628bb7;
+		border-right: none;
+		border-radius: 12px 0 0 12px;
+		color: #fff;
+		background: #294c70ed;
+		font: 600 13px system-ui;
+		box-shadow: 0 3px 14px #0005;
+	}
+	#pipeline-panel {
+		position: fixed;
+		inset: 0;
+		z-index: 200;
+		height: 100dvh;
+		visibility: hidden;
+		transform: translateX(100%);
+		pointer-events: none;
+	}
+	#pipeline-panel[data-open="true"] {
+		visibility: visible;
+		transform: none;
+		pointer-events: auto;
+	}
+	.app-shell:has(#pipeline-panel[data-open="true"]) :is(.app-header, .batch-panel, .pipeline-launcher) {
+		visibility: hidden;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		#pipeline-panel { transition: transform 220ms ease, visibility 0s 220ms; }
+		#pipeline-panel[data-open="true"] { transition-delay: 0s; }
+	}
+	.workspace .panel-header { padding: 3px 8px; gap: 4px; }
+	.workspace .panel-toolbar { gap: 4px; }
+	.workspace .btn, .app-header .btn { min-height: 38px; padding-inline: 8px; }
+	.batch-panel h2, #pipeline-panel h2 { display: none; }
+	.panel-subtitle { font-size: 11px; }
+	.batch-panel .panel-toolbar { margin-left: auto; }
+	.image-viewer { flex-direction: column; }
+	.viewer-stage { grid-template-columns: 1fr; min-height: 0; }
+	.viewer-card-title, [data-preview="result"] .viewer-card:first-child,
+	[data-preview="original"] .viewer-card:last-child { display: none; }
+	.mobile-compare { display: flex; flex: none; background: var(--panel-strong); }
+	.mobile-compare button, .mobile-back {
+		border: none;
+		background: transparent;
+		color: var(--text-muted);
+		font: inherit;
+		font-weight: 600;
+		min-height: 38px;
+	}
+	.mobile-compare button { flex: 1; border-bottom: 2px solid transparent; }
+	.mobile-compare button[aria-pressed="true"] {
+		color: var(--accent);
+		border-color: currentColor;
+		background: #4fc1ff0c;
+	}
+	.mobile-compare button:disabled { opacity: .55; }
+	.image-strip { min-height: 44px; padding: 3px 6px; }
+	.image-chip .thumb { min-height: 36px; }
+	.mobile-back { display: flex; align-items: center; gap: 5px; color: var(--accent); min-height: 44px; }
+	#pipeline-panel .status-pill { display: none; }
+	#pipeline-panel .editor-mode button, #pipeline-panel .panel-toolbar .btn { min-height: 38px; }
+	#pipeline-panel .panel-toolbar .btn { width: 36px; }
+	.friendly-add, .friendly-output { padding: 5px 8px; }
+	.friendly-editor .friendly-add select, .friendly-output select { height: 40px; }
+	.friendly-card header button { min-width: 36px; min-height: 38px; }
+	.friendly-editor input, .friendly-editor select, .pipeline-editor .cm-content { font-size: 16px; }
+	.friendly-fields { padding: 8px 10px; }
+	.pipeline-footer {
+		padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+		gap: 4px;
+	}
+	.pipeline-footer > div { width: auto; flex: 1; max-width: 210px; }
+	.pipeline-footer .btn { min-height: 42px; }
+	.live-preview { min-height: 42px; font-size: 12px; }
+	.friendly-output select { max-width: 60%; width: 216px; font-size: 14px; }
+	.friendly-output label { gap: 4px; }
+	.header-user { display: none; }
+	.batch-panel .panel-title-block { flex: 1; min-width: 0; }
+	.batch-panel .panel-subtitle { white-space: normal; }
+}
+@media (max-width: 370px) {
+	.app-title img, .header-actions .header-divider, .editor-mode svg { display: none; }
+	.app-header .header-actions { gap: 0; }
+	.app-title { font-size: 14px; gap: 4px; }
+	.workspace .btn, .app-header .btn { padding-inline: 6px; }
+	.workspace .panel-header { padding-inline: 5px; }
+	.mobile-back { padding-inline: 2px; }
+	.friendly-output select { font-size: 12px; padding-inline: 3px; }
+	.friendly-fields { padding-inline: 6px; }
+}
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+	.workspace .batch-panel .panel-body { flex-direction: row; }
+	.image-strip { width: 25%; height: calc(100% - 56px); flex-direction: column; overflow-y: auto; }
+	.image-chip { width: 100%; justify-content: space-between; }
+	.image-viewer { min-width: 0; }
+	.pipeline-launcher { top: auto; bottom: 6px; right: 6px; width: calc(25% - 12px); justify-content: center; writing-mode: horizontal-tb;
+		transform: none; border: 1px solid #628bb7; border-radius: 8px; padding: 10px 12px; }
+}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import type { EngineStatus, ImageItem } from "../../types";
 import ImageSlot from "./ImageSlot";
@@ -26,10 +27,17 @@ export function ImageViewer({
 	const result = useImagePreview(imagePresentation.processed);
 
 	const { name, processedName, processed } = imagePresentation;
+	const [compareAgainst, setCompareAgainst] = useState<ImageItem["processed"]>(null);
+	const showResult = !!processed && compareAgainst !== processed;
 
 	return (
 		<div className="image-viewer">
-			<div className="viewer-stage">
+			<div className="mobile-compare" role="group" aria-label="Image comparison">
+				<button type="button" aria-pressed={!showResult} onClick={() => setCompareAgainst(processed)}>Original</button>
+				<button type="button" aria-pressed={showResult} disabled={!processed}
+					onClick={() => setCompareAgainst(null)}>Processed</button>
+			</div>
+			<div className="viewer-stage" data-preview={showResult ? "result" : "original"}>
 				<div className="viewer-card">
 					<PreviewTitle label="Original" path={name} />
 					<ImageSlot

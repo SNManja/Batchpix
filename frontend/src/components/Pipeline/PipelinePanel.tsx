@@ -68,6 +68,14 @@ export default function PipelinePanel({
 		setTiming(previous => ({ ...previous, slow: 0, ms: 0 }));
 	}
 
+	const [drawerOpen, setDrawerOpen] = useState(false);
+	const launcher = useRef<HTMLButtonElement>(null);
+	const back = useRef<HTMLButtonElement>(null);
+
+	function toggleDrawer(open: boolean) {
+		setDrawerOpen(open);
+		requestAnimationFrame(() => (open ? back : launcher).current?.focus({ preventScroll: true }));
+	}
 	const liveInfo = useEditorTooltip(
 		`Automatically processes all images ${liveDelay} ms after your last pipeline change. This updates the results available for download.`,
 	);
@@ -96,7 +104,7 @@ export default function PipelinePanel({
 		return () => window.clearTimeout(timer);
 	}, [live, busy, text, error, hasImages]);
 
-	function handleProcessClick() {
+	async function handleProcessClick() {
 		handled.current = text;
 		if (processing) {
 			onCancel();
@@ -107,7 +115,8 @@ export default function PipelinePanel({
 			showToast({ type: "warning", title: "Check your pipeline", message: error });
 			return;
 		}
-		handleEngineStart(text);
+		const elapsed = await handleEngineStart(text);
+		if (elapsed !== undefined && back.current?.offsetWidth) toggleDrawer(false);
 	}
 
 	function setLog() {
@@ -119,10 +128,29 @@ export default function PipelinePanel({
 	}
 
 	return (
-		<section id="pipeline-panel" className="panel">
+		<>
+		<button type="button" ref={launcher} className="pipeline-launcher"
+			aria-controls="pipeline-panel" aria-expanded={drawerOpen} onClick={() => toggleDrawer(true)}>
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+				<path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+				<circle cx="9" cy="7" r="2" /><circle cx="15" cy="17" r="2" />
+			</svg>
+			Pipeline
+		</button>
+		<section id="pipeline-panel" className="panel" data-open={drawerOpen}
+			onKeyDown={event => {
+				if (event.key === "Escape" && !event.defaultPrevented && drawerOpen && back.current?.offsetWidth)
+					toggleDrawer(false);
+			}}>
 			<div className="panel-header">
 				<div className="panel-title-block">
 					<h2>Pipeline</h2>
+					<button className="mobile-back" type="button" ref={back} onClick={() => toggleDrawer(false)}>
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+							<path d="M20 12H4m7-7-7 7 7 7" />
+						</svg>
+						Preview
+					</button>
 
 					<div className="status-pill">
 						<span className={`status-dot ${engineStatus}`} />
@@ -228,5 +256,6 @@ export default function PipelinePanel({
 				</div>
 			</div>
 		</section>
+		</>
 	);
 }

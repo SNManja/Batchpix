@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import "./workspace.css";
+import "./mobile.css";
 import { initEngine } from "./engineInitializers/initEngine";
 import { isDemo } from "./config";
 import { capabilities, startupIssues } from "./compatibility";

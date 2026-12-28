@@ -2,10 +2,16 @@ import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
+
+const compact = window.matchMedia("(max-width: 720px), (max-width: 900px) and (max-height: 500px)");
+function subscribeCompact(update: () => void) {
+	compact.addEventListener("change", update);
+	return () => compact.removeEventListener("change", update);
+}
 
 type ImagePanelProps = {
 	images: ImageItem[];
@@ -34,8 +40,9 @@ export default function ImagePanel({
 	onOpenClearModal,
 	onUploadFiles,
 }: ImagePanelProps) {
+	const mobile = useSyncExternalStore(subscribeCompact, () => compact.matches);
 	const selectedImage =
-		images.find((image) => image.id === selectedImageId) ?? null;
+		images.find((image) => image.id === selectedImageId) ?? (mobile ? images[0] : null);
 
 	const exporting = download.status;
 	const labels = { selecting: "Choosing destination…", checking: "Checking files…", reviewing: "Reviewing conflicts…" };
@@ -114,12 +121,12 @@ export default function ImagePanel({
 					{images.map((image) => (
 						<div
 							key={image.id}
-							className={image.id === selectedImageId ? "image-chip active" : "image-chip"}
+							className={image.id === selectedImage?.id ? "image-chip active" : "image-chip"}
 						>
 							<button
 								type="button"
 								className="thumb"
-								aria-pressed={image.id === selectedImageId}
+								aria-pressed={image.id === selectedImage?.id}
 								onClick={() => onSelectImage(image.id)}
 								title={image.name}
 							>
