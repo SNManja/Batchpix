@@ -116,6 +116,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Interfaz para móviles
 
+- [ ] Agregar flechas laterales para cambiar de foto en el visor móvil. En la primera versión se reportó que no funcionaban en pantalla completa. Probar ambos sentidos en un celular real, conservar la vista Original o Processed y evitar que la pestaña Pipeline intercepte los toques.
+
 - [ ] Diseñar una interfaz táctil que permita completar todo el flujo desde el celular. Adaptar la selección de imágenes, la edición y el reordenamiento de filtros en Friendly, la comparación entre original y resultado y la descarga del lote.
   - Probar el flujo en vertical y horizontal, con el teclado en pantalla. Verificar que las acciones principales sigan accesibles sin depender del hover, hacer zoom ni desplazar la página horizontalmente.
 
