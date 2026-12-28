@@ -104,14 +104,29 @@
 	.live-preview { min-height: 42px; font-size: 12px; }
 	.friendly-output select { max-width: 60%; width: 216px; font-size: 14px; }
 	.friendly-output label { gap: 4px; }
-	.header-user { display: none; }
+	.app-header, .app-header .header-actions { flex-wrap: nowrap; }
+	.app-header .header-actions { min-width: 0; margin-left: auto; }
+	.app-title, .header-actions .header-tool { flex-shrink: 0; }
+	.header-user { max-width: 36vw; }
 	.batch-panel .panel-title-block { flex: 1; min-width: 0; }
 	.batch-panel .panel-subtitle { white-space: normal; }
 }
-@media (max-width: 370px) {
-	.app-title img, .header-actions .header-divider, .editor-mode svg { display: none; }
-	.app-header .header-actions { gap: 0; }
+@media (max-width: 540px) {
+	.logout-label { display: none; }
+	.header-actions .header-auth { min-width: 44px; }
+}
+@media (max-width: 400px) {
 	.app-title { font-size: 14px; gap: 4px; }
+}
+@media (max-width: 339px) {
+	.brand-name { display: none; }
+}
+@media (max-width: 300px) {
+	.app-title img { display: none; }
+}
+@media (max-width: 370px) {
+	.header-actions .header-divider, .editor-mode svg { display: none; }
+	.app-header .header-actions { gap: 0; }
 	.workspace .btn, .app-header .btn { padding-inline: 6px; }
 	.workspace .panel-header { padding-inline: 5px; }
 	.mobile-back { padding-inline: 2px; }

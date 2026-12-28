@@ -31,9 +31,9 @@ export function Header({
 
 	return (
 		<header className="app-header">
-			<h1 className="app-title">
+			<h1 className="app-title" aria-label="Batchpix">
 				<img src={import.meta.env.BASE_URL + "batchpix-logo.svg"} width="36" height="36" alt="" />
-				Batchpix
+				<span className="brand-name">Batchpix</span>
 				{isDemo && (
 					<DemoHint className="demo-badge" message="Images are processed in your browser. Account and community features are available in the full version of Batchpix.">
 						DEMO
@@ -59,6 +59,8 @@ export function Header({
 					available={features.authentication}
 					explanation="Sign in to the full version of Batchpix to access your account."
 					className="btn header-tool header-auth"
+					aria-label={authStatus === "authenticated" ? "Logout" : undefined}
+					title={authStatus === "authenticated" ? "Logout" : undefined}
 					onClick={handleAuthClick}
 					disabled={authStatus === "loading"}
 				>
@@ -73,7 +75,7 @@ export function Header({
 					{authStatus === "loading"
 						? "Loading..."
 						: authStatus === "authenticated"
-							? "Logout"
+							? <span className="logout-label">Logout</span>
 							: "Login"}
 				</FeatureButton>
 			</div>
