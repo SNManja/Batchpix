@@ -1,3 +1,4 @@
+#include "registry/parameters.hpp"
 #include "pipeline/pipeline.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -90,4 +91,26 @@ TEST_CASE("Catalog filters reject invalid controls during pipeline construction"
     reject("whiteBalance", "tint", -2);
     reject("posterize", "depth", 1);
     reject("pixelate", "size", 0);
+}
+
+TEST_CASE("Presentation metadata survives cloning without changing parameter values", "[registry]") {
+    using namespace parameters;
+    REQUIRE(alpha.toJson().at("uiHint") == "auto");
+    REQUIRE(shadows.clone()->toJson().at("pairWith") == "highlights");
+    REQUIRE(highlights.toJson().at("uiHint") == "color");
+    REQUIRE_FALSE(highlights.toJson().contains("pairWith"));
+    for (const auto* seed : {&noiseSeed, &grainSeed}) {
+        const auto descriptor = seed->clone()->toJson();
+        REQUIRE(descriptor.at("uiHint") == "seed");
+        REQUIRE(descriptor.at("defaultValue") == seed->defaultValue());
+    }
+    for (const auto* slider : {&temperature, &tint}) {
+        const auto descriptor = slider->clone()->toJson();
+        REQUIRE(descriptor.at("uiHint") == "gradientSlider");
+        REQUIRE(descriptor.at("gradient").size() == 3);
+    }
+    const auto rule = temperature.restriction();
+    REQUIRE_THROWS_AS(FilterParameter<float>("bad", 0, "", rule, {UIHint::Seed}), std::invalid_argument);
+    REQUIRE_THROWS_AS(FilterParameter<float>("bad", 0, "", rule,
+        {UIHint::GradientSlider, {"#000000", "red"}}), std::invalid_argument);
 }

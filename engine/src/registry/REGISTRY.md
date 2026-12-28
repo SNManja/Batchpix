@@ -353,3 +353,17 @@ Neither component needs to recognize the name `alpha`.
    types and boundary values. Choose inputs that make a changed default visible.
 6. **Refresh the browser build.** Follow the [WASM build instructions](../../../ARCHITECTURE.md).
    Verify the new filter in Friendly and Help, and inspect the JSON it generates.
+
+## Presentation hints
+
+The optional last argument of `FilterParameter<T>` is a `ParameterUI`. Cloning a parameter copies its presentation. The registry exports `uiHint` alongside the existing type, default and restriction. These fields belong to the catalog only. Pipeline validation and processing still use the typed value.
+
+| Constructor argument | JSON hint | Friendly control |
+|---|---|---|
+| Omitted | `auto` | Infer from type and restriction |
+| `{UIHint::Color}` | `color` | Linear RGB triplet with components in [0, 1] |
+| `{UIHint::Color, {}, "highlights"}` | `color` | First endpoint of a pair. Set `pairWith` only here, naming the second color in this filter |
+| `{UIHint::Seed}` | `seed` | Nonnegative integer with 0 reserved for random runs |
+| `{UIHint::GradientSlider, {"#4285ff", "#ffffff", "#ff9933"}}` | `gradientSlider` | Bounded float with at least two `#RRGGBB` stops in `gradient`, from minimum to maximum |
+
+Use Auto for RGB weights. Friendly falls back to its regular controls when hints are absent, unknown or incompatible. Test new hints in the cloned descriptor and in the browser with a pipeline that omits the parameter.

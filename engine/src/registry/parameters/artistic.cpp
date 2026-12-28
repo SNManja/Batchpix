@@ -23,18 +23,21 @@ const FilterParameter<float> grainAmount(
 
 const FilterParameter<int> grainSeed(
     "seed", 1, "A positive seed repeats the same grain. Set 0 for new grain each run.",
-    IntRestriction(RestrictionMode::Strict, 0));
+    IntRestriction(RestrictionMode::Strict, 0),
+    {UIHint::Seed});
 
 const FilterParameter<bool> monochrome(
     "monochrome", true, "Use the same noise sample for all channels. Turn off for colored grain.", BoolRestriction());
 
 const FilterParameter<RGB> shadows(
     "shadows", RGB{0.02f, 0.05f, 0.2f}, "Linear RGB color assigned to black.",
-    ArrayRestriction<float, 3>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"R", "G", "B"}));
+    ArrayRestriction<float, 3>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"R", "G", "B"}),
+    {UIHint::Color, {}, "highlights"});
 
 const FilterParameter<RGB> highlights(
     "highlights", RGB{1.f, 0.65f, 0.1f}, "Linear RGB color assigned to white.",
-    ArrayRestriction<float, 3>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"R", "G", "B"}));
+    ArrayRestriction<float, 3>(FloatRestriction(RestrictionMode::Strict, 0, 1), {"R", "G", "B"}),
+    {UIHint::Color});
 
 const FilterParameter<float> duotoneAmount(
     "amount", 1, "Blend the two-color map with the input. Use 1 for the full effect.",

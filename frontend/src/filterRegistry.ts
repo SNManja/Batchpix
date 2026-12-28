@@ -12,6 +12,9 @@ type ScalarRule = {
 };
 
 export type Parameter = {
+	uiHint?: "auto" | "color" | "seed" | "gradientSlider";
+	gradient?: string[];
+	pairWith?: string;
 	name: string;
 	description: string;
 	type: string;

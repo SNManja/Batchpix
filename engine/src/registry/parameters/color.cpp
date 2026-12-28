@@ -40,11 +40,13 @@ const FilterParameter<float> gammaValue(
 
 const FilterParameter<float> temperature(
     "temperature", 0.0f, "Move toward blue with negative values or amber with positive values. Try 0.2 to warm a cool image.",
-    FloatRestriction(RestrictionMode::Strict, -1, 1));
+    FloatRestriction(RestrictionMode::Strict, -1, 1),
+    {UIHint::GradientSlider, {"#4285ff", "#ffffff", "#ff9933"}});
 
 const FilterParameter<float> tint(
     "tint", 0.0f, "Move toward green with negative values or magenta with positive values. Start with small changes such as 0.1.",
-    FloatRestriction(RestrictionMode::Strict, -1, 1));
+    FloatRestriction(RestrictionMode::Strict, -1, 1),
+    {UIHint::GradientSlider, {"#41c979", "#ffffff", "#e15dc7"}});
 
 const FilterParameter<float> sepiaAmount(
     "amount", 1, "Mix the current input with its sepia version. Use 0 for the input and 1 for full sepia.",

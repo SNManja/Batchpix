@@ -11,6 +11,15 @@
 #include "filter_restrictions.hpp"
 #include "restriction_traits.hpp"
 
+enum class UIHint { Auto, Color, Seed, GradientSlider };
+
+struct ParameterUI {
+    UIHint hint = UIHint::Auto;
+    std::vector<std::string> gradient = {};
+    // Only the first color declares the other endpoint, in display order.
+    std::string pairWith = {};
+};
+
 enum class ParameterValidation {
     Valid,
     InvalidType,
@@ -54,13 +63,15 @@ public:
 private:
     T defaultValue_;
     RestrictionType restriction_;
+    ParameterUI ui_;
 
 public:
     FilterParameter(
         std::string name,
         T defaultValue,
         std::string description,
-        RestrictionType restriction
+        RestrictionType restriction,
+        ParameterUI ui = {}
     );
 
     ParamType type() const noexcept override;

@@ -20,7 +20,8 @@ const FilterParameter<float> noise(
 
 const FilterParameter<int> noiseSeed(
     "seed", 0, "Use 0 for fresh noise on each run. Set a positive integer to repeat the same pattern. Requires noise and amount above 0.",
-    IntRestriction(RestrictionMode::Strict, 0));
+    IntRestriction(RestrictionMode::Strict, 0),
+    {UIHint::Seed});
 
 const FilterParameter<bool> serpentine(
     "serpentine", true, "Alternate the scan direction on successive rows to reduce directional streaks. Turn off to scan every row from left to right.",

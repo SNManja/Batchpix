@@ -12,12 +12,28 @@ FilterParameter<T>::FilterParameter(
     std::string name,
     T defaultValue,
     std::string description,
-    typename FilterParameter<T>::RestrictionType restriction
+    typename FilterParameter<T>::RestrictionType restriction,
+    ParameterUI ui
 )
     : FilterParameterBase(std::move(name), std::move(description)),
       defaultValue_(std::move(defaultValue)),
-      restriction_(std::move(restriction))
+      restriction_(std::move(restriction)),
+      ui_(std::move(ui))
 {
+    if (ui_.hint == UIHint::GradientSlider) {
+        if (!std::is_same_v<T, float> || ui_.gradient.size() < 2)
+            throw std::invalid_argument("A gradient needs a float and at least two colors");
+        for (const auto& color : ui_.gradient)
+            if (color.size() != 7 || color[0] != '#' || color.find_first_not_of("0123456789abcdefABCDEF", 1) != std::string::npos)
+                throw std::invalid_argument("Expected a #RRGGBB gradient stop");
+    } else if (!ui_.gradient.empty()) {
+        throw std::invalid_argument("Unexpected gradient stops");
+    }
+    if ((ui_.hint == UIHint::Color && !std::is_same_v<T, std::array<float, 3>>) ||
+        (ui_.hint == UIHint::Seed && !std::is_same_v<T, int>) ||
+        (!ui_.pairWith.empty() && (ui_.hint != UIHint::Color || ui_.pairWith == name_)))
+        throw std::invalid_argument("Invalid parameter presentation for " + name_);
+
     if (name_.empty()) {
         throw std::invalid_argument("Parameter name cannot be empty");
     }
@@ -114,6 +130,18 @@ nlohmann::json FilterParameter<T>::toJson() const {
     j["description"] = description_;
     j["defaultValue"] = defaultValue_;
     j["restriction"] = restriction_.toJson();
+    switch (ui_.hint) {
+        case UIHint::Auto: j["uiHint"] = "auto"; break;
+        case UIHint::Seed: j["uiHint"] = "seed"; break;
+        case UIHint::Color:
+            j["uiHint"] = "color";
+            if (!ui_.pairWith.empty()) j["pairWith"] = ui_.pairWith;
+            break;
+        case UIHint::GradientSlider:
+            j["uiHint"] = "gradientSlider";
+            j["gradient"] = ui_.gradient;
+            break;
+    }
     return j;
 }
 
