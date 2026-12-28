@@ -52,6 +52,9 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Migración de funciones del frontend clásico
 
+- [ ] **Histogramas y estadísticas en Friendly.** Permitir activar las estadísticas y elegir los histogramas disponibles en el motor sin editar el JSON. Mostrar los gráficos y las métricas de la imagen seleccionada junto al resultado. Reutilizar los archivos que ya gestiona el frontend.
+  - **Prueba.** Procesar dos imágenes con histogramas RGB y estadísticas, alternar entre ambas y comparar lo mostrado con los PNG y JSON exportados en ZIP y carpeta. Desactivar las opciones y reprocesar para comprobar que desaparezcan los datos anteriores.
+
 - [x] **10 · Ayuda de filtros.** El botón **?** abre la referencia del registro WASM con búsqueda, categorías, tipos, valores iniciales y restricciones. **Copy JSON** copia un único paso con `filter` y `params`.
   - **Verificado en `f92c55b`.** Chromium con WASM real y portapapeles simulado. Se comprobaron 15 filtros, 52 parámetros, los cuatro bordes de `blur`, el array RGB de `alphaBlending`, la búsqueda sin resultados y el cierre con Escape conservando el JSON. Se revisó el ancho móvil.
 
@@ -110,6 +113,11 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **25 · Centralizar autenticación de rutas privadas.** El preHandler `requireAuth` obtiene `request.user.id` desde la sesión. El borrado de 22 comprueba además la propiedad del preset.
   - **Verificado.** Las cuatro rutas privadas rechazaron cookies ausentes, malformadas, desconocidas, expiradas y revocadas. Con sesión válida, el perfil, el cambio de nombre y la publicación usaron el usuario autenticado. Se comprobó el aislamiento de My presets y el acceso público a Community y al pipeline.
 - [x] **26 · Validar el tipo de pipeline al publicar.** `POST /api/publishPreset` exige un array de pasos serializado como texto JSON. Los arrays directos y las pipelines inválidas devuelven HTTP 400. Se comprobó que una clave desconocida dentro de `params` no inserta filas en PostgreSQL.
+
+## Interfaz para móviles
+
+- [ ] Diseñar una interfaz táctil que permita completar todo el flujo desde el celular. Adaptar la selección de imágenes, la edición y el reordenamiento de filtros en Friendly, la comparación entre original y resultado y la descarga del lote.
+  - Probar el flujo en vertical y horizontal, con el teclado en pantalla. Verificar que las acciones principales sigan accesibles sin depender del hover, hacer zoom ni desplazar la página horizontalmente.
 
 ## Editor visual y registro de filtros
 
