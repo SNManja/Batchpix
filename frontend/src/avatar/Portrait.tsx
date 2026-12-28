@@ -1,72 +1,222 @@
-import { colors, type Avatar } from "./model";
+import { Background } from "./Background";
+import { Face } from "./Face";
+import { catalog, colorValue, type Avatar } from "./model";
 
-const cuts = [
-	"M7 14V7H10V5H22V7H25V14H22V10H10V14Z",
-	"M6 16V8H8V5H12V4H21V6H24V8H26V16H23V12H20V9H18V12H9V16Z",
-	"M6 16V12H4V8H6V5H10V3H14V4H18V2H22V5H26V8H28V12H26V16H22V10H18V12H14V10H10V16Z",
-	"M12 10V6H14V2H19V4H21V8H19V11H15V10Z",
-	"M6 22V9H8V6H11V4H21V6H24V9H26V22H22V12H19V9H17V11H13V13H10V22Z",
-	"",
-	"M7 15V8H9V5H13V2H15V4H21V2H24V6H26V9H23V14H21V10H16V12H11V10H10V15Z",
-	"M6 14V10H3V5H5V3H10V5H22V3H27V5H29V10H26V14H22V12H17V9H15V12H10V14Z",
-];
-const mouths = [
-	"M13 20h2v1h3v-1h1v2h-6z",
-	"M13 20h6v3h-6z",
-	"M15 20h2v3h-2z",
-	"M14 21h4v1h-4z",
-	"M9 18h2v3h2v-2h6v2h2v-3h2v5h-3v2h-8v-2H9z",
-];
-const ink = "#251f32";
+const ink = "#291f40";
+const cream = "#fff6da";
+
+// Draw once on the left and mirror around the middle of the pixel grid.
+function Pair({ children }: { children: React.ReactNode }) {
+	return (
+		<>
+			{children}
+			<g transform="translate(32 0) scale(-1 1)">{children}</g>
+		</>
+	);
+}
+
 export function Portrait({ value: v }: { value: Avatar }) {
-	const hair = colors.dye[v.dye],
-		skin = colors.skin[v.skin];
+	const body = colorValue("body", v.body),
+		detail = colorValue("accent", v.accent);
+	const species = v.species;
+	// The fill covers the inner half of the stroke, leaving a one-cell border.
+	const outline = { stroke: ink, strokeWidth: 2, paintOrder: "stroke" };
+	// Keep species-specific shapes behind the shared eyes and mouth.
+	const name = catalog.species[species];
+	const silhouettes: Record<string, string> = {
+		Frog: "M4 18h2v-6h1V9h2V8h5v2h4V8h5v1h2v3h1v6h2v5h-3v2h-3v2H10v-2H7v-2H4z",
+		Gorilla: "M5 23V13h2V9h3V6h12v3h3v4h2v10h-3v3H8v-3z",
+		Capybara: "M6 23V12h2V9h3V7h10v2h3v3h2v11h-2v4H8v-4z",
+		Chicken: "M6 22v-7h2v-5h3V7h10v3h3v5h2v7h-2v2h-2v2H10v-2H8v-2z",
+	};
+	const behind: Record<string, React.ReactNode> = {
+		Monkey: (
+			<>
+				<path d="M3 11h6v2h2v6H9v2H3v-2H1v-6h2z" />
+				<path fill="#ffaf92" stroke="none" d="M3 14h4v5H4v-1H3z" />
+			</>
+		),
+		Chicken: (
+			<>
+				<path fill="#ee3a3d" d="M9 9V5h2V3h2v3h1V2h2v8z" />
+				<path fill="#ffb431" d="M10 24v4H7v2h7v-6z" />
+			</>
+		),
+		Mosquito: (
+			<>
+				<path fill="#d0faff" d="M8 18H5v-2H3v-3H1V6h3v2h2v3h2z" />
+				<path
+					fill={ink}
+					stroke="none"
+					d="M2 9h1v3H2zM3 12h2v2H3zM12 10V6H9V4H6V2h4v2h2v2h2v4zM1 24v-4h2v-2h6v2H4v2H3v2zM4 30v-5h2v-3h4v2H8v2H6v4z"
+				/>
+			</>
+		),
+		Frog: <path d="M9 27H4v-2H2v-4h4v2h4zM7 26h6v3H4v-1h3z" />,
+		Gorilla: (
+			<>
+				<path d="M8 12H4v2H3v4h5zM9 17H4v2H2v9h7v-3h2z" />
+				<path fill="#443954" stroke="none" d="M2 24h6v5H2z" />
+			</>
+		),
+		Tiger: (
+			<>
+				<path d="M5 5h6v2h2v5H5v-2H3V7h2z" />
+				<path fill={cream} stroke="none" d="M6 7h4v4H6z" />
+			</>
+		),
+		Capybara: (
+			<>
+				<path d="M7 6h4v1h1v5H7V9H6V7h1z" />
+				<path fill="#5a3840" stroke="none" d="M8 7h2v3H8z" />
+			</>
+		),
+		Raccoon: (
+			<>
+				<path fill={ink} d="M5 4h2v1h2v2h3v4H6V9H5z" />
+				<path fill={cream} stroke="none" d="M6 6h1v1h2v2H6z" />
+			</>
+		),
+	};
+	const markings: Record<string, React.ReactNode> = {
+		Monkey: (
+			<>
+				<path fill="#ffca9e" d="M7 15h1v-3h2v-1h4v1h2v13h-5v-1H9v-4H7z" />
+				<path fill="#e87b72" d="M8 19h3v2H8z" />
+			</>
+		),
+		Chicken: (
+			<>
+				<path fill="#ec3545" d="M13 22h3v6h-3v-1h-1v-3h1z" />
+				<path fill="#ffad24" d="M9 21h3v-1h4v5h-2v-1h-3v-1H9z" />
+			</>
+		),
+		Mosquito: <path fill={ink} d="M11 25h5v1h-5zM11 27h5v1h-5z" />,
+		Frog: (
+			<>
+				<path fill={cream} d="M6 21h10v6h-6v-2H8v-2H6z" />
+				<path fill={ink} d="M13 19h1v1h-1z" />
+				<path fill={detail} d="M8 11h2v2H8zM5 19h2v1H5z" />
+			</>
+		),
+		Gorilla: (
+			<>
+				<path fill="#443954" d="M7 11h9v14h-5v-1H8v-3H6v-8h1z" />
+				<path fill="#9d8b95" d="M9 20h7v5h-5v-1H9z" />
+				<path fill={ink} d="M8 10h4v1h4v2h-5v-1H8zM13 19h2v2h-2zM3 26h1v3H3zM6 26h1v3H6z" />
+			</>
+		),
+		Tiger: (
+			<>
+				<path fill={cream} d="M8 20h8v5h-5v-1H9v-2H8z" />
+				<path
+					fill={ink}
+					d="M14 8h2v4h-2zM10 9h2v2h1v1h-2v-1h-1zM6 14h3v2H6zM6 18h4v1H8v1H6zM7 22h3v1H7zM14 19h2v2h-1v-1h-1z"
+				/>
+			</>
+		),
+		Capybara: (
+			<>
+				<path fill="#cb9369" d="M8 20h2v-1h6v7h-6v-1H8z" />
+				<path fill={ink} d="M12 19h2v2h-2z" />
+				<path fill="#b98059" d="M8 12h3v1H8zM8 17h2v2H8z" />
+			</>
+		),
+		Raccoon: (
+			<>
+				<path fill={cream} d="M6 14h2v-2h5v2h2v4h1v7h-5v-2H8v-2H6z" />
+				<path fill={ink} d="M6 15h2v-2h5v1h2v5h-2v1H8v-1H6zM14 19h2v2h-2z" />
+			</>
+		),
+	};
 	return (
 		<svg viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true">
-			<rect width="32" height="32" fill={colors.bg[v.bg]} />
-			<path fill={ink} d="M3 32v-3h3v-2h5v-5h10v5h5v2h3v3" />
-			<path fill={colors.shirt[v.shirt]} d="M5 32v-2h3v-2h4v1h2v1h4v-1h2v-1h4v2h3v2" />
-			<path fill={skin} d="M13 23h6v5h-6z" />
-			<path fill="#0004" d="M13 23h6v4h-6z" />
-			<path
-				fill={skin}
-				stroke={ink}
-				strokeWidth="1"
-				d="M8 15V9h2V7h3V6h6v1h3v2h2v6h2v4h-2v1h-1v2h-2v2h-3v1h-4v-1h-3v-2H9v-2H8v-1H6v-4Z"
-			/>
-			<path fill="#68273733" d="M9 12h2v9h2v2h5v1h-6v-2h-2v-3H9zM15 17h1v1h2v1h-3z" />
-			<path d={cuts[v.hair]} fill={hair} stroke={ink} strokeWidth="1" />
-			{v.hair !== 5 && (
-				<path fill="#ffffff47" d={v.hair === 3 ? "M15 3h3v1h-3z" : "M10 6h5v1h-5zM8 7h2v1H8z"} />
-			)}
-			{[11, 19].map((x) => (
-				<g key={x} transform={`translate(${x} 14)`} fill={ink}>
-					{v.eyes === 2 || (v.eyes === 3 && x === 19) ? (
-						<path d="M0 2h1V1h2v1h1v1H3V2H1v1H0z" />
-					) : (
-						<>
-							<rect x="1" y={v.eyes === 1 ? 2 : 0} width="2" height={v.eyes === 1 ? 1 : 3} />
-							{v.eyes === 0 && <rect x="1" width="1" height="1" fill="white" />}
-							{v.eyes === 4 && <path d={x === 11 ? "M0 -1h2v1h2v1H2V0H0z" : "M0 0h2v-1h2v1H2v1H0z"} />}
-						</>
-					)}
+			<Background index={v.bg} />
+			<path fill="#20104044" d="M6 28h20v2H6z" />
+			{name === "Monkey" && <path fill={body} {...outline} d="M12 10V7h2V4h2v1h2v2h2v3z" />}
+			<Pair>
+				<g {...outline} fill={body}>
+					{[
+						<path fill={detail} d="M8 13H6V9H3v5h2v2H1v3h4v1H3v4h3v-2h3V13z" />,
+						<path fill={detail} d="M12 12V8H8V6H6V3H4v7h2v3h3v2H12z" />,
+						<path d="M8 13V5h1V2h4v2h1v9H8z" />,
+						<path d="M9 19H6v-3H2v9h2v-2h2v2h4H9zM8 14V5h2v2h2v2h2v4H8z" />,
+						<path d="M6 15V6h2V4h2v2h2v2h2v5H6z" />,
+						<path d="M8 25H3v-3H2v4h2v2h8V25z" />,
+						<path fill={detail} d="M11 11V7H6v2H4v3H2v8h2v2h4v-3h2H11z" />,
+						<path fill={detail} d="M10 14H7v-2H5v-2H2v8h2v2H2v5h2v2h4v-3h3V14z" />,
+						<path d="M10 13V6H7V3H5v8H3v-1H1v6h3v2h5H10z" />,
+						<path d="M12 21H7v3H4v-2H2v5h2v2h5v-2h4V21z" />,
+					][species] ?? behind[name]}
 				</g>
-			))}
-			<path fill={v.mouth === 4 ? hair : ink} d={mouths[v.mouth]} />
-			{v.mouth === 1 && <path fill="white" d="M14 20h4v1h-4z" />}
-			{v.mouth === 4 && <path fill={skin} d="M14 21h4v1h-4z" />}
+				{species === 2 && <path fill={detail} d="M10 5h2v6h-2z" />}
+				{species === 7 && <path fill={ink} d="M12 10V6H9V4H6V2h4v2h2v2h2v4zM3 14h2v3H3zM4 22h2v2H4z" />}
+				{[3, 4, 8].includes(species) && <path fill={detail} d="M8 8h2v2h1v2H8z" />}
+				{!["Slime", "Frog", "Chicken", "Mosquito"].includes(name) && (
+					<path {...outline} fill={body} d="M9 24h6v4h-1v1H9z" />
+				)}
+			</Pair>
+			<path
+				{...outline}
+				fill={body}
+				d={
+					silhouettes[name] ??
+					(species === 5
+						? "M5 26v-6h2v-6h2v-3h3V9h8v2h3v3h2v6h2v6h-2v2H7v-2Z"
+						: species === 9
+							? "M6 20v-7h2v-3h2V8h3V7h6v1h3v2h2v3h2v7h-2v4h-3v2H11v-2H8v-4Z"
+							: "M6 21v-7h1v-3h3V9h3V8h6v1h3v2h3v3h1v7h-2v3h-2v2H10v-2H8v-3Z")
+				}
+			/>
+			<path fill="#28134c30" d="M7 19h1v3h2v1h12v-1h2v-3h1v2h-2v3h-2v1H11v-1H9v-3H7z" />
+			<path fill={cream} d="M12 25h8v1h-8z" />
+			<path fill="white" opacity=".45" d="M10 11h3v1h-3zM9 12h1v1H9z" />
+			<Pair>
+				{species === 4 && <path fill={ink} d="M4 19h4v1H4zM4 22h3v1H4z" />}
+				{species === 9 ? (
+					<path fill={body} {...outline} d="M11 24v4h2v1h2v-5" />
+				) : (
+					!["Gorilla", "Slime", "Mosquito"].includes(name) && (
+						<path fill={body} {...outline} d="M7 22v3h1v1h3v-3" />
+					)
+				)}
+				{
+					[
+						null,
+						<path fill={detail} d="M8 18h1v1H8zM10 21h1v1h-1zM12 20h1v1h-1z" />,
+						<path fill={detail} d="M12 10h2v3h-2zM7 15h1v2H7z" />,
+						<path fill={detail} d="M13 10h2v1h1v3h-1v-1h-1v-1h-1z" />,
+						<path fill={detail} d="M11 10h3v2h-3zM7 13h2v2H7z" />,
+					][v.pattern]
+				}
+			</Pair>
+			<Pair>{markings[name]}</Pair>
+			<Face eyesIndex={v.eyes} mouthIndex={v.mouth} />
+			{name === "Mosquito" && (
+				<path fill={ink} d="M16 22h2v2h2v1h2v1h2v1h2v1h3v1h-5v-1h-2v-1h-2v-1h-2v-1h-2z" />
+			)}
+			{name === "Monkey" && (
+				<g>
+					<path fill="#ee762b" {...outline} d="M23 21h5v2h2v4h-2v3h-6v-3h-2v-4h3z" />
+					<path fill="#ffdb9d" d="M22 23h6v4h-6z" />
+					<path fill={ink} d="M23 24h1v1h-1zM26 24h1v1h-1zM24 26h2v1h-2z" />
+					<path fill={body} {...outline} d="M18 26h4v2h-4z" />
+				</g>
+			)}
 			{
 				[
 					null,
-					<path fill="#ffffff26" stroke={ink} d="M9 13h6v5H9zM17 13h6v5h-6zM15 14h2" />,
-					<path fill={ink} d="M8 13h16v2h-1v3h-5v-1h-1v-2h-2v2h-1v1H9v-3H8z" />,
-					<g fill={ink}>
-						<path fill="none" stroke={ink} strokeWidth="2" d="M5 16V9h2V6h3V4h12v2h3v3h2v7" />
-						<path d="M3 14h5v7H3zM24 14h5v7h-5z" />
-						<path fill="#6dcaf9" d="M4 15h2v5H4zM26 15h2v5h-2z" />
+					<g {...outline} fill="#99ef72">
+						<path d="M16 9V6h-3V5h-2V2h4v1h1v2h2V3h4v3h-2v1h-4z" />
+						<path fill="#439060" stroke="none" d="M16 8V6h1v2z" />
 					</g>,
-					<path fill="#ec526c99" d="M10 18h4v2h-4zM19 18h4v2h-4z" />,
-					<path fill="#ffdf60" stroke={ink} d="M24 18h2v4h-2z" />,
+					<path fill="#ffdb50" {...outline} d="M11 9V4h2v2h2V3h2v3h2V4h2v5Z" />,
+					<path fill="#ffe44d" {...outline} d="M22 8h2v2h2v2h-2v2h-2v-2h-2v-2h2z" />,
+					<>
+						<path fill="#ff79a8" {...outline} d="M20 6h3v2h2v3h-2v2h-3v-2h-2V8h2z" />
+						<path fill="#ffdc63" d="M20 8h3v3h-3z" />
+					</>,
+					<path fill="#ffed82" d="M11 1h10v1h2v3h-2v1H11V5H9V2h2zM12 2v1h-1v1h1v1h8V4h1V3h-1V2z" />,
 				][v.extra]
 			}
 		</svg>

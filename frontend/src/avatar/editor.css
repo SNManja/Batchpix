@@ -34,7 +34,7 @@
 .avatar-editor svg {
 	width: 100%;
 	display: block;
-	border-radius: inherit;
+	border-radius: 0;
 }
 .portrait-pane {
 	display: grid;
@@ -47,8 +47,8 @@
 		#161a22;
 }
 .portrait-main {
-	width: min(26vw, 240px);
-	border-radius: 14px;
+	width: min(26vw, 256px);
+	border-radius: 0;
 	box-shadow: 0 10px 24px #0004;
 }
 .portrait-actions {
@@ -135,7 +135,7 @@
 }
 .portrait-settings footer svg {
 	width: 28px;
-	border-radius: 6px;
+	border-radius: 0;
 }
 .portrait-settings footer button {
 	background: #91d7ff;
@@ -161,4 +161,96 @@
 		padding: 14px;
 		gap: 14px;
 	}
+}
+
+@media (max-width: 410px) {
+	.portrait-settings nav button {
+		font-size: 12px;
+		padding: 0 2px;
+	}
+}
+.portrait-settings [data-part="species"] .variants {
+	grid-template-columns: repeat(6, 1fr);
+	gap: 5px;
+}
+@media (max-width: 350px) {
+	.portrait-settings [data-part="species"] .variants {
+		gap: 1px;
+	}
+}
+.rgb-input {
+	display: flex;
+	gap: 8px;
+	margin-top: 10px;
+	font:
+		12px ui-monospace,
+		monospace;
+	color: #bac9df;
+}
+.rgb-input label {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	flex: 1;
+}
+.rgb-input input {
+	border: 1px solid #414c60;
+	border-radius: 6px;
+	color: white;
+	background: #11151d;
+	font: inherit;
+	min-width: 0;
+	width: 100%;
+	height: 34px;
+	text-align: center;
+	appearance: textfield;
+}
+.rgb-input input::-webkit-inner-spin-button {
+	appearance: none;
+}
+.rgb-input .spectrum {
+	position: relative;
+	flex: none;
+	background: #11151d;
+	padding: 0 9px;
+	border-radius: 7px;
+	color: white;
+	cursor: pointer;
+}
+.spectrum:before {
+	content: "";
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: conic-gradient(#f65, #fc5, #6d8, #4ef, #68f, #e6f, #f65);
+}
+.spectrum:focus-within {
+	outline: 2px solid #89d7ff;
+}
+.spectrum input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+@media (max-width: 410px) {
+	.rgb-input {
+		gap: 5px;
+	}
+	.rgb-input label {
+		gap: 3px;
+	}
+	.rgb-input .spectrum {
+		padding: 0 5px;
+	}
+	.rgb-input input[type="number"] {
+		font-size: 16px;
+	}
+}
+.recent-label {
+	margin: 12px 0 6px;
+	color: #b5c3d6;
+	font-size: 12px;
+	font-weight: 600;
 }

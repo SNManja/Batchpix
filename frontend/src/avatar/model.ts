@@ -1,18 +1,70 @@
-export const colors = {
-	skin: ["#ffdfba", "#ffc595", "#e69c68", "#bf754e", "#94523e", "#683c35"],
-	dye: ["#302636", "#844338", "#e27541", "#ffcb62", "#ede5d9", "#539b92", "#6060bc", "#eb759a"],
-	shirt: ["#446de0", "#305d62", "#cf5941", "#8560cc", "#f49a37", "#353847", "#e479a1"],
-	bg: ["#96c9ef", "#ffbb90", "#ac9de9", "#8fd6b7", "#ef96ab", "#f6d56c", "#bcc9d3"],
-};
+const palette = [
+	"#f05252",
+	"#fb913a",
+	"#ffd260",
+	"#83c64d",
+	"#59dabe",
+	"#69bafa",
+	"#af8afa",
+	"#ff92bc",
+	"#211b30",
+	"#8d9aaf",
+	"#fffaf0",
+	"#a86846",
+	"#d89d64",
+	"#217960",
+	"#7242ab",
+	"#3452ad",
+];
+export const colors = { body: palette, accent: palette, bg: palette };
+export const scenes = [
+	"Flames",
+	"Underwater",
+	"Beach",
+	"Clouds",
+	"Inferno",
+	"Rolling hills",
+	"Mountains",
+	"Outer space",
+	"Fireworks",
+	"Sunset",
+] as const;
+export type Scene = (typeof scenes)[number];
 export const catalog = {
-	hair: ["Crop", "Bangs", "Curls", "Mohawk", "Bob", "Bald", "Tuft", "Buns"],
-	eyes: ["Bright", "Sleepy", "Happy", "Wink", "Focused"],
-	mouth: ["Smile", "Grin", "Surprise", "Calm", "Beard"],
-	extra: ["None", "Glasses", "Shades", "Headphones", "Blush", "Earring"],
+	species: [
+		"Axolotl",
+		"Imp",
+		"Bun",
+		"Bat",
+		"Kitten",
+		"Slime",
+		"Pup",
+		"Moth",
+		"Dragon",
+		"Octopus",
+		"Monkey",
+		"Chicken",
+		"Mosquito",
+		"Frog",
+		"Gorilla",
+		"Tiger",
+		"Capybara",
+		"Raccoon",
+	],
+	eyes: ["Cross-eyed", "Side-eye", "Spooked", "Wink", "Cyclops"],
+	mouth: ["Snaggletooth", "Grin", "Blep", "Grump", "Oof"],
+	extra: ["None", "Sprout", "Crown", "Star", "Flower", "Halo"],
+	pattern: ["Plain", "Freckles", "Stripes", "Heart", "Spots"],
 	...colors,
+	bg: [...colors.bg, ...scenes],
 };
 export type Part = keyof typeof catalog;
-export type Avatar = Record<Part, number>;
+export type ColorPart = keyof typeof colors;
+export type Avatar = Record<Exclude<Part, ColorPart>, number> & Record<ColorPart, number | string>;
+
+export function colorValue(part: ColorPart, value: number | string) {
+	return typeof value === "string" ? value : colors[part][value];
+}
 export const parts = Object.keys(catalog) as Part[];
 export function randomAvatar(): Avatar {
 	return Object.fromEntries(
@@ -22,5 +74,9 @@ export function randomAvatar(): Avatar {
 export function validAvatar(x: unknown): x is Avatar {
 	if (!x || typeof x !== "object") return false;
 	const value = x as Avatar;
-	return parts.every((k) => Number.isInteger(value[k]) && value[k] >= 0 && value[k] < catalog[k].length);
+	return parts.every((k) => {
+		const item = value[k];
+		if (typeof item === "string") return k in colors && /^#[a-f0-9]{6}$/i.test(item);
+		return Number.isInteger(item) && item >= 0 && item < catalog[k].length;
+	});
 }
