@@ -27,6 +27,7 @@ test("Community likes, ranking and personal library", { skip: !connection }, asy
 	}
 	const migration = await import("../../../backend/src/db/migrations/20261226000000_create_preset_likes.js");
 	await migration.up(db);
+	await (await import("../../../backend/src/db/migrations/20261228000001_create_user_avatars.js")).up(db);
 	app.decorate("db", db);
 	app.register(backend("@fastify/cookie"));
 	app.register(backend("@fastify/rate-limit"), { max: 100 });

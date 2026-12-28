@@ -1,3 +1,4 @@
+import { avatarUrl } from "../avatars/repository.js";
 import { computePresetHash } from "../utils/presetHash.js";
 
 export async function insertPreset(
@@ -38,6 +39,7 @@ const PRESET_SELECT = [
 	"presets.description",
 	"presets.created_at",
 	"users.username as creator_name",
+	"user_avatars.revision as avatar_revision",
 ];
 const SORT_WHITELIST = new Set(["created_at", "votes", "name"]);
 
@@ -97,6 +99,7 @@ function buildPresetsQuery(
 			: db.raw("mine.user_id is not null as liked_in_period"))
 		.select(db.raw("coalesce(counts.total, 0) as votes, coalesce(counts.recent, 0) as period_votes, mine.user_id is not null as liked"))
 		.leftJoin("users", "presets.creator_id", "users.id")
+		.leftJoin("user_avatars","presets.creator_id","user_avatars.user_id")
 		.select(PRESET_SELECT);
 
 	if (likedOnly) qb.whereNotNull("mine.user_id").orderBy("mine.created_at", "desc");
@@ -162,16 +165,21 @@ async function getGeneralPaginationInfo(
 	};
 }
 
+async function listPresets(db, query) {
+	const rows = await buildPresetsQuery(db, query);
+	return rows.map(({avatar_revision,...preset})=>({...preset,creator_avatar_url:avatarUrl(preset.creator_id,avatar_revision)}));
+}
+
 export async function fetchPresets(db, query) {
 	return {
-		items: await buildPresetsQuery(db, query),
+		items: await listPresets(db, query),
 		pagination: { ...(await getGeneralPaginationInfo(db, query)) },
 	};
 }
 
 export async function fetchPresetsByCreator(db, creator_id, query) {
 	return {
-		items: await buildPresetsQuery(db, { ...query, creator_id }),
+		items: await listPresets(db, { ...query, creator_id }),
 		pagination: {
 			...(await getGeneralPaginationInfo(db, query, creator_id)),
 		},

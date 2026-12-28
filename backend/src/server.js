@@ -1,3 +1,4 @@
+import avatarRoutes from "./routes/avatar-routes.js";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import staticPlugin from "@fastify/static";
@@ -43,6 +44,7 @@ app.register(healthRoutes);
 app.register(presetRoutes);
 app.register(authRoutes);
 app.register(userRoutes);
+app.register(avatarRoutes);
 
 console.log(
 	"PORT env =",

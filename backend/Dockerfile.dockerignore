@@ -1,0 +1,7 @@
+**
+!backend/package*.json
+!backend/LICENSE
+!backend/src/**
+!backend/dist/**
+!backend/knexfile.js
+!packages/pixel-creatures/src/**

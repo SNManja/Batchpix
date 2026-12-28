@@ -20,7 +20,8 @@ services:
 
     web:
         build:
-            context: .
+            context: ..
+            dockerfile: backend/Dockerfile
             target: dev
         env_file:
             - ./testing-fallback.env

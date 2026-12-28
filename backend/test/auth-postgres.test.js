@@ -1,3 +1,6 @@
+import { up as migrateAvatars } from "../src/db/migrations/20261228000001_create_user_avatars.js";
+import avatarRoutes from "../src/routes/avatar-routes.js";
+import { encodeAvatar, randomAvatar } from "../build/creatures.js";
 import { up as migrateUsernames } from "../src/db/migrations/20261228000000_username_changes.js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -38,6 +41,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		await db.raw(sql.replace("CREATE EXTENSION IF NOT EXISTS pgcrypto;", ""));
 	}
 	await migrateUsernames(db);
+	await migrateAvatars(db);
 	app.decorate("db", db);
 	app.register(cookie);
 	app.register(authPlugin);
@@ -58,6 +62,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 	const { default: authRoutes } = await import("../src/routes/auth-routes.js");
 	app.register(authRoutes);
 	app.register(userRoutes);
+	app.register(avatarRoutes);
 	app.register(presetRoutes);
 
 	const identity = {
@@ -118,6 +123,8 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		for (const session_id of [null, "invalid", randomUUID(), expired, revoked]) {
 			for (const [method, url] of [
 				["GET", "/api/me"],
+				["GET", "/api/me/avatar"],
+				["PUT", "/api/me/avatar"],
 				["PATCH", "/api/me/updateUsername"],
 				["GET", "/api/userPresets"],
 				["POST", "/api/publishPreset"],
@@ -134,11 +141,35 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		const other = await login({ provider_user_id: "other", email: "other@example.test" });
 		const profile = await app.inject({ url: "/api/me", cookies });
 		assert.equal(profile.json().user.id, id);
+		const avatar = encodeAvatar(randomAvatar());
+		const invalid = await app.inject({method:"PATCH",url:"/api/me/updateUsername",cookies,
+			payload:{username:"tester",avatar:{...avatar,image:"untrusted"}}});
+		assert.equal(invalid.statusCode,400);
+		assert.equal((await db("users").where({id}).first()).username,null);
 		const update = await app.inject({
 			method: "PATCH", url: "/api/me/updateUsername", cookies,
-			payload: { username: "tester", userId: other },
+			payload: { username: "tester", userId: other, avatar },
 		});
 		assert.equal(update.statusCode, 200);
+		const imageUrl = update.json().user.avatarUrl;
+		assert.equal(imageUrl,"/api/avatars/"+id+"/1.png");
+		const png=await app.inject({url:imageUrl});
+		assert.equal(png.statusCode,200,png.body.slice(0,80));
+		assert.equal(png.headers["content-type"],"image/png");
+		assert.equal(png.rawPayload.readUInt32BE(16),128);
+		const url="/api/me/avatar";
+		assert.deepEqual((await app.inject({url,cookies})).json().avatar,avatar);
+		const put = payload=>app.inject({method:"PUT",url,cookies,payload});
+		assert.equal((await put({...avatar,photo:"data:image/png;base64,AA=="})).statusCode,400);
+		assert.equal((await put({...avatar,config:{...avatar.config,body:"url(https://example.test)"}})).statusCode,400);
+		assert.equal((await put({...avatar,provider:"uploaded"})).statusCode,400);
+		assert.equal((await put({...avatar,config:{...avatar.config,species:"bogus"}})).statusCode,400);
+		const saved=await put({...avatar,config:{...avatar.config,body:"#ab01fe"}});
+		assert.equal(saved.statusCode,200);
+		assert.equal(saved.json().avatarUrl,"/api/avatars/"+id+"/2.png");
+		assert.equal((await app.inject({url:imageUrl})).statusCode,404);
+		assert.equal((await app.inject({url:"/api/me",cookies})).json().user.avatarUrl,saved.json().avatarUrl);
+		assert.equal(await db("user_avatars").where({user_id:other}).first(),undefined);
 		const rename = username => app.inject({
 			method: "PATCH", url: "/api/me/updateUsername", cookies, payload: { username },
 		});
@@ -168,6 +199,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal(publish.statusCode, 201, publish.body);
 		const mine = await app.inject({ url: "/api/userPresets", cookies });
 		assert.equal(mine.json().items[0].creator_id, id);
+		assert.equal(mine.json().items[0].creator_avatar_url,saved.json().avatarUrl);
 		const theirs = await app.inject({
 			url: "/api/userPresets", cookies: { session_id: await createSession(db, other) },
 		});
