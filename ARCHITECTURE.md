@@ -14,28 +14,30 @@ flowchart TB
         Bridge["wasm_bridge.cpp"]
         Engine["processSingleImage"]
         FS[("MEMFS")]
-        Files["File del selector"] -->|Original| Preview["useImagePreview"]
-        FS -->|Salidas de la imagen activa| Storage["OutputStorage"]
+        Upload["Archivos seleccionados"] -->|uploadFiles| Hook
+        Local["Carpeta local"] -->|readFolder| Hook
+        Hook -->|Lista de imágenes| Scheduler["BatchScheduler.ts"]
+        Files["Original de la imagen"] --> Preview["useImagePreview"]
+        FS -->|Resultados del lote subido| Storage["OutputStorage"]
         Storage --> OPFS[("OPFS")]
         OPFS -->|Resultado seleccionado| Preview
+        FS -->|Resultados del lote en carpeta| FolderResults["FolderResults"]
+        FolderResults -->|Escribe archivos| Disk["Carpeta de salida"]
+        FolderResults -->|Referencia al resultado| Preview
         Preview -->|URL temporal| Viewer["ImageViewer"] --> UI
         UI <-->|Acciones y estado| Hook
         UI <-->|Filtros y formatos de salida| Bridge
-        Hook <-->|Selección y progreso| Scheduler["BatchScheduler.ts"]
         Scheduler <-->|Pipeline e imagen activa| Bridge
         Bridge <-->|Una imagen por llamada| Engine
         Scheduler <-->|MemfsAccessor| FS
         Hook -->|Download| Zip["useExport"]
         Storage -->|Rutas y referencias| Zip
         OPFS -->|Lectura por bloques| Zip
-        Scheduler --> FolderResults[FolderResults]
-        FolderResults --> Disk
-        FolderResults --> Preview
-        Scheduler --> Storage
+        Hook -->|Selección y progreso| Scheduler
         Engine -->|Aplica filtros| Pipeline["Pipeline"]
         Engine <-->|Lee entradas y escribe resultados| FS
     end
-    Zip -->|zipExporter| Disk["Archivo ZIP"]
+    Zip -->|zipExporter| Archive["Archivo ZIP"]
     Zip -->|folderExporter| Folder["Carpeta elegida"]
     subgraph Server["Servidor"]
         API["Fastify"] <-->|Knex| DB[("PostgreSQL")]

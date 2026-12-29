@@ -360,31 +360,36 @@ In the React application, images stay in the browser throughout processing. The 
 ```mermaid
 flowchart TB
     subgraph Browser
-        UI[App] <-->|Actions and progress| Controller[useEngineController]
+        UI[App] <-->|Actions and state| Controller[useEngineController]
         UI <-->|Editor and file references| Saved[(IndexedDB)]
         UI --> Preview[usePreviewController]
-        Preview -->|One original| Scheduler[BatchScheduler.ts]
-        Controller -->|Batch| Scheduler
-        Files[Selected files] --> Scheduler
+        subgraph Sources[Workspace source strategies]
+            Files[Selected files] --> UploadStrategy[UploadStrategy]
+            Local[User-selected input directory] --> FolderStrategy[LocalFolderStrategy]
+        end
+        UploadStrategy -->|Upload files| Controller
+        FolderStrategy -->|Scan files and upload to MEMFS| Controller
+        Controller -->|Images, pipeline and progress| Scheduler[BatchScheduler.ts]
         Scheduler <-->|Create pipeline once, process one image per call| Bridge[wasm_bridge.cpp]
         Bridge --> Engine[processSingleImage]
         Engine -->|Apply filters| Pipeline[Pipeline]
-        Scheduler <-->|Stage and remove temporary files| FS[(MEMFS)]
+        Controller -->|MemfsAccessor| FS[(MEMFS)]
+        Scheduler <-->|Load inputs and read outputs| FS
         Engine <-->|Active image and statistics| FS
-        Scheduler -->|Local folder batch| Direct[FolderResults]
-        Direct --> Folder[User-selected directory]
-        Direct --> Viewer
-        Scheduler -->|Temporary preview or upload batch| Store[OutputStorage]
+        Scheduler -->|Folder mode| Direct[FolderResults]
+        Direct -->|Write results| OutputFolder[User-selected output directory]
+        Direct -->|Result reference| Preview
+        Scheduler -->|Upload mode| Store[OutputStorage]
         Store --> OPFS[(Origin private file system)]
-        Files --> Viewer[useImagePreview]
-        OPFS --> Viewer
-        Viewer --> ImageViewer[ImageViewer] --> UI
+        Files -->|Original file reference| Preview
+        OPFS -->|Processed result| Preview
+        Preview --> ImageViewer[ImageViewer] --> UI
         Controller --> Export[useExport]
         Store -->|Paths and handles| Export
         OPFS -->|File streams| Export
     end
     Export -->|zipExporter| Disk[User-selected ZIP file]
-    Export -->|folderExporter| Folder
+    Export -->|folderExporter| ExportFolder[User-selected export directory]
     subgraph Server
         API["Fastify API"] <-->|Knex.js| DB[("PostgreSQL")]
     end
