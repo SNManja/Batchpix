@@ -1,5 +1,18 @@
 # Pendientes del motor
 
+## [PRIORIDAD ALTA] Medir y facilitar la autovectorización SIMD en WASM
+
+Objetivo: mantener una sola implementación C++ legible por filtro. Medir cuánto puede vectorizar LLVM automáticamente y qué cambios de código se justifican por su impacto en Batchpix.
+
+- [ ] **Separar los tiempos.** Instrumentar [processSingleImage](src/pipeline/process_single_image.cpp) y sus llamadas para distinguir lectura, decodificación, filtros individuales, estadísticas, codificación y escritura. Medir también el tiempo total desde el navegador. El [estudio de Live Preview](../benchmarks/live-preview/README.md) agrupa los códecs y los filtros en la misma medición WASM.
+- [ ] **Comparar cuatro variantes** con los mismos datos y `-O3` del [build de Emscripten](wasm/build.mk).
+  - A. Motor actual sin SIMD.
+  - B. Mismo código con `-msimd128`.
+  - C. SIMD automático con bucles que faciliten el inlining y el acceso contiguo. Probar en [applyPointTransform](src/filters/operations/point_transform.cpp) una plantilla frente al `std::function` por píxel. Medir también el refactor sin SIMD para aislar su efecto.
+  - D. Intrinsics manuales solo como referencia experimental en filtros representativos.
+- [ ] **Verificar el código generado.** Revisar los informes de LLVM (`-Rpass=loop-vectorize`, `-Rpass-missed=loop-vectorize`, `-Rpass-analysis=loop-vectorize`) y las instrucciones del WASM. En una prueba aislada con SIMD, Invert conservó tres restas escalares y un bucle contiguo de floats generó `f32x4.sub`. Falta identificar la causa y medir el impacto.
+- [ ] **Medir y decidir.** Probar con un hilo y con el paralelismo actual, imágenes de 720p a 4K y anchos impares. Incluir Invert, ajuste lineal, una convolución y una cadena de filtros. Registrar versión, equipo, navegador, calentamiento, medianas, dispersión, memoria máxima y diferencias de píxeles antes de codificar. Documentar los resultados en `benchmarks/` y priorizar la variante automática más simple que dé mejoras reproducibles.
+
 ## [HECHO] Orientación de fotos JPEG y PNG
 
 - [x] Normalizar la orientación EXIF en la lectura, antes de aplicar filtros o calcular estadísticas.

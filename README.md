@@ -1,6 +1,8 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is an image processing tool designed around three principles: ease of use, high performance, and shareability.** Create reusable filter pipelines through an intuitive visual interface or fine-tune them directly in JSON. Apply them to entire batches of images, convert between formats, and share your creations with the community. Powered by a multithreaded C++17 engine compiled to WebAssembly, Batchpix runs directly in your browser without installation or image uploads, while also supporting native command-line execution.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 30 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, export a ZIP or write results straight to a folder you choose.
+
+The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
 All rights reserved. See [LICENSE](LICENSE) for the terms governing the source code and hosted application.
 
@@ -18,41 +20,43 @@ All rights reserved. See [LICENSE](LICENSE) for the terms governing the source c
 <summary>Full table of contents</summary>
 
 - **[Getting started](#getting-started)**<br>
-  [Browser requirements](#browser-requirements) · [Processing your first batch](#processing-your-first-batch) · [Fine-tuning the pipeline](#fine-tuning-the-pipeline) · [JSON editor](#json-editor) · [Presets](#presets)
+  [Browser requirements](#browser-requirements) · [Processing your first batch](#processing-your-first-batch) · [Preview and Process](#preview-and-process) · [Local folder](#local-folder) · [Download and export](#download-and-export) · [Resume a workspace](#resume-a-workspace) · [Fine-tuning the pipeline](#fine-tuning-the-pipeline) · [JSON editor](#json-editor) · [Presets](#presets)
 - **[Features](#features)**<br>
-  [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
+  [Pixel Creatures](#pixel-creatures) · [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
 - **[Performance](#performance)**<br>
-  [Memory management](#memory-management) · [ZIP export speed](#zip-export-speed) · [Export memory](#export-memory)
+  [Memory management](#memory-management) · [Automatic processing](#automatic-batch-processing-benchmarks) · [ZIP export speed](#zip-export-speed) · [Export memory](#export-memory)
 - **[Architecture](#architecture)**<br>
   [Image processing in the browser](#image-processing-in-the-browser) · [Storage and previews](#storage-and-previews) · [Streaming export](#streaming-export) · [Accounts and presets](#accounts-and-presets)
 - **[Development](#development)**<br>
-  [Native CLI](#native-cli) · [React application](#react-application) · [Web directories](#web-directories) · [Engine layout](#engine-layout) · [Rebuilding WebAssembly](#rebuilding-webassembly) · [Demo builds and deployment](#demo-builds-and-deployment) · [Dependencies and testing](#dependencies-and-testing)
+  [React application](#react-application) · [Native CLI](#native-cli) · [Web directories](#web-directories) · [Engine layout](#engine-layout) · [Rebuilding WebAssembly](#rebuilding-webassembly) · [Demo builds and deployment](#demo-builds-and-deployment) · [Dependencies and testing](#dependencies-and-testing)
 - **[Roadmap](#roadmap)**<br>
   [Web application](#web-application) · [Memory management and export](#memory-management-and-export) · [Engine](#engine)
 
 </details>
 
 <p align="center">
-  <img src="preview.png" alt="Batchpix compares the original color PNG of a capuchin with its grayscale JPG output" width="100%">
+  <img src="preview.png" alt="Batchpix compares the original color PNG of a capuchin with a temporary grayscale JPG preview" width="100%">
 </p>
 
 > [!TIP]
 > **[Try the Batchpix demo](https://snmanja.github.io/Batchpix/)**
 >
-> To reproduce the preview above, upload [`capuchin.png`](assets/exportedPics/capuchin.png), add **Black & White**, choose `.jpg` under **Output format** and click **Process**.
+> To reproduce the preview above, upload [`capuchin.png`](assets/exportedPics/capuchin.png), add **Black & White**, choose `.jpg` under **Output format** and click **Preview**.
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
 ## Getting started
 
-The [live demo](https://snmanja.github.io/Batchpix/) and the full application share the same React editor and WebAssembly engine. Both process images locally in your browser.
+The [live demo](https://snmanja.github.io/Batchpix/) and the full application share the same React editor and WebAssembly engine. The hosted demo follows the latest successful deployment from `main`. Run the demo locally to try changes on a feature branch.
 
 | | Standalone demo | Full application |
 |---|---|---|
 | Start locally | `npm run demo` | `npm run dev` |
 | Visual editor, JSON and batch processing | Yes | Yes |
+| Single-image preview and automatic batch processing | Yes | Yes |
+| Local workspace recovery | With browser storage and file permissions | With browser storage and file permissions |
 | ZIP export | Requires a file save picker | Requires a file save picker |
-| Folder export | Requires a directory picker | Requires a directory picker |
+| Local folder and folder export | Requires a directory picker | Requires a directory picker |
 | PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
@@ -71,42 +75,77 @@ For accounts and shared presets, follow the [full application setup](#react-appl
 
 ### Browser requirements
 
-Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Processing requires the Origin Private File System (OPFS) for batch results and Web Locks to protect other tabs. Open **Download** to check the two optional export methods. ZIP uses `showSaveFilePicker` and Folder uses `showDirectoryPicker`. The browser can support processing even if both export options are unavailable.
+Open Batchpix over HTTPS or localhost. The [startup checks](frontend/src/compatibility.ts) verify cross-origin isolation, WebAssembly with shared memory, workers, Web Locks and writable private storage (OPFS). File pickers depend on your browser. Check **Download** before processing a large batch. ZIP export requires `showSaveFilePicker`. Both Local folder and folder export require `showDirectoryPicker`.
 
 ### Processing your first batch
 
-Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). Start with an empty batch. In **Upload files** mode, drop images into the empty area or click **Choose images**. For this walkthrough, upload [`capuchin.png`](assets/exportedPics/capuchin.png) and use **Friendly** mode. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
+1. Open the [demo](https://snmanja.github.io/Batchpix/) or [run the app locally](#react-application). A new workspace starts empty. In **Upload files**, click **Choose images** or drop files into the empty area. Try [capuchin.png](assets/exportedPics/capuchin.png) with a few of your own photos.
+2. In **Friendly**, select **Black & White** and click **+ Add filter**. Click **Preview** to check the selected photo.
+3. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
+4. Choose `.ppm` under **Output format** and click **Process**. Compare **Original** and **Processed**, then [download the batch](#download-and-export).
 
-Only one tab autosaves at a time. Additional tabs start empty in **Temporary session** mode. Choose **Enable autosave** to restore the saved workspace or replace it with the current session. Temporary tabs can still write to local folders using their own overwrite settings.
+![Batchpix showing a four-tone PPM result alongside the original capuchin photo and the two filter steps](docs/images/react-batch.png)
 
-Batchpix remembers the last batch in this browser profile, including across sign-ins. With compatible file pickers or drag and drop, it saves references to the originals. Use **Reconnect** to renew access or select the files again if references are unavailable. Local folder can reopen saved results. Download results from Upload files before closing the tab. **Clear** forgets the batch and keeps the pipeline.
+The first image is selected automatically. Use **←** and **→** on desktop or swipe on mobile. Click an image or focus it and press **Enter** to enlarge it. Navigation also works in fullscreen. Press **Escape** to return. On mobile, **Pipeline** opens the editor and **Images** returns to the viewer.
 
-1. Select **Black & White** and click **+ Add filter** to convert the batch to grayscale.
-2. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
-3. Choose `.ppm` under **Output format** and click **Process**.
-4. Compare the color portrait under **Original** with the four-tone result under **Processed**. The labels beside the headings show the file formats for this image, PNG and PPM.
-5. Click either image or focus it and press Enter to enlarge it. The preview shows the filename and pixel dimensions. Click the image, use the close button or press Escape to return to the comparison.
+### Preview and Process
 
-The first photo is selected automatically. On desktop, use ← and → to switch photos, including in fullscreen. On mobile, tap **Pipeline** to open the editor. Swipe left or right to switch photos, even in fullscreen.
+| Action | When it runs | What it changes |
+|---|---|---|
+| **Preview** | Click the button | Shows a temporary result for the selected original. |
+| **Live Preview** | Edit the pipeline or switch photos | Refreshes the temporary preview for the current photo. |
+| **Process** | Click the button | Processes every image and saves the batch results. |
+| **Auto Process** | Edit the pipeline | Runs the whole batch. Switching photos alone never starts a batch. |
 
-To keep each input format, select **Auto (original format)**. You can also [convert a batch without filters](#batch-format-conversion). In a browser that supports `showSaveFilePicker`, choose **Download → .zip** to save the latest results and any requested histograms as a ZIP before running another batch.
+The selector chooses the automatic action. The switch turns it on or off. New workspaces start with **Live Preview** selected and automation off. Both automatic modes wait 350 ms after the last change. Hover over a control or focus it with the keyboard for details.
 
-![Batchpix demo showing capuchin.png beside its four-tone PPM result, with the Black & White and Bayer Dithering filters and the output format selector visible](docs/images/react-batch.png)
+A preview is excluded from downloads and never writes to your output folder. Choose **×**, change photos or start **Process** to discard it. If you already processed the photo, dismissing the preview reveals the previous result. Reopening a workspace does not start processing.
 
-While **Process** runs, you can inspect completed images. Its button changes to **Cancel**, which restores the previous batch after the current operation finishes. A failed batch also preserves earlier results.
+### Local folder
 
-**Download** checks support for each option independently. Unavailable options appear in red.
+Use the arrow beside **Upload** to choose **Local folder**. Select separate **Input folder** and **Output folder** directories, choose an existing-file policy and click **Confirm**. Switching sources clears the batch and keeps your pipeline. Drag and drop is available only in **Upload files**.
+
+With **Include subfolders**, keep the output outside the input tree. Batchpix combines the results in one directory and numbers duplicate base names. **Refresh** scans the input again, including photos you previously removed from the batch.
+
+| Existing files | Behavior |
+|---|---|
+| **Ask before overwriting** | Review conflicts and choose whether to replace or keep both. You can apply the choice to the rest of the run. |
+| **Overwrite output** | Replace matching files, including files that were already in the output directory. |
+| **Keep both (numbered copies)** | Keep existing files and assign a free name such as `bridge (1).png`. |
+
+> [!WARNING]
+> In **Local folder**, **Process** and **Auto Process** write directly to disk, including statistics under `stats/`. With **Auto Process** and **Overwrite output**, editing a filter can replace files. **Cancel** stops further work. Files already written stay on disk.
+
+### Download and export
+
+In **Upload files**, results stay in temporary browser storage until you export them. **Cancel** during processing or a failed batch restores the previous completed batch. Download results before closing or reloading the tab.
 
 <p align="center">
   <img src="docs/images/download.png" alt="Download results as one ZIP or as files in a folder" width="360">
 </p>
 
-- **.zip** opens the browser’s save dialog. Batchpix confirms the filename after closing the archive. The browser may omit direct writes from its downloads list.
-- **Folder** saves directly into the selected directory. Images keep their output names and statistics go into `stats/`. Choose a separate destination to protect your originals.
+- **Download → .zip** streams the latest results and requested statistics to a file you choose.
+- **Download → Folder** copies the completed batch to a directory once. For direct writes on every run, use [Local folder](#local-folder).
 
-If files already exist, choose **Replace all**, **Skip existing**, **Ask for each file** or **Cancel**. Individual review also offers **Keep both**, which previews a free name such as `bridge (1).png`. Decisions apply to each file, including statistics. Cancelling during review leaves the folder untouched.
+Folder export offers **Replace all**, **Skip existing**, **Ask for each file** and **Cancel**. Individual review also offers **Keep both**. Cancelling during review leaves the folder untouched. After writing starts, completed files remain on disk. Both export methods keep the batch available in the tab.
 
-After writing starts, **Cancel** stops the export and keeps files already saved. Check for incomplete files before retrying. Both export methods keep the processed batch available in this tab.
+### Resume a workspace
+
+Batchpix saves the editor, automation settings, selected photo and file references in IndexedDB. The workspace belongs to the browser profile and site. It is shared across sign-ins on that profile. The hosted demo and localhost have separate workspaces.
+
+| Source | What comes back after a reload |
+|---|---|
+| **Upload files** | Originals in their previous order when the browser supplied reusable file handles. Reselect files if the picker or drag and drop supplied only temporary access. Processed outputs and previews expire. |
+| **Local folder** | The connected directories, subfolder and overwrite settings, retained photos and available results from the output folder. |
+
+Use **Reconnect** if the browser needs permission again. **Clear** forgets the batch and keeps the pipeline. Removing an image or disconnecting a folder leaves files on your device untouched.
+
+Only one tab autosaves. Additional tabs open empty in **Temporary session** mode. **Enable autosave** gives you two choices.
+
+- **Restore saved workspace** replaces the temporary tab’s work with the last saved session.
+- **Save this session** replaces the saved workspace with the current tab’s work.
+
+The previous tab keeps its work and becomes temporary. Closing the saving tab does not automatically promote another tab. Each tab can still write to local folders according to its own overwrite policy.
 
 ### Fine-tuning the pipeline
 
@@ -143,7 +182,7 @@ For example, paste this complete document into the JSON editor to export graysca
 }
 ```
 
-- **Edit the batch.** Click **×** beside a filename to remove that image and its results, or **Clear** to start over. Files on your device stay untouched. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
+- **Edit the batch.** Click **×** beside a filename to remove that image from the batch or **Clear** to start over. Neither action deletes originals or results already written to a local folder. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
 - **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
 - **Work with PPM.** The browser previews binary PPM (P6) originals and results. Invalid PPM uploads are skipped with a warning. Only PPM previews are limited to 2048 pixels on the longest side. This limit does not affect processing or ZIP downloads.
 
@@ -164,6 +203,18 @@ Sign in with Google to like published presets and find them in **Liked**, newest
 
 Batchpix implements its filters and processing stages in C++17, without OpenCV. The native CLI and WebAssembly builds share the same processing code.
 
+### Pixel Creatures
+
+Give your presets a familiar face. In the **full app**, choose **Customize** when you first sign in, or open your account menu and select **Edit avatar**. Your creature appears in the header and next to your community presets.
+
+<p align="center">
+  <img src="docs/images/pixel-creatures.png" width="840" alt="Batchpix avatar editor showing a turquoise gecko in a cowboy hat at sunset, with 21 creature thumbnails and RGB color controls">
+</p>
+
+Start with **Shuffle** or build a creature from scratch. Try the gecko above with **Side-eye** and **Smirk** under **Face**, **Cowboy hat** under **Extras**, and **Sunset** under **Scene**. Set the body to `#59DABE` and add freckles under **Style**.
+
+Switch between the 21 species to see the same expression, accessories and colors on each one. Pick a solid background or one of 27 scenes. Check the small **Profile preview** before saving to see how your creature will look beside your username.
+
 ### Batch format conversion
 
 Convert a mixed batch of PNG, JPEG and binary PPM (P6) images **with or without filters**. For example, choosing PNG converts `mountain.jpg` and `gato.ppm` to `mountain.png` and `gato.png` in one run.
@@ -172,7 +223,7 @@ Convert a mixed batch of PNG, JPEG and binary PPM (P6) images **with or without 
 
 1. Load your images and leave the filter list empty.
 2. Choose `.png`, `.jpg` or `.ppm` under **Output format**.
-3. Click **Process**, then **Download → .zip** to save the converted files as a ZIP.
+3. Click **Process**. In **Upload files**, choose a [download method](#download-and-export). In **Local folder**, open the output directory to see the results.
 
 **JSON and CLI**
 
@@ -280,13 +331,9 @@ For 100 copies of the same PPM image, processing one image at a time reduced med
 
 [Read the paper](benchmarks/memory-management-improvements/batchpix.pdf) · [Method and results](benchmarks/memory-management-improvements/README.md)
 
-### Preview a single image
-
-Choose **Preview** to try the pipeline on the selected original. The result is temporary and excluded from downloads. It never writes to your output folder. Choose **×**, switch images or start **Process** to discard it. Any earlier processed result remains available when you dismiss the preview. Select **Live Preview** to update the temporary result after editing the pipeline or switching photos. **Auto Process** runs the full batch after edits and writes directly to the destination in Local folder mode. Use the switch to enable or disable the selected mode.
-
 ### Automatic batch processing benchmarks
 
-With one inversion, a 720p JPEG took **198 ms** to process and a 4K JPEG took **1,439 ms**. Both times exclude the 350 ms delay after editing. The study compares image count, encoded bytes, pixel count and filter cost as signals for suggesting manual processing.
+The original Live Preview study measured full-batch processing, now called **Auto Process**. On the test machine, with one inversion, a 720p JPEG took **198 ms** to process and a 4K JPEG took **1,439 ms**. Both times exclude the 350 ms delay after editing. The study compares image count, encoded bytes, pixel count and filter cost as signals for suggesting manual processing.
 
 [Read the paper](benchmarks/live-preview/batchpix-live-preview.pdf) · [Method and results](benchmarks/live-preview/README.md)
 
@@ -312,14 +359,20 @@ In the React application, images stay in the browser throughout processing. The 
 flowchart TB
     subgraph Browser
         UI[App] <-->|Actions and progress| Controller[useEngineController]
-        Controller --> Scheduler[BatchScheduler.ts]
+        UI <-->|Editor and file references| Saved[(IndexedDB)]
+        UI --> Preview[usePreviewController]
+        Preview -->|One original| Scheduler[BatchScheduler.ts]
+        Controller -->|Batch| Scheduler
         Files[Selected files] --> Scheduler
         Scheduler <-->|Create pipeline once, process one image per call| Bridge[wasm_bridge.cpp]
         Bridge --> Engine[processSingleImage]
         Engine -->|Apply filters| Pipeline[Pipeline]
         Scheduler <-->|Stage and remove temporary files| FS[(MEMFS)]
         Engine <-->|Active image and statistics| FS
-        Scheduler -->|Save each result| Store[OutputStorage]
+        Scheduler -->|Local folder batch| Direct[FolderResults]
+        Direct --> Folder[User-selected directory]
+        Direct --> Viewer
+        Scheduler -->|Temporary preview or upload batch| Store[OutputStorage]
         Store --> OPFS[(Origin private file system)]
         Files --> Viewer[useImagePreview]
         OPFS --> Viewer
@@ -329,7 +382,7 @@ flowchart TB
         OPFS -->|File streams| Export
     end
     Export -->|zipExporter| Disk[User-selected ZIP file]
-    Export -->|folderExporter| Folder[User-selected directory]
+    Export -->|folderExporter| Folder
     subgraph Server
         API["Fastify API"] <-->|Knex.js| DB[("PostgreSQL")]
     end
@@ -339,7 +392,7 @@ flowchart TB
 
 ### Image processing in the browser
 
-[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension.
+[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension. The sequence below shows **Process** in **Upload files** mode.
 
 ```mermaid
 sequenceDiagram
@@ -372,13 +425,20 @@ sequenceDiagram
     S-->>C: Return completed batch storage
 ```
 
-[MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/pipeline/process_single_image.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. On cancellation or failure the controller restores the previous batch and discards partial results.
+[MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) clears the active image's temporary files even on failure. A worker runs [processSingleImage](engine/src/pipeline/process_single_image.cpp). The remaining workers can split filter work across rows. **Cancel** lets the current operation finish. [FolderResults](frontend/src/storage/LocalFolder.ts) writes each completed result directly to the chosen directory. The upload path commits a new batch only after every image succeeds.
 
 ### Storage and previews
 
-Processing requires HTTPS or localhost, the Origin Private File System (OPFS) and Web Locks. Each batch has its own [workspace](frontend/src/storage/workspace.ts). A lock protects active batches in other tabs during startup cleanup. [OutputStorage](frontend/src/storage/OutputStorage.ts) saves images at the workspace root and optional statistics under `stats/`. Once every file is saved, the controller releases the previous workspace. **Clear** removes the current workspace. After a tab closes, the next launch can remove its abandoned files.
+| Layer | Lifetime and contents |
+|---|---|
+| [IndexedDB](frontend/src/features/workspace/repository.ts) | One versioned `settings/active` record in `batchpix-workspace`. The [source strategies](frontend/src/features/workspace/strategies) store metadata and available file handles. Original image bytes stay out of IndexedDB. |
+| [MEMFS](frontend/src/memfs/MemfsAccessor.ts) | The active image, its output and statistics during a WASM call. The scheduler clears these files between inputs. |
+| [OPFS](frontend/src/storage/workspace.ts) | Private storage for upload results and separate temporary previews. Web Locks protect active sessions while startup cleanup removes abandoned directories. |
+| [Local folder](frontend/src/storage/LocalFolder.ts) | User-selected directories. Results persist on disk independently of browser storage. |
 
-[useImagePreview](frontend/src/hooks/useImagePreview.ts) opens only the selected original and its available result. You can inspect completed images while processing continues. PPM previews use temporary PNGs. Changing the selection releases the old object URLs. The original output bytes remain available for export.
+The [workspace coordinator](frontend/src/features/workspace/WorkspaceCoordinator.ts) uses Web Locks for exclusive autosave and BroadcastChannel to request a transfer. The editor waits 500 ms after edits before saving. This delay is independent of automatic processing.
+
+[runPreview](frontend/src/engine/PreviewScheduler.ts) uses the same engine as the batch scheduler and skips statistics. [usePreviewController](frontend/src/hooks/usePreviewController.ts) cancels obsolete work and releases temporary storage. [useImagePreview](frontend/src/hooks/useImagePreview.ts) creates display URLs only for the selected original and result. Switching images releases those URLs. PPM display uses a temporary PNG while exports keep the original output bytes.
 
 ### Streaming export
 
@@ -405,7 +465,7 @@ See the [batch memory study](benchmarks/memory-management-improvements/README.md
 
 Google sign-in uses browser redirects. Fastify exchanges the authorization code with Google, verifies the ID token and sets a session cookie. The React app uses the API to load the signed-in user's profile and browse presets.
 
-On first sign-in, choose a username and a creature. **Shuffle** creates another character and **Customize** opens the editor. **Edit avatar** in the account menu updates your public image without changing your username. The header and community presets display the same versioned PNG.
+The [Pixel Creatures editor](#pixel-creatures) lets you update your avatar independently of your username. The header and community presets display the same versioned PNG.
 
 The [pixel creatures package](packages/pixel-creatures/README.md) defines the editor, catalog and drawing instructions. The server validates the selection, generates the image and stores the editable configuration and PNG in PostgreSQL. The API accepts no uploaded pictures. Run the database migrations before serving the new API. Docker Compose builds from the repository root to include the shared package.
 
@@ -440,6 +500,21 @@ See the [React API clients](frontend/src/api), [Fastify controllers](backend/src
 
 Run the following commands from the repository root after cloning.
 
+### React application
+
+Install Node.js 22.12 or newer, npm and Docker Compose. The repository includes a compiled WebAssembly engine.
+
+```sh
+npm ci --prefix frontend
+npm run dev
+```
+
+Docker Compose starts PostgreSQL and Fastify. Vite opens [the React app](http://localhost:5173) and forwards `/api` requests to Fastify on port 5500. Check [API health](http://localhost:5173/api/health) and [database health](http://localhost:5173/api/db-health) through Vite.
+
+**Optional Google sign-in.** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `backend/.env` using [the environment example](backend/env-example). Register `http://localhost:5500/api/auth/google/callback` as the local redirect URI and restart the services. Without these settings, Google sign-in is disabled.
+
+Stop Vite with Ctrl+C, then run `npm run dev:down` to stop the containers and retain the database volume.
+
 ### Native CLI
 
 Install a C++17 compiler, CMake 3.20 or newer, Make and Git. Clone the repository with its Catch2 submodule.
@@ -463,21 +538,6 @@ Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From t
 | `npm test --prefix frontend` | Test PPM decoding with Node.js 22.18+ |
 | `npm test --prefix backend` | Test logging and Publish. Set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database to include authentication integration tests. |
 
-### React application
-
-Install Node.js 22.12 or newer, npm and Docker Compose. The repository includes a compiled WebAssembly engine.
-
-```sh
-npm ci --prefix frontend
-npm run dev
-```
-
-Docker Compose starts PostgreSQL and Fastify. Vite opens [the React app](http://localhost:5173) and forwards `/api` requests to Fastify on port 5500. Check [API health](http://localhost:5173/api/health) and [database health](http://localhost:5173/api/db-health) through Vite.
-
-**Optional Google sign-in.** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `backend/.env` using [the environment example](backend/env-example). Register `http://localhost:5500/api/auth/google/callback` as the local redirect URI and restart the services. Without these settings, Google sign-in is disabled.
-
-Stop Vite with Ctrl+C, then run `npm run dev:down` to stop the containers and retain the database volume.
-
 ### Web directories
 
 | Directory | Purpose |
@@ -496,7 +556,7 @@ The root Makefile keeps the same commands for native and browser builds. Both ta
 |---|---|---|
 | `make build` | The root CMake project loads [engine/CMakeLists.txt](engine/CMakeLists.txt) and links the core with `engine/cli/main.cpp`. | `build/imgengine` and `build/imgengine_tests` |
 | `make test` | Catch2 runs cases in `engine/tests/` against images from `pics/`. | `build/test_output/` |
-| `make wasm` | [Emscripten rules](engine/wasm/build.mk) compile the core with `engine/wasm/wasm_bridge.cpp` and preload the images and presets from `assets/`. | `build/web/` |
+| `make wasm` | [Emscripten rules](engine/wasm/build.mk) compile the core with `engine/wasm/wasm_bridge.cpp` and preload only the built-in presets from `assets/presets/`. | `build/web/` |
 | `make wasm-validator` | Builds the standalone C++ preset validator for Node with Emscripten. | `backend/src/wasm/` |
 | `make dist` | Rebuilds both WASM targets and packages the full React app for Fastify. Requires Emscripten and `npm ci --prefix frontend`. | `backend/dist/` |
 
@@ -522,6 +582,17 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 
 ### Dependencies and testing
 
+Run the frontend checks from the repository root after installing frontend dependencies. The decoder test requires Node.js 22.18 or newer.
+
+```sh
+npm --prefix frontend run lint
+npm test --prefix frontend
+npm run build
+npm run build:demo
+```
+
+The [browser tests](frontend/tests/browser) exercise manual and automatic processing, cancellation, workspace recovery and file access. The folder tests use isolated browser directories. Also check the native file picker and permission prompts on the target device.
+
 - **Engine I/O** — nlohmann/json parses pipeline definitions. stb_image and stb_image_write handle PNG and JPEG files.
 - **Browser tools** — CodeMirror provides JSON editing and zip.js streams batch downloads.
 - **Backend** — Fastify serves the API. Knex.js manages PostgreSQL queries and migrations.
@@ -530,6 +601,8 @@ The [`legacy-frontend` archive](https://github.com/SNManja/Batchpix/tree/legacy-
 Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentication logging and Publish with the Node WASM validator. To include session, account and preset ownership tests, set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database before running the tests. The suite creates and removes a temporary schema.
 
 ## Roadmap
+
+The detailed [frontend backlog](toFix.md) and [engine backlog](engine/toDoEngine.md) track implementation notes and verification steps.
 
 ### Web application
 
@@ -545,15 +618,22 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Remove individual images and keep ZIP downloads limited to the current batch.
 - [x] Let authors delete their own presets.
 - [x] Preview PPM files directly and validate P6 inputs.
-- [ ] Investigate JPEG examples that fail to load.
+- [x] Normalize JPEG and PNG EXIF orientation before applying filters.
+- [x] Preview one image and process the whole batch on desktop and mobile.
+- [x] Select Live Preview or Auto Process and remember the choice across sessions.
+- [x] Customize pixel creatures and allow username changes every 30 days.
+- [ ] Expose statistics and histogram settings in Friendly.
+- [ ] Preserve JSON undo history when switching editor modes.
 - [ ] Add batch size limits based on available browser memory.
 
 ### Memory management and export
 
+- [x] Restore the last workspace from browser storage and coordinate autosave across tabs.
+- [x] Process local folders with selectable overwrite policies and optional recursive input.
 - [x] Load previews on demand and release object URLs.
 - [x] Validate once per batch and stage one image at a time in MEMFS.
 - [x] Limit row workers to the available WASM thread pool.
-- [x] Store results in OPFS and restore the previous batch on cancellation or failure.
+- [x] Store results from **Upload files** in OPFS and restore the previous batch on cancellation or failure.
 - [x] Stream ZIPs to a chosen file and benchmark export speed.
 - [x] Compare [peak RAM during export](#export-memory) for Blob, streaming ZIP and direct folder export.
 - [x] Support direct folder export with conflict review.
@@ -568,11 +648,12 @@ Run `npm ci --prefix backend` and `npm test --prefix backend` to check authentic
 - [x] Document filter parameters, useful starting values and Sobel settings in the [filter guide](docs/filters/README.md).
 - [ ] Document histogram interpretation.
 - [ ] Add 16-bit PNG and HDR support.
-- [ ] Profile bottlenecks, reuse worker threads and evaluate tiled processing for cache locality.
+- [ ] **High priority.** Measure decoding, filter execution and encoding separately. Compare scalar WASM, automatic SIMD, vectorization-friendly loops and selected manual intrinsics with one and multiple threads.
+- [ ] Evaluate worker reuse, filter fusion and tiled processing for cache locality.
+- [ ] Explore WebGPU acceleration and compare end-to-end results with the CPU pipeline.
 - [ ] Evaluate compile-time specialization of convolution filters.
 - [ ] Add convolution dilation and valid padding. Evaluate alignment for even-sized kernels.
 - [ ] Extend filter parameters and add gain, normalization and clamping controls.
 - [ ] Test and register the experimental 1D lookup table filter and explore gradient generation and 3D lookup tables.
 - [ ] Include the filter sequence and parameter values alongside exported histogram data.
-- [ ] Accept pipelines through standard input for use with Unix pipes.
 - [ ] Explore computer vision applications.
