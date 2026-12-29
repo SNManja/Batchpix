@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ownsWorkspace, onHandoff, useWorkspaceOwnership } from "./WorkspaceCoordinator";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { saveSetting } from "./repository";
 import { strategies } from "./WorkspaceService";
 import type { EditorSettings, Workspace } from "./types";
@@ -6,16 +7,29 @@ import type { Source } from "../../hooks/useEngineController";
 import type { ImageItem } from "../../types";
 import type { ShowToast } from "../../hooks/useToast";
 
+const current: Partial<Pick<Workspace, "editor" | "source">> = {};
+
+export function currentSession() {
+	const { editor, source } = current;
+	if (!editor || !source) throw new Error("Session unavailable");
+	return { editor, source };
+}
+
 function useWorkspacePersistence<K extends "editor" | "source">(
 	key: K, initial: Workspace[K], value: Workspace[K], delay = 0, paused = false,
 ) {
+	const owner = useWorkspaceOwnership();
+	useLayoutEffect(() => {
+		current[key] = value;
+		return () => { delete current[key]; };
+	}, [key, value]);
 	const last = useRef(initial);
 	const [result, setResult] = useState<{ value: Workspace[K]; saved: boolean }>();
 	useEffect(() => {
-		if (paused || last.current === value) return;
+		if (!ownsWorkspace() || paused || last.current === value) return;
 		let active = true;
 		function flush() {
-			if (paused || last.current === value) return;
+			if (!ownsWorkspace() || paused || last.current === value) return;
 			last.current = value;
 			void saveSetting(key, value).then(
 				() => { if (active) setResult({ value, saved: true }); },
@@ -29,16 +43,19 @@ function useWorkspacePersistence<K extends "editor" | "source">(
 		function onVisibility() {
 			if (document.hidden) flush();
 		}
+		const unsubscribe = onHandoff(flush);
 		const timer = window.setTimeout(flush, delay);
 		document.addEventListener("visibilitychange", onVisibility);
 		window.addEventListener("pagehide", flush);
 		return () => {
 			active = false;
 			window.clearTimeout(timer);
+			unsubscribe();
 			document.removeEventListener("visibilitychange", onVisibility);
 			window.removeEventListener("pagehide", flush);
 		};
-	}, [key, value, delay, paused]);
+	}, [key, value, delay, paused, owner]);
+	if (!owner) return "";
 	if (result?.value === value) return result.saved ? "Saved locally" : "Local save unavailable";
 	return value === initial && !result ? "" : "Saving…";
 }

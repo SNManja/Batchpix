@@ -1,3 +1,4 @@
+import { TemporarySession, type EnableAutosave } from "../../features/workspace/TemporarySession";
 import { droppedUploads, pickUploads } from "../../features/workspace/uploadFiles";
 import { SourceButton, type SourceControls } from "./SourceButton";
 import type { useExport } from "../../hooks/useExport";
@@ -16,6 +17,7 @@ function subscribeCompact(update: () => void) {
 }
 
 type ImagePanelProps = {
+	enableAutosave: EnableAutosave;
 	reconnect: { message: string; run(): Promise<void> } | null;
 	source: SourceControls;
 	images: ImageItem[];
@@ -32,6 +34,7 @@ type ImagePanelProps = {
 };
 
 export default function ImagePanel({
+	enableAutosave,
 	source,
 	reconnect,
 	images,
@@ -164,6 +167,7 @@ export default function ImagePanel({
 				{source.folder.input.name} → <strong>{source.folder.output.name}</strong> ·{" "}
 				{source.folder.conflicts === "overwrite" ? "Overwrite output" : source.folder.conflicts === "ask" ? "Ask before overwriting" : "Numbered copies"}
 			</div>}
+			<TemporarySession busy={busy} enable={enableAutosave} />
 			{reconnect && <div className="folder-location" role="status">
 				<button className="btn btn-secondary" disabled={busy} onClick={reconnect.run}>Reconnect</button>{" "}
 				{reconnect.message}

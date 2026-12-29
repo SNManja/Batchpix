@@ -1,11 +1,14 @@
+import { ownsWorkspace } from "./WorkspaceCoordinator";
 import type { Workspace } from "./types";
 import { migrateWorkspace, restoreWorkspace } from "./WorkspaceService";
 
 const store = "settings";
 let database: IDBDatabase | undefined;
 
-export async function loadWorkspace(): Promise<Workspace> {
+export async function loadWorkspace(strict = false): Promise<Workspace> {
 	try {
+		database?.close();
+		database = undefined;
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
 			const request = indexedDB.open("batchpix-workspace", 2);
 			request.onupgradeneeded = () => {
@@ -36,6 +39,7 @@ export async function loadWorkspace(): Promise<Workspace> {
 		database = db;
 		return workspace;
 	} catch (error) {
+		if (strict) throw error;
 		console.warn("Workspace restore unavailable", error);
 		return migrateWorkspace(null, null, null);
 	}
@@ -50,6 +54,7 @@ function completed(tx: IDBTransaction) {
 
 // Read and patch inside one transaction so editor and source updates cannot clobber each other.
 export async function saveSetting<K extends "editor" | "source">(key: K, value: Workspace[K]) {
+	if (!ownsWorkspace()) return;
 	if (!database) throw new Error("Workspace database unavailable");
 	const tx = database.transaction(store, "readwrite");
 	const settings = tx.objectStore(store);
@@ -63,5 +68,12 @@ export async function saveSetting<K extends "editor" | "source">(key: K, value: 
 			tx.abort();
 		}
 	};
+	await completed(tx);
+}
+
+export async function replaceWorkspace(editor: Workspace["editor"], source: Workspace["source"]) {
+	if (!database) throw new Error("Workspace database unavailable");
+	const tx = database.transaction(store, "readwrite");
+	tx.objectStore(store).put({ version: 1, updatedAt: Date.now(), editor, source }, "active");
 	await completed(tx);
 }

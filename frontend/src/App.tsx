@@ -1,3 +1,4 @@
+import type { EnableAutosave } from "./features/workspace/TemporarySession";
 import type { RestoredBatch } from "./features/workspace/restore";
 import type { Workspace } from "./features/workspace/types";
 import { useSourcePersistence } from "./features/workspace/useWorkspacePersistence";
@@ -24,7 +25,7 @@ import { useEngineController } from "./hooks/useEngineController";
 import type { AuthStatus, User } from "./types";
 import type { EngineModule } from "./wasm";
 
-function App({ engine, workspace, restored }: { restored: RestoredBatch; engine: EngineModule; workspace: Workspace }) {
+function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: EnableAutosave; restored: RestoredBatch; engine: EngineModule; workspace: Workspace }) {
 	const { showToast, ...stack } = useToast();
 	const {
 		source, reconnect, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
@@ -118,6 +119,7 @@ function App({ engine, workspace, restored }: { restored: RestoredBatch; engine:
 			/>
 			<main className="workspace">
 				<ImagePanel
+					enableAutosave={enableAutosave}
 					reconnect={reconnect}
 					source={{
 						folderMode: source.mode === "folder",

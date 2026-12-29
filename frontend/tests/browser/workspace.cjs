@@ -141,3 +141,59 @@ test("Reopens picker and drop handles, skips missing files and forgets the clear
 	await page.locator(".empty-batch").waitFor();
 	assert.deepEqual((await readWorkspace(page)).source.files, []);
 });
+
+test("Only one tab autosaves, takeover preserves the old tab and closing never promotes another tab", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const context = await browser.newContext();
+	context.setDefaultTimeout(8000);
+	const url = process.env.BATCHPIX_URL || "http://localhost:5173/";
+	const open = async () => {
+		const page = await context.newPage();
+		await page.goto(url);
+		await page.locator(".empty-batch").waitFor();
+		return page;
+	};
+	const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
+	const edit = async (page, value) => {
+		await click(page, "JSON");
+		await page.locator(".cm-content").click();
+		await page.keyboard.press("Control+a");
+		await page.keyboard.insertText(value);
+	};
+	const take = async (page, choice) => {
+		await click(page, "Enable autosave");
+		await click(page, choice);
+		await page.getByText("Temporary session").waitFor({ state: "hidden" });
+	};
+	const first = await open();
+	await edit(first, "first draft");
+	await first.getByText("Saved locally").waitFor();
+	const second = await open();
+	await second.getByText("Temporary session").waitFor();
+	assert.equal(await second.locator(".cm-content").count(), 0);
+	await edit(second, "temporary draft");
+	await loadImages(second);
+	await second.waitForTimeout(650);
+	assert.equal((await readWorkspace(first)).editor.text, "first draft");
+	assert.equal((await readWorkspace(first)).source.files.length, 0);
+	await take(second, "Restore saved workspace");
+	assert.equal(await second.locator(".cm-content").innerText(), "first draft");
+	assert.equal(await second.locator(".thumb").count(), 0);
+	await first.getByText("Temporary session").waitFor();
+	assert.equal(await first.locator(".cm-content").innerText(), "first draft");
+	await edit(first, "old tab draft");
+	await edit(second, "second draft");
+	await second.getByText("Saved locally").waitFor();
+	assert.equal((await readWorkspace(second)).editor.text, "second draft");
+	await second.close();
+	await first.getByText("Temporary session").waitFor();
+	await loadImages(first);
+	await take(first, "Save this session");
+	const saved = await readWorkspace(first);
+	assert.equal(saved.editor.text, "old tab draft");
+	assert.equal(saved.source.files[0].name, "bridge.png");
+	await first.reload();
+	await first.locator(".cm-content").waitFor();
+	assert.equal(await first.locator(".cm-content").innerText(), "old tab draft");
+});

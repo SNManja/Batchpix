@@ -132,3 +132,15 @@
 	background: var(--hover);
 }
 .empty-batch[data-dragging=true] { border-style: solid; }
+
+.temporary-session {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 5px 12px;
+	font-size: 12px;
+	color: var(--text-muted);
+	border-bottom: 1px solid var(--border-soft);
+}
+dialog[aria-labelledby="autosave-title"] footer { flex-wrap: wrap; }

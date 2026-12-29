@@ -77,6 +77,8 @@ Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Process
 
 Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). Start with an empty batch. In **Upload files** mode, drop images into the empty area or click **Choose images**. For this walkthrough, upload [`capuchin.png`](assets/exportedPics/capuchin.png) and use **Friendly** mode. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
+Only one tab autosaves at a time. Additional tabs start empty in **Temporary session** mode. Choose **Enable autosave** to restore the saved workspace or replace it with the current session. Temporary tabs can still write to local folders using their own overwrite settings.
+
 Batchpix remembers the last batch in this browser profile, including across sign-ins. With compatible file pickers or drag and drop, it saves references to the originals. Use **Reconnect** to renew access or select the files again if references are unavailable. Local folder can reopen saved results. Download results from Upload files before closing the tab. **Clear** forgets the batch and keeps the pipeline.
 
 1. Select **Black & White** and click **+ Add filter** to convert the batch to grayscale.
