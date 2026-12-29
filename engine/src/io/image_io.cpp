@@ -1,4 +1,5 @@
 #include "io/image_io.hpp"
+#include "orientation.hpp"
 #include <stdio.h>
 #include <vector>
 #include <string.h>
@@ -59,10 +60,25 @@ image<float> read_image(std::string input_path) {
         return {};
     }
 
+    // Normalize while copying STB's RGB data, before filters see the dimensions.
+    const int orientation = image_io::orientation(input_path);
+    const bool transpose = orientation >= 5;
+    const bool flipX = orientation == 2 || orientation == 3 || orientation == 6 || orientation == 7;
+    const bool flipY = orientation == 3 || orientation == 4 || orientation == 7 || orientation == 8;
     image<float> img;
-    img.width = w;
-    img.height = h;
-    img.data.assign((pixel<float>*)raw, (pixel<float>*)raw + (w * h));
+    img.width = transpose ? h : w;
+    img.height = transpose ? w : h;
+    img.data.reserve(static_cast<size_t>(w) * h);
+    for (int y = 0; y < img.height; ++y) {
+        const int v = flipY ? img.height - 1 - y : y;
+        for (int x = 0; x < img.width; ++x) {
+            const int u = flipX ? img.width - 1 - x : x;
+            const size_t row = transpose ? u : v;
+            const size_t col = transpose ? v : u;
+            const float* rgb = raw + 3 * (row * w + col);
+            img.data.emplace_back(rgb[0], rgb[1], rgb[2]);
+        }
+    }
 
     stbi_image_free(raw);
     return img;

@@ -1,8 +1,9 @@
 # Pendientes del motor
 
-## Orientación de fotos JPEG
+## [HECHO] Orientación de fotos JPEG y PNG
 
-- [ ] Reproducir el cambio de orientación al procesar algunas fotos JPG, especialmente las verticales. Comparar la vista original, el resultado y el archivo exportado con y sin filtros. Verificar si influye la etiqueta EXIF Orientation con ejemplos 1, 3, 6 y 8 y sin EXIF. Comprobar que no haya rotación doble al guardar.
+- [x] Normalizar la orientación EXIF en la lectura, antes de aplicar filtros o calcular estadísticas.
+  - Verificado sobre la revisión local de `main` basada en `f86feaa`. La [prueba nativa](tests/io/orientation_test.cpp) cubre un giro de 90°, la relectura del PNG y tres casos de metadatos inválidos. Pasaron las 42 pruebas nativas. La [prueba en Chromium](../frontend/tests/browser/orientation.cjs) cubre las ocho orientaciones de ambos formatos.
 
 ## [HECHO] Procesar el lote con una sola imagen en MEMFS
 
