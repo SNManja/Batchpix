@@ -13,8 +13,6 @@ export type UploadWorkspace = {
 	files: {
 		name: string;
 		handle: FileSystemFileHandle | null;
-		size: number;
-		lastModified: number;
 	}[];
 	selectedImageId: string | null;
 };

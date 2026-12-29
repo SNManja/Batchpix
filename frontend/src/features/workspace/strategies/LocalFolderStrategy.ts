@@ -34,11 +34,13 @@ export async function reopenFolder(record: LocalFolderWorkspace, memfs: MemfsAcc
 		await requestAccess(output, "readwrite");
 	}
 	const session = { input, output, recursive, conflicts, excludedFiles };
-	const scanned = await readFolder(session, memfs);
+	const scanned = await readFolder(session, memfs, { restoring: true });
 	const excluded = new Set(excludedFiles);
 	const previous = record.entries && new Map(record.entries.map(entry => [entry.id, entry.result]));
 	const items = scanned.filter(item => !excluded.has(item.id) && (!previous || previous.has(item.id)));
-	let missing = (previous?.size ?? items.length) - items.length;
+	const available = new Set(items.map(item => item.id));
+	const missing = (record.entries ?? []).filter(entry => !available.has(entry.id))
+		.map(entry => input.name + "/" + entry.id);
 	for (const item of items) {
 		const name = previous?.get(item.id);
 		if (!name) continue;
@@ -47,7 +49,7 @@ export async function reopenFolder(record: LocalFolderWorkspace, memfs: MemfsAcc
 			await handle.getFile();
 			Object.assign(item, { processedName: name, processed: handle });
 		} catch {
-			missing++;
+			missing.push(output.name + "/" + name);
 		}
 	}
 	return { session, items, missing };

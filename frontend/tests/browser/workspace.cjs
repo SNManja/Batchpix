@@ -114,15 +114,36 @@ test("Reopens picker and drop handles, skips missing files and forgets the clear
 	await button("Upload").click();
 	await thumbs.nth(2).waitFor();
 	await button("three.ppm").click();
+	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+	await button("+ Add filter").click();
+	await button("Process").click();
+	await button("Enlarge three.ppm processed").waitFor();
+	await button("Preview").click();
+	await button("Enlarge three.ppm preview").waitFor();
+	const { source } = await readWorkspace(page);
+	for (const file of source.files) assert.deepEqual(Object.keys(file).sort(), ["handle", "name"]);
 	await page.reload();
 	await thumbs.nth(2).waitFor();
 	assert.deepEqual(await thumbs.allInnerTexts(), ["one.ppm", "two.ppm", "three.ppm"]);
 	assert.equal(await button("three.ppm").getAttribute("aria-pressed"), "true");
+	await button("Enlarge three.ppm original").waitFor();
+	assert.equal(await page.locator('img[alt$=" processed"], img[alt$=" preview"]').count(), 0);
 	await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("two.ppm"));
 	await page.reload();
 	await thumbs.nth(1).waitFor();
 	assert.deepEqual(await thumbs.allInnerTexts(), ["one.ppm", "three.ppm"]);
 	await page.getByText("Some files are unavailable").waitFor();
+	await page.getByText(/Could not reopen two\.ppm/).waitFor();
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem("partial")) return;
+		sessionStorage.setItem("partial", "tested");
+		FileSystemFileHandle.prototype.queryPermission = async function () {
+			return this.name === "three.ppm" ? "denied" : "granted";
+		};
+	});
+	await page.reload();
+	await page.getByText(/Could not reopen .*three\.ppm/).waitFor();
+	assert.deepEqual(await thumbs.allInnerTexts(), ["one.ppm"]);
 	await page.addInitScript(() => {
 		let allowed = false;
 		FileSystemFileHandle.prototype.queryPermission = async () => allowed ? "granted" : "prompt";

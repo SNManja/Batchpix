@@ -10,14 +10,14 @@ export const uploadStrategy: WorkspaceStrategy<UploadWorkspace, ImageItem[]> = {
 	save(images) {
 		const files = images.flatMap(({ name, original }) =>
 			original instanceof File
-				? [{ name, size: original.size, lastModified: original.lastModified, handle: handleFor(original) }]
+				? [{ name, handle: handleFor(original) }]
 				: [],
 		);
 		return { ...this.clear(), files };
 	},
 	restore(record) {
 		if (!Array.isArray(record.files) || !record.files.every(file =>
-			typeof file?.name === "string" && Number.isFinite(file.size) && Number.isFinite(file.lastModified) &&
+			typeof file?.name === "string" &&
 			(file.handle === null || file.handle?.kind === "file")
 		)) return this.clear();
 		return record;
@@ -26,25 +26,31 @@ export const uploadStrategy: WorkspaceStrategy<UploadWorkspace, ImageItem[]> = {
 
 export async function reopenUploads(record: UploadWorkspace, memfs: MemfsAccessor, request: boolean) {
 	const files: File[] = [];
+	const missing: string[] = [];
 	let blocked = 0;
 	for (const entry of record.files) {
 		const handle = entry.handle;
-		if (!handle) continue;
+		if (!handle) {
+			missing.push(entry.name);
+			continue;
+		}
 		try {
 			if (request) await requestAccess(handle, "read");
 			else {
 				const access = handle as FileSystemFileHandle & { queryPermission?(): Promise<PermissionState> };
 				if (access.queryPermission && await access.queryPermission() !== "granted") {
 					blocked++;
+					missing.push(entry.name);
 					continue;
 				}
 			}
 			files.push(await openFile(handle));
 		} catch (error) {
 			if (error instanceof DOMException && error.name === "NotAllowedError") blocked++;
+			missing.push(entry.name);
 		}
 	}
-	if (blocked && !request) throw new Error("Allow access to reopen the last upload.");
-	const { items } = await memfs.uploadFiles(files, []);
-	return { items, session: null, missing: record.files.length - items.length };
+	if (blocked && !files.length && !request) throw new Error("Allow access to reopen the last upload.");
+	const { items, unsupported, duplicates, invalidPpm } = await memfs.uploadFiles(files, []);
+	return { items, session: null, missing: missing.concat(unsupported, duplicates, invalidPpm) };
 }

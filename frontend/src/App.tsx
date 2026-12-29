@@ -50,7 +50,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 	}
 	const selected = images.find(image => image.id === selectedImageId) ?? images[0];
 	const preview = usePreviewController(engine, selected, showToast);
-	useSourcePersistence(source, images, selectedImageId, showToast, engineStatus === "processing");
+	useSourcePersistence(source, images, selected?.id ?? selectedImageId, showToast, engineStatus === "processing");
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
 

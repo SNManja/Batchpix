@@ -15,6 +15,13 @@ import type { EngineModule } from "../wasm";
 
 export type Source = { mode: "upload" } | { mode: "folder"; session: (FolderOptions & { excludedFiles?: string[] }) | null };
 
+function warnMissing(showToast: ShowToast, paths: string[]) {
+	if (!paths.length) return;
+	const names = paths.slice(0, 3).join(", ");
+	const more = paths.length > 3 ? " and " + (paths.length - 3) + " more" : "";
+	showToast({ type: "warning", title: "Some files are unavailable", message: `Could not reopen ${names}${more}. Check file locations and permissions.` });
+}
+
 export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
@@ -55,9 +62,9 @@ export function useEngineController(
 
 	const notified = useRef(false);
 	useEffect(() => {
-		if (!opened?.missing || notified.current) return;
+		if (!opened || notified.current) return;
 		notified.current = true;
-		showToast({ type: "warning", title: "Some files are unavailable", message: `${opened.missing} files could not be restored. Choose them again to reload.` });
+		warnMissing(showToast, opened.missing);
 	}, [opened, showToast]);
 
 	async function reconnectBatch() {
@@ -69,9 +76,8 @@ export function useEngineController(
 				setRestoreError(batch?.error ?? "Choose the source again.");
 				return;
 			}
-			if (batch.missing) showToast({ type: "warning", title: "Some files are unavailable",
-				message: `${batch.missing} files could not be restored. Choose them again to reload.` });
-			if (!batch.items.length && batch.missing) return;
+			warnMissing(showToast, batch.missing);
+			if (!batch.items.length && batch.missing.length) return;
 			setSource(batch.session ? { mode: "folder", session: batch.session } : { mode: "upload" });
 			setImages(batch.items);
 			setRestoreError(null);

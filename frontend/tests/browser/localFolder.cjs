@@ -279,4 +279,12 @@ test("Only Upload files accepts dropped images in the empty workspace", async t 
 	await page.getByRole("button", { name: "Reconnect" }).click();
 	await page.locator(".thumb").waitFor();
 	assert.equal(await page.locator(".thumb").innerText(), "a.ppm");
+	await page.evaluate(async () => {
+		const input = await (await navigator.storage.getDirectory()).getDirectoryHandle("read");
+		await input.removeEntry("a.ppm");
+	});
+	await page.reload();
+	await page.getByRole("button", { name: "Reconnect" }).click();
+	await page.getByText("Could not reopen read/a.ppm", { exact: false }).waitFor();
+	assert.equal(await page.locator(".thumb").count(), 0);
 });

@@ -45,7 +45,7 @@ async function* scan(
 	}
 }
 
-export async function readFolder(options: FolderOptions, memfs: MemfsAccessor) {
+export async function readFolder(options: FolderOptions, memfs: MemfsAccessor, { restoring = false } = {}) {
 	const { input, output, recursive } = options;
 	await checkPermission(input, "read");
 	await checkPermission(output, "readwrite");
@@ -62,9 +62,14 @@ export async function readFolder(options: FolderOptions, memfs: MemfsAccessor) {
 	const names = new Set<string>();
 	const items = [];
 	for (const [path, handle] of sources) {
-		const {
-			items: [item],
-		} = await memfs.uploadFiles([await handle.getFile()], []);
+		let file: File;
+		try {
+			file = await handle.getFile();
+		} catch (error) {
+			if (restoring) continue;
+			throw error;
+		}
+		const { items: [item] } = await memfs.uploadFiles([file], []);
 		if (!item) continue;
 		// WASM has a flat input directory. Give duplicate stems stable, distinct names.
 		const dot = item.name.lastIndexOf(".");
@@ -74,7 +79,7 @@ export async function readFolder(options: FolderOptions, memfs: MemfsAccessor) {
 		names.add(unique.normalize().toLowerCase());
 		items.push({ ...item, id: path, name: unique + item.name.slice(dot), original: handle });
 	}
-	if (!items.length)
+	if (!items.length && !restoring)
 		throw new Error("No supported images found. Choose a folder with PNG, JPEG or PPM files.");
 	return items;
 }

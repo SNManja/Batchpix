@@ -138,7 +138,9 @@ Batchpix saves the editor, automation settings, selected photo and file referenc
 | **Upload files** | Originals in their previous order when the browser supplied reusable file handles. Reselect files if the picker or drag and drop supplied only temporary access. Processed outputs and previews expire. |
 | **Local folder** | The connected directories, subfolder and overwrite settings, retained photos and available results from the output folder. |
 
-Use **Reconnect** if the browser needs permission again. **Clear** forgets the batch and keeps the pipeline. Removing an image or disconnecting a folder leaves files on your device untouched.
+The workspace stores references to your originals without copying image data. Reloading never runs the pipeline. If a file was moved, deleted or lost permission, Batchpix opens the available files and shows up to three missing names plus the remaining count.
+
+Use **Reconnect** when offered to renew access. In **Upload files**, you can also select missing originals again. **Clear** forgets the batch and keeps the pipeline. Removing an image or disconnecting a folder leaves files on your device untouched.
 
 Only one tab autosaves. Additional tabs open empty in **Temporary session** mode. **Enable autosave** gives you two choices.
 
