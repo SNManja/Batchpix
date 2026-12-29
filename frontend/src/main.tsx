@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { loadWorkspace } from "./features/workspace/repository";
 import App from "./App";
 import "./workspace.css";
 import "./mobile.css";
@@ -29,10 +30,10 @@ async function boot() {
 		return;
 	}
 
-	const module = await initEngine();
+	const [module, workspace] = await Promise.all([initEngine(), loadWorkspace()]);
 	root.render(
 		<StrictMode>
-			<App engine={module} />
+			<App workspace={workspace} engine={module} />
 		</StrictMode>,
 	);
 }

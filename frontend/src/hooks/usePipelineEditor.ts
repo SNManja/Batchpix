@@ -1,3 +1,4 @@
+import type { EditorSettings } from "../features/workspace/repository";
 import { getOutputFormats } from "../imageFormats";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getFilterRegistry, type Filter } from "../filterRegistry";
@@ -25,10 +26,18 @@ function parseDocument(text: string): Document {
 	return doc;
 }
 
-export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>, potentialNameConflict: boolean) {
+export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>, potentialNameConflict: boolean, initial: EditorSettings) {
 	const [revision, setRevision] = useState(0);
-	const [text, setText] = useState("");
-	const [filters, setFilters] = useState<Filter[] | null>(() => getFilterRegistry(engine));
+	const [text, setText] = useState(initial.text);
+	const [filters, setFilters] = useState<Filter[] | null>(() => {
+		if (initial.advanced) return null;
+		try {
+			parseDocument(initial.text);
+			return getFilterRegistry(engine);
+		} catch {
+			return null;
+		}
+	});
 
 	function openFriendly(source: string) {
 		try {

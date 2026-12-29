@@ -251,7 +251,9 @@ El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen deb
 
 ### Modos de trabajo
 
-[SourceButton](frontend/src/components/Images/SourceButton.tsx) permite elegir entre Upload y Local folder. El navegador recuerda únicamente el modo. Al recargar, el usuario vuelve a conectar las carpetas. [useEngineController](frontend/src/hooks/useEngineController.ts) conserva el lote anterior hasta que se confirman y validan ambos directorios. Cambiar de modo conserva la pipeline.
+El [repositorio de workspace](frontend/src/features/workspace/repository.ts) recupera desde IndexedDB el texto del editor, la vista Friendly o JSON, Live preview, el modo de entrada y el identificador de la selección antes de montar React. Los datos se comparten entre las cuentas del mismo perfil y origen. El [guardado local](frontend/src/features/workspace/useWorkspacePersistence.ts) espera 500 ms tras la última edición e intenta guardar al ocultarse la página. El indicador del editor confirma la escritura del pipeline. Los archivos siguen siendo temporales.
+
+[SourceButton](frontend/src/components/Images/SourceButton.tsx) permite elegir entre Upload y Local folder. El navegador recuerda el modo de entrada. Al recargar, el usuario vuelve a conectar las carpetas. [useEngineController](frontend/src/hooks/useEngineController.ts) conserva el lote anterior hasta que se confirman y validan ambos directorios. Cambiar de modo conserva la pipeline.
 
 [LocalFolder](frontend/src/storage/LocalFolder.ts) solicita lectura de la entrada y lectura y escritura de la salida. Los directorios deben ser distintos. Al incluir subcarpetas se rechaza una salida dentro de la entrada. El identificador de cada imagen es su ruta relativa. El motor recibe nombres planos con sufijos para evitar colisiones. Refresh vuelve a leer la entrada, incluyendo los archivos que se habían quitado del lote.
 

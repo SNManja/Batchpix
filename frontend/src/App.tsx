@@ -1,3 +1,5 @@
+import type { Workspace } from "./features/workspace/repository";
+import { useWorkspacePersistence } from "./features/workspace/useWorkspacePersistence";
 import { OutputConflictDialog } from "./components/Modals/OutputConflictDialog";
 import { ProfileEditor } from "./features/avatars/avatars";
 import { features, isDemo } from "./config";
@@ -21,7 +23,7 @@ import { useEngineController } from "./hooks/useEngineController";
 import type { AuthStatus, User } from "./types";
 import type { EngineModule } from "./wasm";
 
-function App({ engine }: { engine: EngineModule }) {
+function App({ engine, workspace }: { engine: EngineModule; workspace: Workspace }) {
 	const { showToast, ...stack } = useToast();
 	const {
 		source, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
@@ -37,9 +39,14 @@ function App({ engine }: { engine: EngineModule }) {
 		handleEngineStart,
 		deleteImage,
 		deleteAllImages,
-	} = useEngineController(engine, showToast);
+	} = useEngineController(engine, showToast, workspace.mode);
 
-	const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+	const [selectedImageId, setSelectedImageId] = useState<string | null>(workspace.selection);
+	if (images.length && !images.some(image => image.id === selectedImageId)) {
+		setSelectedImageId(images[0].id);
+	}
+	useWorkspacePersistence("mode", workspace.mode, source.mode);
+	useWorkspacePersistence("selection", workspace.selection, selectedImageId);
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
 
@@ -141,6 +148,7 @@ function App({ engine }: { engine: EngineModule }) {
 
 				<WorkspaceDivider />
 				<PipelinePanel
+					initialEditor={workspace.editor}
 					folderMode={source.mode === "folder"}
 					imageCount={images.length}
 					onCancel={cancelOperation}

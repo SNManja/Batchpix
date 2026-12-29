@@ -1,3 +1,5 @@
+import type { EditorSettings } from "../../features/workspace/repository";
+import { useEditorPersistence } from "../../features/workspace/useWorkspacePersistence";
 import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
 import { getOutputFormats } from "../../imageFormats";
 import { features } from "../../config";
@@ -19,6 +21,7 @@ const liveDelay = 350;
 const slowBatchMs = 1000;
 
 export type PipelinePanelProps = {
+	initialEditor: EditorSettings;
 	handleEngineStart: (document: string) => Promise<number | undefined>;
 	folderMode: boolean;
 	imageCount: number;
@@ -35,6 +38,7 @@ export type PipelinePanelProps = {
 };
 
 export default function PipelinePanel({
+	initialEditor,
 	handleEngineStart,
 	onCancel,
 	folderMode,
@@ -49,13 +53,14 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict);
+	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
 	const advanced = !friendly;
 	const processing = engineStatus === "processing";
 	const actionDisabled = busy && !processing;
 	const error = pipelineError(text, getOutputFormats(engine));
 
-	const [live, setLive] = useState(false);
+	const [live, setLive] = useState(initialEditor.live);
+	const saveStatus = useEditorPersistence(initialEditor, text, advanced, live);
 	const hasImages = imageCount > 0;
 	const [timing, setTiming] = useState({ imageCount, slow: 0, ms: 0, dismissed: false });
 	const session = useRef(0);
@@ -225,7 +230,7 @@ export default function PipelinePanel({
 						Live preview
 					</label>
 					{liveInfo.tooltip}
-					<span className="pipeline-meta">{setLog()}</span>
+					<span className="pipeline-meta">{setLog() || saveStatus}</span>
 
 					<div
 						style={{

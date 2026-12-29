@@ -13,19 +13,15 @@ import type { EngineModule } from "../wasm";
 
 type Source = { mode: "upload" } | { mode: "folder"; session: FolderOptions | null };
 
-function initialSource(): Source {
-	try {
-		if (capabilities.folderExport && localStorage.getItem("batchpix-source") === "folder") return { mode: "folder", session: null };
-	} catch { /* Browser persistence is optional. */ }
-	return { mode: "upload" };
-}
-
 export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
+	initialMode: Source["mode"],
 ) {
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
-	const [source, setSource] = useState<Source>(initialSource);
+	const [source, setSource] = useState<Source>(() =>
+		capabilities.folderExport && initialMode === "folder" ? { mode: "folder", session: null } : { mode: "upload" },
+	);
 	const folder = source.mode === "folder" ? source.session : null;
 	const [images, setImages] = useState<ImageItem[]>([]);
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
@@ -140,7 +136,6 @@ export function useEngineController(
 			setCompleted(0);
 			setEngineError(null);
 			setEngineStatus("idle");
-			try { localStorage.setItem("batchpix-source", next.mode); } catch { /* Session only. */ }
 		} finally {
 			setTransferring(false);
 		}
