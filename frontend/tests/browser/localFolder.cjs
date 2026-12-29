@@ -1,0 +1,198 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+test("Local folder checks destinations and applies all three conflict policies to manual and live runs", async (t) => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(6500);
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	const click = (name) => button(name).click();
+	const capture = async (name) => {
+		if (process.env.SCREENSHOTS)
+			await page.screenshot({ path: process.env.SCREENSHOTS + "/" + name + ".png" });
+	};
+	t.after(async () => {
+		if (!page.isClosed()) await capture("folder-end");
+	});
+	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
+	await page.locator(".thumb").first().waitFor();
+	const count = await page.locator(".thumb").count();
+	await page.evaluate(async () => {
+		// Use real file handles in an isolated browser profile instead of opening OS dialogs.
+		const root = await navigator.storage.getDirectory();
+		const make = (parent, name) => parent.getDirectoryHandle(name, { create: true });
+		window.input = await make(root, "Originals");
+		window.output = await make(root, "Edited");
+		window.sub = await make(input, "Nested");
+		window.put = async (dir, name, data) => {
+			const f = await dir.getFileHandle(name, { create: true });
+			const w = await f.createWritable();
+			await w.write(data);
+			await w.close();
+		};
+		window.read = async (dir, name) =>
+			Array.from(
+				new Uint8Array(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer()),
+			).join(",");
+		const canvas = document.createElement("canvas");
+		canvas.width = 8;
+		canvas.height = 8;
+		canvas.getContext("2d").fillRect(0, 0, 8, 8);
+		window.png = await new Promise((resolve) => canvas.toBlob(resolve));
+		await put(input, "a.png", png);
+		await put(sub, "a.png", png);
+		await put(output, "a.png", "keep");
+		window.target = input;
+		window.showDirectoryPicker = async ({ mode }) => {
+			if (!navigator.userActivation.isActive) throw Error("Missing user activation");
+			return mode === "read" ? input : target;
+		};
+	});
+	const original = await page.evaluate(() => read(input, "a.png"));
+	const untouched = await page.evaluate(() => read(output, "a.png"));
+	await click("Image source");
+	await click("Local folder");
+	const dialog = page.locator(".source-dialog");
+	const action = (name) => dialog.getByRole("button", { name, exact: true }).click();
+	await action("Input folder");
+	assert.equal(await button("Confirm").isEnabled(), false);
+	await action("Output folder");
+	await action("Confirm");
+	await dialog.getByText(/two different folders/).waitFor();
+	await action("Cancel");
+	assert.equal(await page.locator(".thumb").count(), count);
+	await click("Image source");
+	await click("Local folder");
+	await action("Input folder");
+	await page.evaluate(() => (window.target = sub));
+	await action("Output folder");
+	await dialog.getByLabel("Include subfolders").check();
+	await action("Confirm");
+	await dialog.getByText(/outside the input/).waitFor();
+	await page.evaluate(() => (window.target = output));
+	await action("Output folder");
+	await capture("folder-setup");
+	assert.equal(await dialog.locator("select").inputValue(), "ask");
+	await action("Confirm");
+	await button("Refresh").waitFor();
+	assert.equal(await page.locator(".thumb").count(), 2);
+	assert.equal(await button("Download").count(), 0);
+	await click("JSON");
+	async function edit(pipeline) {
+		await page.locator(".cm-content").click();
+		await page.keyboard.press("ControlOrMeta+a");
+		await page.keyboard.insertText(JSON.stringify({ pipeline, output_extension: "png" }));
+	}
+	const idle = () =>
+		page.waitForFunction(() => !document.querySelector(".batch-panel .panel-toolbar button").disabled);
+	const list = () =>
+		page.evaluate(async () => {
+			const result = [];
+			for await (const name of output.keys()) result.push(name);
+			return result.sort();
+		});
+	const policy = async (mode) => {
+		await click("Local folder");
+		await dialog.locator("select").selectOption(mode);
+		await action("Confirm");
+		await dialog.waitFor({ state: "hidden" });
+		await idle();
+	};
+	const conflict = page.getByRole("dialog", { name: "Replace existing file?" });
+	const live = page.getByRole("switch", { name: "Live preview" });
+	await edit([]);
+	await click("Process");
+	await conflict.waitFor();
+	await capture("folder-conflict");
+	await click("Cancel run");
+	await idle();
+	assert.equal(await page.evaluate(() => read(output, "a.png")), untouched);
+
+	await click("Process");
+	await click("Keep both");
+	await idle();
+	assert.deepEqual(await list(), ["a (1).png", "a (2).png", "a.png"]);
+	assert.equal(await page.evaluate(() => read(output, "a.png")), untouched);
+	await click("Process");
+	await conflict.getByRole("checkbox").check();
+	await click("Replace");
+	await idle();
+	assert.equal((await list()).length, 3);
+	assert.notEqual(await page.evaluate(() => read(output, "a.png")), untouched);
+
+	// Decisions last one run. If the file changes while awaiting approval, stop.
+	await click("Process");
+	await conflict.waitFor();
+	await page.evaluate(() => put(output, "a.png", "changed externally"));
+	await click("Replace");
+	await page.getByText(/Destination changed/).waitFor();
+	await idle();
+	assert.equal(
+		await page.evaluate(async () => (await (await output.getFileHandle("a.png")).getFile()).text()),
+		"changed externally",
+	);
+
+	await policy("overwrite");
+	await click("Process");
+	await idle();
+	const before = await page.evaluate(() => read(output, "a.png"));
+	await live.click();
+	await edit([{ filter: "invert" }]);
+	await page.waitForFunction(async (before) => (await read(output, "a.png")) !== before, before);
+	await idle();
+	await page.waitForFunction(() => {
+		const img = document.querySelector('img[alt="a.png processed"]');
+		if (!img?.naturalWidth) return false;
+		const ctx = document.createElement("canvas").getContext("2d");
+		ctx.drawImage(img, 0, 0);
+		return ctx.getImageData(0, 0, 1, 1).data[0] === 255;
+	});
+	await capture("folder-active");
+	assert.equal((await list()).length, 3);
+	assert.equal(await page.evaluate(() => read(input, "a.png")), original);
+
+	await policy("rename");
+	await click("Process");
+	await idle();
+	assert.equal((await list()).length, 5);
+	await edit([]);
+	await page.locator('img[alt="a (4).png processed"]').waitFor();
+	await idle();
+	assert.equal((await list()).length, 7);
+	await policy("ask");
+	await edit([{ filter: "invert" }]);
+	await conflict.waitFor();
+	await click("Cancel run");
+	await idle();
+	await live.click();
+	assert.equal((await list()).length, 7);
+	await policy("overwrite");
+	await page.evaluate(() => put(input, "new.png", png));
+	await click("Refresh");
+	await button("new.png").waitFor();
+	await click("Process");
+	await idle();
+	const saved = await list();
+	assert.ok(saved.includes("new.png"));
+	await click("Remove new.png");
+	await policy("rename");
+	assert.equal(await button("new.png").count(), 0);
+	assert.equal(await page.locator(".thumb").count(), 2);
+	await click("Image source");
+	await click("Upload files");
+	await action("Cancel");
+	assert.equal(await button("Refresh").count(), 1);
+	await click("Clear");
+	await action("Disconnect");
+	await page.getByText("Select input and output folders to start").waitFor();
+	assert.deepEqual(await list(), saved);
+	await click("Image source");
+	await click("Upload files");
+	await button("Download").waitFor();
+	assert.match(await page.locator(".cm-content").innerText(), /invert/);
+	assert.deepEqual(errors, []);
+});

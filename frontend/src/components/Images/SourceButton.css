@@ -1,0 +1,119 @@
+.source-switch {
+	display: inline-flex;
+	position: relative;
+}
+.source-switch > .btn:first-child {
+	border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+.workspace .source-switch .source-arrow {
+	padding: 0 7px;
+	border-left: 0;
+	border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+.source-options {
+	position: absolute;
+	top: calc(100% + 4px);
+	right: 0;
+	z-index: 20;
+	min-width: 155px;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	box-shadow: 0 6px 20px #0006;
+	padding: 4px;
+}
+.source-options button {
+	background: transparent;
+	border: none;
+	width: 100%;
+	padding: 10px;
+	cursor: pointer;
+	text-align: left;
+	color: var(--text);
+	font: inherit;
+}
+.source-options button[aria-pressed="true"] {
+	background: var(--selection);
+}
+.source-options button:enabled:hover {
+	background: var(--hover);
+}
+.source-options button:disabled {
+	color: var(--text-muted);
+	cursor: default;
+}
+.source-options small {
+	display: block;
+	margin-top: 4px;
+}
+dialog.source-dialog {
+	width: min(410px, 94vw);
+	max-height: 95dvh;
+	font-size: 13px;
+	line-height: 1.45;
+}
+.source-field {
+	display: grid;
+	gap: 5px;
+	margin: 12px 0;
+	grid-template-columns: minmax(0, 1fr);
+}
+.source-field .btn,
+.source-field select {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	background: var(--panel-soft);
+	color: var(--text);
+	border: 1px solid var(--border);
+	padding: 8px;
+	font: inherit;
+}
+.source-dialog .source-field .btn {
+	height: auto;
+	min-height: 38px;
+	align-items: center;
+}
+.source-field button span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--text-muted);
+}
+.source-dialog footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 16px;
+}
+.source-dialog p {
+	margin: 10px 0;
+	color: var(--text-muted);
+}
+.source-dialog .source-warning {
+	border-left: 2px solid #ffbf62;
+	padding-left: 10px;
+	color: var(--text);
+}
+.source-dialog [role="alert"] {
+	color: #ff998a;
+}
+.folder-location {
+	flex: none;
+	padding: 6px 12px;
+	color: var(--text-muted);
+	background: var(--panel-strong);
+	font-size: 12px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.folder-location strong {
+	color: var(--text);
+}
+@media (max-width: 380px) {
+	.batch-panel .panel-toolbar .btn {
+		padding-inline: 5px;
+	}
+	.batch-panel .panel-toolbar {
+		gap: 3px;
+	}
+}

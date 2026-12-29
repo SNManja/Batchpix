@@ -40,9 +40,9 @@ function key(path: string) {
 	return path.normalize("NFC").toLowerCase();
 }
 
-function validatePaths(entries: OutputEntry[]) {
+export function validatePaths(paths: string[]) {
 	const reserved = new Set<string>();
-	for (const [path] of entries) {
+	for (const path of paths) {
 		const parts = path.split("/");
 		if (parts.length > 2 || (parts.length === 2 && parts[0] !== "stats") ||
 			parts.some(part => !part || /[\\<>:"|?*]|[. ]$/.test(part) ||
@@ -53,14 +53,14 @@ function validatePaths(entries: OutputEntry[]) {
 		if (reserved.has(key(path))) throw new Error("Duplicate export path: " + path);
 		reserved.add(key(path));
 	}
-	if (reserved.has("stats") && entries.some(([path]) => path.startsWith("stats/"))) {
+	if (reserved.has("stats") && paths.some(path => path.startsWith("stats/"))) {
 		throw new Error("The batch requires stats as both a file and a folder.");
 	}
 	return reserved;
 }
 
 // Only NotFoundError means the path is free. Never create anything during review.
-async function lookup(root: FileSystemDirectoryHandle, path: string): Promise<Snapshot | undefined> {
+export async function lookup(root: FileSystemDirectoryHandle, path: string): Promise<Snapshot | undefined> {
 	let component = path;
 	try {
 		let dir = root;
@@ -81,7 +81,7 @@ async function lookup(root: FileSystemDirectoryHandle, path: string): Promise<Sn
 	}
 }
 
-async function alternative(root: FileSystemDirectoryHandle, path: string, reserved: Set<string>, signal: AbortSignal) {
+export async function alternative(root: FileSystemDirectoryHandle, path: string, reserved: Set<string>, signal: AbortSignal) {
 	const dot = path.lastIndexOf(".");
 	const split = dot > path.lastIndexOf("/") + 1 ? dot : path.length;
 	for (let n = 1; ; n++) {
@@ -99,7 +99,7 @@ async function alternative(root: FileSystemDirectoryHandle, path: string, reserv
 	}
 }
 
-export async function unchanged(root: FileSystemDirectoryHandle, target: Target) {
+export async function unchanged(root: FileSystemDirectoryHandle, target: Pick<Target, "path" | "existing">) {
 	const before = target.existing;
 	const now = await lookup(root, target.path);
 	if (!before || !now) return before === now;
@@ -109,7 +109,7 @@ export async function unchanged(root: FileSystemDirectoryHandle, target: Target)
 
 export async function planFolder(root: FileSystemDirectoryHandle, entries: OutputEntry[],
 	signal: AbortSignal, review: ResolveConflicts, changed: boolean) {
-	const reserved = validatePaths(entries);
+	const reserved = validatePaths(entries.map(([path]) => path));
 	const conflicts: Conflict[] = [];
 	const targets: Target[] = [];
 	for (const [path, source] of entries) {

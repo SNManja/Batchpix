@@ -1,5 +1,9 @@
 # Pendientes del motor
 
+## Orientación de fotos JPEG
+
+- [ ] Reproducir el cambio de orientación al procesar algunas fotos JPG, especialmente las verticales. Comparar la vista original, el resultado y el archivo exportado con y sin filtros. Verificar si influye la etiqueta EXIF Orientation con ejemplos 1, 3, 6 y 8 y sin EXIF. Comprobar que no haya rotación doble al guardar.
+
 ## [HECHO] Procesar el lote con una sola imagen en MEMFS
 
 El objetivo es que la memoria de trabajo del motor dependa de la imagen activa y sus buffers. El [frontend, punto 40](../toFix.md) conserva los originales y decide dónde guardar cada resultado.

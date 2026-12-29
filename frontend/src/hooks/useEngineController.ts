@@ -1,3 +1,5 @@
+import { readFolder, type FolderOptions, type CollisionChoice, type AskBeforeWrite } from "../storage/LocalFolder";
+import { capabilities } from "../compatibility";
 import { useExport } from "./useExport";
 import { PipelineError, StorageError, runBatch } from "../engine/BatchScheduler";
 import type { OutputStorage } from "../storage/OutputStorage";
@@ -9,12 +11,23 @@ import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
+type Source = { mode: "upload" } | { mode: "folder"; session: FolderOptions | null };
+
+function initialSource(): Source {
+	try {
+		if (capabilities.folderExport && localStorage.getItem("batchpix-source") === "folder") return { mode: "folder", session: null };
+	} catch { /* Browser persistence is optional. */ }
+	return { mode: "upload" };
+}
+
 export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
 ) {
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
-	const [images, setImages] = useState<ImageItem[]>(() => memfs.examples());
+	const [source, setSource] = useState<Source>(initialSource);
+	const folder = source.mode === "folder" ? source.session : null;
+	const [images, setImages] = useState<ImageItem[]>(() => source.mode === "folder" ? [] : memfs.examples());
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);
@@ -25,6 +38,10 @@ export function useEngineController(
 	const unavailable = transferring || engineStatus === "processing";
 	const download = useExport(storage, active, unavailable, showToast);
 	const busy = unavailable || download.status !== null;
+	const [outputPrompt, setOutputPrompt] = useState<{
+		path: string;
+		decide(choice: CollisionChoice, applyAll: boolean): void;
+	} | null>(null);
 	const [completed, setCompleted] = useState(0);
 
 	useEffect(() => {
@@ -36,7 +53,7 @@ export function useEngineController(
 	}, []);
 
 	async function handleUploadFiles(files: FileList | null) {
-		if (busy || !files || files.length === 0) return;
+		if (source.mode !== "upload" || busy || !files || files.length === 0) return;
 		setTransferring(true);
 
 		try {
@@ -110,6 +127,35 @@ export function useEngineController(
 		}
 	}
 
+	async function switchSource(options: FolderOptions | null) {
+		if (busy || active.current) throw new Error("Wait for the current job to finish.");
+		setTransferring(true);
+		try {
+			const items = options ? await readFolder(options, memfs) : [];
+			const next: Source = options ? { mode: "folder", session: options } : { mode: "upload" };
+			await storage.current?.dispose();
+			storage.current = null;
+			setSource(next);
+			setImages(items);
+			setCompleted(0);
+			setEngineError(null);
+			setEngineStatus("idle");
+			try { localStorage.setItem("batchpix-source", next.mode); } catch { /* Session only. */ }
+		} finally {
+			setTransferring(false);
+		}
+	}
+
+	function setConflictPolicy(conflicts: FolderOptions["conflicts"]) {
+		if (folder) setSource({ mode: "folder", session: { ...folder, conflicts } });
+	}
+
+	async function refreshFolder() {
+		if (!folder) return;
+		try { await switchSource(folder); }
+		catch (error) { showToast({ type: "error", title: "Refresh failed", message: String(error) }); }
+	}
+
 	async function deleteAllImages(): Promise<boolean> {
 		if (busy) return false;
 		setTransferring(true);
@@ -117,6 +163,7 @@ export function useEngineController(
 			await storage.current?.dispose();
 			storage.current = null;
 			setImages([]);
+			if (folder) setSource({ mode: "folder", session: null });
 			setEngineError(null);
 			setEngineStatus("idle");
 			return true;
@@ -143,7 +190,27 @@ export function useEngineController(
 		setEngineError(null);
 		try {
 			const started = performance.now();
+			let remaining: CollisionChoice | undefined;
+			const ask: AskBeforeWrite = async path => {
+				if (remaining) return remaining;
+				const { signal } = controller;
+				signal.throwIfAborted();
+				return new Promise<CollisionChoice>((resolve, reject) => {
+					const abort = () => reject(signal.reason);
+					signal.addEventListener("abort", abort, { once: true });
+					setOutputPrompt({
+						path,
+						decide(choice, applyAll) {
+							signal.removeEventListener("abort", abort);
+							if (applyAll) remaining = choice;
+							setOutputPrompt(null);
+							resolve(choice);
+						},
+					});
+				});
+			};
 			const saved = await runBatch({
+				folder: folder ?? undefined, ask,
 				engine, memfs, document, images, signal: controller.signal,
 				onWarning: message => showToast({ type: "warning", title: "Pipeline warnings", message }),
 				onProgress: (items, count) => {
@@ -156,22 +223,30 @@ export function useEngineController(
 			await previous?.dispose().catch(error => console.warn("Old batch cleanup failed", error));
 			return performance.now() - started;
 		} catch (error) {
-			setImages(images);
-			if (controller.signal.aborted) return;
+			if (!folder) setImages(images);
+			if (controller.signal.aborted) {
+				if (folder) showToast({
+					type: "warning", title: "Processing stopped",
+					message: "Completed files remain in the output folder.",
+				});
+				return;
+			}
 			const quota = error instanceof DOMException && error.name === "QuotaExceededError";
 			const title = error instanceof PipelineError ? "Pipeline rejected"
 				: error instanceof StorageError ? "Private storage unavailable"
 				: quota ? "Couldn’t save results" : "Processing failed";
-			const message = quota ? "Browser storage is full. Free up space or process fewer images."
+			const message = quota && !folder ? "Browser storage is full. Free up space or process fewer images."
 				: error instanceof Error ? error.message : String(error);
-			showToast({ type: "error", title, message });
+			showToast({ type: "error", title, message: folder ? message + " Completed files remain in the output folder." : message });
 		} finally {
+			setOutputPrompt(null);
 			active.current = null;
 			setEngineStatus("idle");
 		}
 	}
 
 	return {
+		source, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
 		busy,
 		completed,
 		download,

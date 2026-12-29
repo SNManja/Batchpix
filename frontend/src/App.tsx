@@ -1,3 +1,4 @@
+import { OutputConflictDialog } from "./components/Modals/OutputConflictDialog";
 import { ProfileEditor } from "./features/avatars/avatars";
 import { features, isDemo } from "./config";
 import { getFilterRegistry } from "./filterRegistry";
@@ -23,6 +24,7 @@ import type { EngineModule } from "./wasm";
 function App({ engine }: { engine: EngineModule }) {
 	const { showToast, ...stack } = useToast();
 	const {
+		source, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
 		busy,
 		completed,
 		download,
@@ -109,6 +111,16 @@ function App({ engine }: { engine: EngineModule }) {
 			/>
 			<main className="workspace">
 				<ImagePanel
+					source={{
+						folderMode: source.mode === "folder",
+						folder: source.mode === "folder" ? source.session : null,
+						switchSource: async options => {
+							await switchSource(options);
+							setSelectedImageId(null);
+						},
+						refreshFolder,
+						setConflictPolicy,
+					}}
 					completed={completed}
 					download={download}
 					onCancel={cancelOperation}
@@ -118,14 +130,18 @@ function App({ engine }: { engine: EngineModule }) {
 					onRemoveImage={handleRemoveImage}
 					busy={busy}
 					engineStatus={engineStatus}
-					onOpenClearModal={() =>
-						setActiveModal({ type: "clear-images" })
-					}
+					onOpenClearModal={() => {
+						if (source.mode === "folder") {
+							void deleteAllImages().then(ok => { if (ok) setSelectedImageId(null); });
+						}
+						else setActiveModal({ type: "clear-images" });
+					}}
 					onUploadFiles={handleUploadFiles}
 				/>
 
 				<WorkspaceDivider />
 				<PipelinePanel
+					folderMode={source.mode === "folder"}
 					imageCount={images.length}
 					onCancel={cancelOperation}
 					potentialNameConflict={potentialNameConflict}
@@ -142,6 +158,7 @@ function App({ engine }: { engine: EngineModule }) {
 			</main>
 
 			<ToastStack {...stack} />
+			{outputPrompt && <OutputConflictDialog key={outputPrompt.path} {...outputPrompt} cancel={cancelOperation} />}
 			<ModalsHost
 				signedIn={authStatus === "authenticated"}
 				engine={engine}

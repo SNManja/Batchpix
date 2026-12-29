@@ -1,3 +1,4 @@
+import { SourceButton, type SourceControls } from "./SourceButton";
 import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
@@ -14,6 +15,7 @@ function subscribeCompact(update: () => void) {
 }
 
 type ImagePanelProps = {
+	source: SourceControls;
 	images: ImageItem[];
 	selectedImageId: string | null;
 	onSelectImage: (id: string) => void;
@@ -24,10 +26,11 @@ type ImagePanelProps = {
 	onCancel: () => void;
 	engineStatus: EngineStatus;
 	onOpenClearModal: () => void;
-	onUploadFiles?: (files: FileList | null) => void; // nuevo prop opcional
+	onUploadFiles?: (files: FileList | null) => void;
 };
 
 export default function ImagePanel({
+	source,
 	images,
 	selectedImageId,
 	onSelectImage,
@@ -109,25 +112,12 @@ export default function ImagePanel({
 				</div>
 
 				<div className="panel-toolbar">
-					<button
-						className="btn btn-secondary"
-						onClick={onOpenClearModal}
-						disabled={busy}
-					>
-						Clear
-					</button>
-					<button
-						className="btn btn-secondary"
-						ref={uploadButtonRef}
-						onClick={onUploadClick}
-						disabled={busy}
-					>
-						Upload
-					</button>
+					<SourceButton {...source} busy={busy} hasImages={images.length > 0} upload={onUploadClick}
+						clear={onOpenClearModal} buttonRef={uploadButtonRef}/>
 					<input
 						ref={fileInputRef}
 						type="file"
-						disabled={busy}
+						disabled={busy || source.folderMode}
 						accept={imageExtensions.join(",")}
 						style={{ display: "none" }}
 						onChange={onFilesSelected}
@@ -135,12 +125,18 @@ export default function ImagePanel({
 					/>
 					{exporting ? (
 						<button className="btn btn-secondary" onClick={onCancel} disabled={exporting.phase === "writing" && exporting.completed === exporting.total}>Cancel</button>
+					) : source.folderMode ? (
+						<button className="btn btn-secondary" disabled={busy || !source.folder} onClick={source.refreshFolder}>Refresh</button>
 					) : (
 						<DownloadButton disabled={busy} onExport={download.exportResults} />
 					)}
 				</div>
 			</div>
 
+			{source.folder && <div className="folder-location" title={source.folder.input.name + " → " + source.folder.output.name}>
+				{source.folder.input.name} → <strong>{source.folder.output.name}</strong> ·{" "}
+				{source.folder.conflicts === "overwrite" ? "Overwrite output" : source.folder.conflicts === "ask" ? "Ask before overwriting" : "Numbered copies"}
+			</div>}
 			<div className="panel-body">
 				<div
 					className="image-strip"
@@ -189,7 +185,7 @@ export default function ImagePanel({
 					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus}
 						onNavigate={mobile && images.length > 1 ? navigate : undefined} />
 				) : (
-					<div className="viewer-placeholder">No image selected</div>
+					<div className="viewer-placeholder">{source.folderMode && !source.folder ? "Select input and output folders to start" : "No image selected"}</div>
 				)}
 			</div>
 		</section>

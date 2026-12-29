@@ -20,6 +20,7 @@ const slowBatchMs = 1000;
 
 export type PipelinePanelProps = {
 	handleEngineStart: (document: string) => Promise<number | undefined>;
+	folderMode: boolean;
 	imageCount: number;
 	busy: boolean;
 	onCancel: () => void;
@@ -36,6 +37,7 @@ export type PipelinePanelProps = {
 export default function PipelinePanel({
 	handleEngineStart,
 	onCancel,
+	folderMode,
 	imageCount,
 	busy,
 	potentialNameConflict,
@@ -77,7 +79,7 @@ export default function PipelinePanel({
 		requestAnimationFrame(() => (open ? back : launcher).current?.focus({ preventScroll: true }));
 	}
 	const liveInfo = useEditorTooltip(
-		`Automatically processes all images ${liveDelay} ms after your last pipeline change. This updates the results available for download.`,
+		`Automatically processes all images ${liveDelay} ms after your last pipeline change. ${folderMode ? "This writes directly to the output folder." : "This updates the results available for download."}`,
 	);
 	const handled = useRef(text);
 	const runLatest = useEffectEvent(async () => {

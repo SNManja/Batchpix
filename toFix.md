@@ -12,6 +12,8 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
 
 Pendientes de exportación
 
+- [ ] Verificar la [orientación de fotos JPEG](engine/toDoEngine.md#orientación-de-fotos-jpeg) en Upload y Local folder. Algunas fotos, posiblemente verticales, se giran al procesarlas.
+
 - [ ] Evaluar alternativas para navegadores sin `showSaveFilePicker`.
 - [ ] [Validar la exportación a carpeta con el selector nativo](docs/exportacion-a-carpeta.md). Implementada en `feature/folder-export`. En Chromium con selector simulado y destino real en OPFS pasaron las pruebas de conflictos, cancelación, cambios externos, errores y comparación byte a byte con ZIP. Queda probar el diálogo del sistema y los permisos sobre una carpeta temporal externa.
 - [x] Medir la RAM del exportador por streaming.

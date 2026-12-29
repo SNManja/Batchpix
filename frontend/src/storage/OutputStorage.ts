@@ -1,6 +1,6 @@
 import { createWorkspace, type Workspace } from "./workspace";
 
-type OutputFile = { name: string; stats: boolean; bytes: Uint8Array<ArrayBuffer> };
+export type OutputFile = { name: string; stats: boolean; bytes: Uint8Array<ArrayBuffer> };
 
 export class OutputStorage {
 	private readonly workspace: Workspace;

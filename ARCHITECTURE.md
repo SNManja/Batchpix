@@ -2,7 +2,7 @@
 
 Esta guía describe la aplicación React y el motor de Batchpix. El [README](README.md) cubre el motor, la demo pública y la instalación. [toFix.md](toFix.md) registra las tareas de la migración a React.
 
-**Las imágenes se procesan en el navegador.** El navegador ejecuta el motor C++ compilado a WebAssembly y combina MEMFS con almacenamiento privado local (OPFS). Fastify gestiona cuentas, sesiones y presets. Al compartir un preset se publica la secuencia de filtros. Cada usuario la aplica a sus propias imágenes.
+**Las imágenes se procesan en el navegador.** El navegador ejecuta el motor C++ compilado a WebAssembly y combina MEMFS con almacenamiento privado local (OPFS) o una carpeta elegida por el usuario. Fastify gestiona cuentas, sesiones y presets. Al compartir un preset se publica la secuencia de filtros. Cada usuario la aplica a sus propias imágenes.
 
 ## Mapa del sistema
 
@@ -29,6 +29,9 @@ flowchart TB
         Hook -->|Download| Zip["useExport"]
         Storage -->|Rutas y referencias| Zip
         OPFS -->|Lectura por bloques| Zip
+        Scheduler --> FolderResults[FolderResults]
+        FolderResults --> Disk
+        FolderResults --> Preview
         Scheduler --> Storage
         Engine -->|Aplica filtros| Pipeline["Pipeline"]
         Engine <-->|Lee entradas y escribe resultados| FS
@@ -241,26 +244,37 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 | Ejemplos | MEMFS en `/examples` | Al destruir el módulo WASM |
 | Pipeline validada | C++ mediante Embind | Al salir del scheduler, incluso si falla |
 | Entrada y salidas activas | MEMFS en `/pics` y `/output` | En el bloque `finally` de cada imagen |
-| Resultados y estadísticas | OPFS | Al eliminar, reemplazar o limpiar el lote |
+| Resultados y estadísticas en Local folder | Carpeta de salida | Los administra el usuario |
+| Resultados y estadísticas en Upload | OPFS | Al eliminar, reemplazar o limpiar el lote |
 | Vista previa | URL temporal | Al cambiar de selección o desmontar el visor |
 | ZIP confirmado | Archivo elegido por el usuario | Lo administra el usuario |
 
-El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen debe terminar de guardar y limpiar la anterior. Durante el reprocesamiento, el lote previo sigue disponible para restaurarlo ante un error. Estos límites se aplican al área de trabajo. Las referencias del catálogo, los metadatos del ZIP y los buffers del navegador también consumen memoria.
+El scheduler valida una vez por lote. Antes de avanzar a la siguiente imagen debe terminar de guardar y limpiar la anterior. En Upload, durante el reprocesamiento, el lote previo sigue disponible para restaurarlo ante un error. Estos límites se aplican al área de trabajo. Las referencias del catálogo, los metadatos del ZIP y los buffers del navegador también consumen memoria.
+
+### Modos de trabajo
+
+[SourceButton](frontend/src/components/Images/SourceButton.tsx) permite elegir entre Upload y Local folder. El navegador recuerda únicamente el modo. Al recargar, el usuario vuelve a conectar las carpetas. [useEngineController](frontend/src/hooks/useEngineController.ts) conserva el lote anterior hasta que se confirman y validan ambos directorios. Cambiar de modo conserva la pipeline.
+
+[LocalFolder](frontend/src/storage/LocalFolder.ts) solicita lectura de la entrada y lectura y escritura de la salida. Los directorios deben ser distintos. Al incluir subcarpetas se rechaza una salida dentro de la entrada. El identificador de cada imagen es su ruta relativa. El motor recibe nombres planos con sufijos para evitar colisiones. Refresh vuelve a leer la entrada, incluyendo los archivos que se habían quitado del lote.
+
+Process y Live preview escriben cada resultado directamente en la salida y las estadísticas en `stats/`. Ante una colisión, Ask before overwriting permite reemplazar el archivo, conservar ambos o cancelar. La decisión se puede extender al resto de la corrida. Overwrite output reemplaza los archivos del mismo nombre, incluso si existían antes de conectar la carpeta. Keep both elige un sufijo numérico libre en cada procesamiento. Las tres opciones se aplican también a las estadísticas. La comprobación previa al cierre tiene los mismos límites que la exportación a carpeta. Un cambio externo simultáneo podría pasar inadvertido. Cancelar deja los resultados ya escritos y puede dejar una entrada nueva vacía. Clear desconecta las carpetas y quitar una imagen solo la excluye del lote.
+
+La [prueba de Local folder](frontend/tests/browser/localFolder.cjs) usa directorios aislados en Chromium y sustituye el selector nativo. Verifica el cambio de modo, los conflictos, los originales, la escritura automática y los píxeles de la vista previa.
 
 ### Del editor a la imagen procesada
 
 1. El catálogo conserva las referencias `File` del selector. Los ejemplos se leen bajo demanda desde `/examples`. La validación P6 al cargar un PPM lee sus bytes temporalmente.
 2. El editor verifica la estructura con [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Al pulsar Process, [runBatch](frontend/src/engine/BatchScheduler.ts) envía el documento y los nombres de entrada a `createPipeline` en el [bridge](engine/wasm/wasm_bridge.cpp).
 3. El constructor de [Pipeline](engine/src/pipeline/pipeline.cpp) valida los filtros y resuelve sus funciones una vez. El bridge comprueba los nombres antes de devolver a React la referencia de Embind, los nombres de salida y las advertencias. Ante un error se muestra el motivo y se detiene la cola antes de abrir una carpeta de resultados o copiar imágenes.
-4. El scheduler crea una carpeta en OPFS y copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/pipeline/process_single_image.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
-5. Tras cerrar los archivos en OPFS, el scheduler limpia los temporales y publica el progreso. La comparación y la vista ampliada pueden consultar los resultados disponibles mientras continúa el lote.
-6. Cancel se comprueba entre operaciones asíncronas. Un filtro en curso termina antes de liberar sus archivos. Ante cancelación o fallo se descarta la carpeta parcial y se restaura la selección con sus resultados anteriores. El bloque `finally` libera la referencia de Embind al terminar el lote, también en caso de error.
+4. En Upload, el scheduler crea una carpeta en OPFS. En ambos modos copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/pipeline/process_single_image.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
+5. Tras cerrar los archivos en el destino elegido, el scheduler limpia los temporales y publica el progreso. La comparación y la vista ampliada pueden consultar los resultados disponibles mientras continúa el lote.
+6. Cancel se comprueba entre operaciones asíncronas. Un filtro en curso termina antes de liberar sus archivos. En Upload, ante cancelación o fallo se descarta la carpeta parcial y se restaura la selección con sus resultados anteriores. El bloque `finally` libera la referencia de Embind al terminar el lote, también en caso de error.
 
 La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Comparte la misma clase `Pipeline` y la misma función de procesamiento individual con la web.
 
 ### Vistas previas bajo demanda
 
-[ImageItem](frontend/src/types.ts) identifica cada entrada por su nombre con la extensión normalizada. Su campo `original` contiene una fuente de vista previa. El campo `processedName` indica qué resultado se espera después de validar el lote. El campo `processed` se completa solo cuando se comprueba que existe esa salida. Esta distinción permite indicar si falta un resultado o falló su lectura.
+[ImageItem](frontend/src/types.ts) identifica cada entrada por su ruta relativa en Local folder o su nombre con la extensión normalizada en Upload. Su campo `original` contiene una fuente de vista previa. El campo `processedName` indica qué resultado se espera después de validar el lote. El campo `processed` se completa solo cuando se comprueba que existe esa salida. Esta distinción permite indicar si falta un resultado o falló su lectura.
 
 | Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
 |---|---|---|

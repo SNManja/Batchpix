@@ -1,3 +1,4 @@
+import { FolderResults, type FolderOptions, type AskBeforeWrite } from "../storage/LocalFolder";
 import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import { OutputStorage } from "../storage/OutputStorage";
 import type { ImageItem } from "../types";
@@ -7,6 +8,8 @@ export class PipelineError extends Error {}
 export class StorageError extends Error {}
 
 type Schedule = {
+	folder?: FolderOptions;
+	ask: AskBeforeWrite;
 	engine: EngineModule;
 	memfs: MemfsAccessor;
 	document: string;
@@ -17,9 +20,9 @@ type Schedule = {
 };
 
 // The selection is a fixed queue. Only advance once the current image and
-// statistics have reached OPFS and all temporary files have been removed.
+// statistics have reached the selected destination and all temporary files have been removed.
 export async function runBatch({
-	engine, memfs, document, images, signal, onWarning, onProgress,
+	engine, memfs, document, images, signal, onWarning, onProgress, folder, ask,
 }: Schedule) {
 	const result = engine.createPipeline(document, images.map(image => image.name));
 	if ("error" in result) throw new PipelineError(result.error);
@@ -28,8 +31,9 @@ export async function runBatch({
 	let storage: OutputStorage | undefined;
 	try {
 		if (warnings) onWarning(warnings);
+		const direct = folder && new FolderResults(folder, outputs, ask);
 		try {
-			storage = await OutputStorage.create();
+			if (!folder) storage = await OutputStorage.create();
 		} catch (error) {
 			if (error instanceof DOMException && error.name === "QuotaExceededError") throw error;
 			throw new StorageError(error instanceof Error ? error.message : String(error));
@@ -48,15 +52,27 @@ export async function runBatch({
 						error ? reject(new Error(error)) : resolve());
 				});
 				signal.throwIfAborted();
-				await storage.save(memfs.outputs());
-				items[index] = { ...image, processed: storage.image(outputs[index]) };
+				if (direct) {
+					const files = await direct.save(memfs.outputs(), signal);
+					const processed = files.get(outputs[index]);
+					if (!processed) throw new Error("Missing result for " + image.name);
+					// Live writes reuse a handle. Give the preview a fresh source on each write.
+					items[index] = {
+						...image,
+						processedName: processed.name,
+						processed: { name: processed.name, getFile: () => processed.getFile() },
+					};
+				} else if (storage) {
+					await storage.save(memfs.outputs());
+					items[index] = { ...image, processed: storage.image(outputs[index]) };
+				}
 			} finally {
 				memfs.clearTemporaryFiles();
 			}
 			signal.throwIfAborted();
 			onProgress(items.slice(), index + 1);
 		}
-		return storage;
+		return storage ?? null;
 	} catch (error) {
 		await storage?.dispose().catch(console.warn);
 		throw error;
