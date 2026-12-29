@@ -223,6 +223,7 @@ test("Only Upload files accepts dropped images in the empty workspace", async t 
 	const page = await browser.newPage();
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
 	const empty = page.locator(".empty-batch");
+	await page.evaluate(() => { window.showOpenFilePicker = undefined; });
 	const picker = page.waitForEvent("filechooser");
 	await empty.click();
 	assert.equal((await picker).isMultiple(), true);

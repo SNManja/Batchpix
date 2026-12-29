@@ -57,7 +57,7 @@ export function useEngineController(
 	useEffect(() => {
 		if (!opened?.missing || notified.current) return;
 		notified.current = true;
-		showToast({ type: "warning", title: "Some files are unavailable", message: `${opened.missing} files could not be restored.` });
+		showToast({ type: "warning", title: "Some files are unavailable", message: `${opened.missing} files could not be restored. Choose them again to reload.` });
 	}, [opened, showToast]);
 
 	async function reconnectBatch() {
@@ -69,7 +69,10 @@ export function useEngineController(
 				setRestoreError(batch?.error ?? "Choose the source again.");
 				return;
 			}
-			setSource({ mode: "folder", session: batch.session });
+			if (batch.missing) showToast({ type: "warning", title: "Some files are unavailable",
+				message: `${batch.missing} files could not be restored. Choose them again to reload.` });
+			if (!batch.items.length && batch.missing) return;
+			setSource(batch.session ? { mode: "folder", session: batch.session } : { mode: "upload" });
 			setImages(batch.items);
 			setRestoreError(null);
 		} finally {
@@ -77,11 +80,13 @@ export function useEngineController(
 		}
 	}
 
-	async function handleUploadFiles(files: FileList | null) {
-		if (source.mode !== "upload" || busy || !files || files.length === 0) return;
+	async function handleUploadFiles(input: FileList | Promise<File[]>) {
+		if (source.mode !== "upload" || busy) return;
 		setTransferring(true);
 
 		try {
+			const files = input instanceof FileList ? input : await input;
+			if (!files.length) return;
 			const { items, duplicates, unsupported, invalidPpm } = await memfs.uploadFiles(files, images);
 			if (invalidPpm.length) {
 				showToast({
@@ -110,9 +115,11 @@ export function useEngineController(
 			}
 
 			if (items.length > 0) {
+				setRestoreError(null);
 				setImages((prev) => [...prev, ...items]);
 			}
 		} catch (err) {
+			if (err instanceof DOMException && err.name === "AbortError") return;
 			console.error("Upload failed:", err);
 			showToast({
 				type: "error",

@@ -77,6 +77,8 @@ Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Process
 
 Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). Start with an empty batch. In **Upload files** mode, drop images into the empty area or click **Choose images**. For this walkthrough, upload [`capuchin.png`](assets/exportedPics/capuchin.png) and use **Friendly** mode. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
+Batchpix remembers the last batch in this browser profile, including across sign-ins. With compatible file pickers or drag and drop, it saves references to the originals. Use **Reconnect** to renew access or select the files again if references are unavailable. Local folder can reopen saved results. Download results from Upload files before closing the tab. **Clear** forgets the batch and keeps the pipeline.
+
 1. Select **Black & White** and click **+ Add filter** to convert the batch to grayscale.
 2. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
 3. Choose `.ppm` under **Output format** and click **Process**.

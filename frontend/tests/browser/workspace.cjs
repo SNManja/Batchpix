@@ -84,3 +84,60 @@ test("Legacy settings migrate atomically to one versioned workspace", async t =>
 	assert.deepEqual(workspace.editor, editor);
 	assert.deepEqual(workspace.source, { mode: "upload", files: [], selectedImageId: "bridge.png" });
 });
+
+test("Reopens picker and drop handles, skips missing files and forgets the cleared batch", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(7000);
+	const button = name => page.getByRole("button", { name, exact: true });
+	const thumbs = page.locator(".thumb");
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await page.locator(".empty-batch").waitFor();
+	await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const files = [];
+		for (const name of ["one.ppm", "two.ppm", "three.ppm"]) {
+			const handle = await root.getFileHandle(name, { create: true });
+			const writer = await handle.createWritable();
+			await writer.write("P6\n2 1\n255\nabcdef");
+			await writer.close();
+			files.push(handle);
+		}
+		window.showOpenFilePicker = async () => files.slice(1);
+		DataTransferItem.prototype.getAsFileSystemHandle = async () => files[0];
+		const dataTransfer = new DataTransfer();
+		dataTransfer.items.add(await files[0].getFile());
+		document.querySelector(".empty-batch").dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer }));
+	});
+	await thumbs.first().waitFor();
+	await button("Upload").click();
+	await thumbs.nth(2).waitFor();
+	await button("three.ppm").click();
+	await page.reload();
+	await thumbs.nth(2).waitFor();
+	assert.deepEqual(await thumbs.allInnerTexts(), ["one.ppm", "two.ppm", "three.ppm"]);
+	assert.equal(await button("three.ppm").getAttribute("aria-pressed"), "true");
+	await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("two.ppm"));
+	await page.reload();
+	await thumbs.nth(1).waitFor();
+	assert.deepEqual(await thumbs.allInnerTexts(), ["one.ppm", "three.ppm"]);
+	await page.getByText("Some files are unavailable").waitFor();
+	await page.addInitScript(() => {
+		let allowed = false;
+		FileSystemFileHandle.prototype.queryPermission = async () => allowed ? "granted" : "prompt";
+		FileSystemFileHandle.prototype.requestPermission = async () => {
+			allowed = navigator.userActivation.isActive;
+			return allowed ? "granted" : "denied";
+		};
+	});
+	await page.reload();
+	await button("Reconnect").click();
+	await thumbs.nth(1).waitFor();
+	await button("Clear").click();
+	await button("Yes, delete all").click();
+	await page.locator(".empty-batch").waitFor();
+	await page.reload();
+	await page.locator(".empty-batch").waitFor();
+	assert.deepEqual((await readWorkspace(page)).source.files, []);
+});

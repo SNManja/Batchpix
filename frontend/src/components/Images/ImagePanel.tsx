@@ -1,3 +1,4 @@
+import { droppedUploads, pickUploads } from "../../features/workspace/uploadFiles";
 import { SourceButton, type SourceControls } from "./SourceButton";
 import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
@@ -27,7 +28,7 @@ type ImagePanelProps = {
 	onCancel: () => void;
 	engineStatus: EngineStatus;
 	onOpenClearModal: () => void;
-	onUploadFiles?: (files: FileList | null) => void;
+	onUploadFiles: (files: FileList | Promise<File[]>) => void;
 };
 
 export default function ImagePanel({
@@ -102,7 +103,16 @@ export default function ImagePanel({
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
 	const onUploadClick = () => {
-		if (fileInputRef.current) fileInputRef.current.click();
+		if (!("showOpenFilePicker" in window) || typeof window.showOpenFilePicker !== "function") {
+			fileInputRef.current?.click();
+			return;
+		}
+		onUploadFiles(pickUploads().catch(error => {
+			if (error.name !== "SecurityError" && error.name !== "TypeError") throw error;
+			// The picker may be exposed but disabled for embedded pages.
+			window.setTimeout(() => fileInputRef.current?.click(), 0);
+			return [];
+		}));
 	};
 
 	const onFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -222,7 +232,7 @@ export default function ImagePanel({
 						onDrop={event => {
 							event.preventDefault();
 							setDragging(false);
-							if (canDrop) onUploadFiles?.(event.dataTransfer.files);
+							if (canDrop) onUploadFiles(droppedUploads(event.dataTransfer));
 						}}
 					>
 						<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">

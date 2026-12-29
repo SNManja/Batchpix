@@ -1,3 +1,6 @@
+import type { MemfsAccessor } from "../../../memfs/MemfsAccessor";
+import { requestAccess } from "../permissions";
+import { handleFor, openFile } from "../uploadFiles";
 import type { ImageItem } from "../../../types";
 import type { UploadWorkspace } from "../types";
 import type { WorkspaceStrategy } from "./WorkspaceStrategy";
@@ -7,7 +10,7 @@ export const uploadStrategy: WorkspaceStrategy<UploadWorkspace, ImageItem[]> = {
 	save(images) {
 		const files = images.flatMap(({ name, original }) =>
 			original instanceof File
-				? [{ name, size: original.size, lastModified: original.lastModified, handle: null }]
+				? [{ name, size: original.size, lastModified: original.lastModified, handle: handleFor(original) }]
 				: [],
 		);
 		return { ...this.clear(), files };
@@ -20,3 +23,28 @@ export const uploadStrategy: WorkspaceStrategy<UploadWorkspace, ImageItem[]> = {
 		return record;
 	},
 };
+
+export async function reopenUploads(record: UploadWorkspace, memfs: MemfsAccessor, request: boolean) {
+	const files: File[] = [];
+	let blocked = 0;
+	for (const entry of record.files) {
+		const handle = entry.handle;
+		if (!handle) continue;
+		try {
+			if (request) await requestAccess(handle, "read");
+			else {
+				const access = handle as FileSystemFileHandle & { queryPermission?(): Promise<PermissionState> };
+				if (access.queryPermission && await access.queryPermission() !== "granted") {
+					blocked++;
+					continue;
+				}
+			}
+			files.push(await openFile(handle));
+		} catch (error) {
+			if (error instanceof DOMException && error.name === "NotAllowedError") blocked++;
+		}
+	}
+	if (blocked && !request) throw new Error("Allow access to reopen the last upload.");
+	const { items } = await memfs.uploadFiles(files, []);
+	return { items, session: null, missing: record.files.length - items.length };
+}
