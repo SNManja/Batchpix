@@ -3,12 +3,21 @@ import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const creaturesDir = fileURLToPath(new URL("../packages/pixel-creatures/src", import.meta.url));
+
 export default defineConfig({
 	resolve: {
 		alias: { "@batchpix/pixel-creatures": fileURLToPath(new URL("../packages/pixel-creatures/src/index.ts", import.meta.url)) },
 		dedupe: ["react","react-dom"],
 	},
 	plugins: [
+		{
+			name: "watch-pixel-creatures",
+			configureServer(server) {
+				// The shared renderer lives outside Vite's frontend root.
+				server.watcher.add(creaturesDir);
+			},
+		},
 		react({
 			babel: {
 				plugins: [["babel-plugin-react-compiler"]],

@@ -191,7 +191,7 @@
 	}
 }
 .portrait-settings [data-part="species"] .variants {
-	grid-template-columns: repeat(6, 1fr);
+	grid-template-columns: repeat(7, 1fr);
 	gap: 5px;
 }
 @media (max-width: 350px) {
@@ -271,3 +271,38 @@
 	}
 }
 .recent-label { margin-top: 12px; }
+
+/* Scroll each list independently while keeping legends, controls and footer visible. */
+.portrait-settings .scroll-options {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0;
+	min-height: 0;
+}
+.scroll-options .variants {
+	grid-auto-rows: max-content;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	align-content: start;
+	padding: 3px;
+}
+.portrait-settings:has(.scroll-options) {
+	min-height: 0;
+}
+.portrait-settings :is([data-part="eyes"], [data-part="mouth"]) .variants {
+	gap: 5px;
+}
+
+@media (max-width: 680px) and (max-height: 740px) {
+	.avatar-editor:has(.scroll-options) .portrait-main {
+		width: min(20vw, 74px);
+	}
+	.avatar-editor:has(.scroll-options) .portrait-pane {
+		display: flex;
+		align-items: center;
+	}
+	.portrait-settings:has(.scroll-options) {
+		gap: 6px;
+	}
+}

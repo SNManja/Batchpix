@@ -19,15 +19,32 @@ const palette = [
 export const colors = { body: palette, accent: palette, bg: palette };
 export const scenes = [
 	"Flames",
+	"Ice",
+	"Water",
+	"Earth",
+	"Plasma",
 	"Underwater",
 	"Beach",
 	"Clouds",
 	"Inferno",
 	"Rolling hills",
 	"Mountains",
+	"Castle",
 	"Outer space",
 	"Fireworks",
 	"Sunset",
+	"Enchanted forest",
+	"Cyberpunk",
+	"Cemetery",
+	"Desert",
+	"Japan",
+	"Swamp",
+	"Crystal cave",
+	"Jurassic",
+	"Vaporwave",
+	"Matrix",
+	"Gaming room",
+	"Apocalypse",
 ] as const;
 export type Scene = (typeof scenes)[number];
 export const catalog = {
@@ -48,16 +65,86 @@ export const catalog = {
 		"Frog",
 		"Gorilla",
 		"Tiger",
-		"Capybara",
 		"Raccoon",
+		"Gecko",
+		"Giraffe",
+		"Bear",
+		"Penguin",
 	],
-	eyes: ["Cross-eyed", "Side-eye", "Spooked", "Wink", "Cyclops"],
-	mouth: ["Snaggletooth", "Grin", "Blep", "Grump", "Oof"],
-	extra: ["None", "Sprout", "Crown", "Star", "Flower", "Halo"],
+	eyes: [
+		"Cross-eyed",
+		"Side-eye",
+		"Spooked",
+		"Wink",
+		"Cyclops",
+		"Amber",
+		"Anime eyes",
+		"Dead inside",
+		"Dizzy",
+		"Rage",
+		"Sleepy",
+		"Heartbroken",
+		"Starstruck",
+		"KO",
+		"Suspicious",
+		"Unhinged",
+		"Laser",
+		"Crybaby",
+		"Happy",
+		"Hypnotized",
+		"Money",
+		"Possessed",
+		"Reptile",
+		"Shocked",
+		"Robot",
+		"Alien",
+		"Judgmental",
+	],
+	mouth: [
+		"Snaggletooth",
+		"Grin",
+		"Blep",
+		"Grump",
+		"Oof",
+		"Smirk",
+		"Derp",
+		"Zipped",
+		"Vampire",
+		"Braces",
+		"Buck teeth",
+		"Drool",
+		"Nervous",
+		"Cat",
+		"Screaming",
+		"Mustache",
+		"Missing tooth",
+		"Flat",
+		"Bubblegum",
+		"Pacifier",
+		"Shark",
+		"Stitched",
+		"Whistle",
+		"Rainbow",
+		"Disgusted",
+	],
+	extra: [
+		"None",
+		"Sprout",
+		"Crown",
+		"Star",
+		"Flower",
+		"Halo",
+		"Party hat",
+		"Fedora",
+		"Baseball cap",
+		"Cowboy hat",
+	],
 	pattern: ["Plain", "Freckles", "Stripes", "Heart", "Spots"],
 	...colors,
 	bg: [...colors.bg, ...scenes],
 };
+// Retired species can still render and round-trip, but never appear in the picker or Shuffle.
+export const renderSpecies = [...catalog.species, "Capybara"];
 export type Part = keyof typeof catalog;
 export type ColorPart = keyof typeof colors;
 export type Avatar = Record<Exclude<Part, ColorPart>, number> & Record<ColorPart, number | string>;
@@ -77,6 +164,8 @@ export function validAvatar(x: unknown): x is Avatar {
 	return parts.every((k) => {
 		const item = value[k];
 		if (typeof item === "string") return k in colors && /^#[a-f0-9]{6}$/i.test(item);
-		return Number.isInteger(item) && item >= 0 && item < catalog[k].length;
+		return (
+			Number.isInteger(item) && item >= 0 && item < (k === "species" ? renderSpecies : catalog[k]).length
+		);
 	});
 }

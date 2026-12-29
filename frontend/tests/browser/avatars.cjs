@@ -79,9 +79,25 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
 	await page.getByLabel("Username", { exact: true }).fill("avatar_tester");
 	await click("Customize");
+	assert.equal(await page.getByTitle("Capybara").count(), 0);
+	for (const creature of ["Pup", "Dragon", "Gecko", "Giraffe", "Bear", "Penguin"]) await click(creature);
+	await click("Face");
+	await click("Cross-eyed");
+	await click("Amber");
+	await click("Smirk");
+	await click("Judgmental");
+	await click("Rainbow");
+	await click("Anime eyes");
+	assert.equal(await page.getByTitle("Anime smile").count(), 0);
+	await click("Disgusted");
+	await click("Extras");
+	for (const hat of ["Party hat", "Fedora", "Baseball cap", "Cowboy hat"]) await click(hat);
+	await click("Creature");
 	await click("Monkey");
 	await page.getByLabel("Body spectrum").fill("#a86846");
 	await click("Scene");
+	for (const scene of ["Flames", "Ice", "Water", "Earth", "Plasma", "Castle",
+		"Enchanted forest", "Cyberpunk", "Cemetery", "Desert", "Japan", "Swamp", "Crystal cave", "Jurassic", "Vaporwave", "Matrix", "Gaming room", "Apocalypse"]) await click(scene);
 	await click("Rolling hills");
 	assert.equal(await page.locator(".avatar-dialog").evaluate(el=>el.scrollWidth<=el.clientWidth),true);
 	await click("Done");
@@ -108,6 +124,41 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 		const top = await tabTop();
 		for (const tab of ["Face", "Extras", "Style", "Scene", "Creature"]) {
 			await click(tab);
+			if (tab === "Scene") {
+				const grid = dialog.locator("[data-part=bg] .variants");
+				const positions = () => dialog.locator(".portrait-main, .swatches, .rgb-input, footer").evaluateAll(
+					nodes => nodes.map(node => node.getBoundingClientRect().top),
+				);
+				const before = await positions();
+				await grid.evaluate(el => { el.scrollTop = el.scrollHeight; });
+				if (process.env.AVATAR_SCREENSHOTS) await dialog.screenshot({path:process.env.AVATAR_SCREENSHOTS+"/scene-"+width+".png"});
+				assert.ok(await grid.evaluate(el => el.clientHeight > 0 && el.scrollTop > 0));
+				assert.ok(await grid.evaluate(el => {
+					const tiles = el.querySelectorAll("button");
+					return tiles[5].getBoundingClientRect().top >= tiles[0].getBoundingClientRect().bottom;
+				}));
+				assert.deepEqual(await positions(), before);
+				assert.ok(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight));
+			}
+			if (tab === "Face") {
+				assert.equal(await dialog.getByTitle("Lollipop").count(), 0);
+				const save = dialog.locator("footer button");
+				const initial = await save.boundingBox();
+				for (const [part, count] of [["eyes", 27], ["mouth", 25]]) {
+					const grid = dialog.locator(`[data-part=${part}] .variants`);
+					assert.equal(await grid.locator('button svg[viewBox="0 0 32 32"]:has(path)').count(), count);
+					const preview = await dialog.locator(".portrait-main svg").innerHTML();
+					assert.equal(await grid.locator('button[aria-pressed="true"] svg').innerHTML(), preview);
+					assert.equal(await grid.locator("button svg").evaluateAll(
+						tiles => new Set(tiles.map(tile => tile.innerHTML)).size,
+					), count);
+					await grid.evaluate(el => { el.scrollTop = el.scrollHeight; });
+					assert.ok(await grid.evaluate(el => el.scrollTop > 0 && el.firstElementChild.clientWidth >= 55));
+					assert.deepEqual(await save.boundingBox(), initial);
+				}
+				if (process.env.AVATAR_SCREENSHOTS) await dialog.screenshot({path:process.env.AVATAR_SCREENSHOTS+"/face-"+width+".png"});
+				assert.equal(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight), true);
+			}
 			assert.equal(await tabTop(), top);
 		}
 	}
@@ -117,6 +168,9 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 	await checkImage(".account-trigger img", 2);
 	const profile = await db("user_avatars").where({ user_id: user.id }).first();
 	assert.equal(profile.config.species, "tiger");
+	assert.equal(profile.config.eyes, "anime");
+	assert.equal(profile.config.mouth, "disgusted");
+	assert.equal(profile.config.extra, "cowboy-hat");
 	assert.equal(profile.config.bg, "rolling-hills");
 	await db("presets").insert({
 		creator_id: user.id,

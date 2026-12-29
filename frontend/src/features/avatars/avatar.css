@@ -91,3 +91,9 @@
 }
 .avatar-dialog > p { margin: 16px; }
 .avatar-dialog > [role="alert"] { color: var(--danger); }
+
+.avatar-dialog > div:has(.scroll-options),
+.avatar-dialog .portrait-settings:has(.scroll-options) {
+	flex: 1 1 0;
+	min-height: 0;
+}

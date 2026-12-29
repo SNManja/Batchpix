@@ -168,7 +168,13 @@ export function AvatarEditor({
 							? colorValue(part as ColorPart, v[part])?.toLowerCase()
 							: undefined;
 						return (
-							<fieldset key={label} data-part={part}>
+							<fieldset
+								key={label}
+								data-part={part}
+								className={
+									group === "Face" || (part === "bg" && !isPalette) ? "scroll-options" : undefined
+								}
+							>
 								<legend>{label}</legend>
 								<div className={isPalette ? "swatches" : "variants"}>
 									{items.map(({ item, i }) => {

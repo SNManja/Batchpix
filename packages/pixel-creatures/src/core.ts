@@ -1,4 +1,4 @@
-import { catalog, colors, colorValue, scenes, type Avatar } from "./model";
+import { renderSpecies, catalog, colors, colorValue, scenes, type Avatar } from "./model";
 export { Portrait } from "./Portrait";
 export { randomAvatar, type Avatar } from "./model";
 
@@ -23,6 +23,10 @@ const ids = {
 		Tiger: "tiger",
 		Capybara: "capybara",
 		Raccoon: "raccoon",
+		Gecko: "gecko",
+		Giraffe: "giraffe",
+		Bear: "bear",
+		Penguin: "penguin",
 	},
 	eyes: {
 		"Cross-eyed": "cross-eyed",
@@ -30,8 +34,56 @@ const ids = {
 		Spooked: "spooked",
 		Wink: "wink",
 		Cyclops: "cyclops",
+		Amber: "amber",
+		"Anime eyes": "anime",
+		"Dead inside": "dead-inside",
+		Dizzy: "dizzy",
+		Rage: "rage",
+		Sleepy: "sleepy",
+		Heartbroken: "heartbroken",
+		Starstruck: "starstruck",
+		KO: "ko",
+		Suspicious: "suspicious",
+		Unhinged: "unhinged",
+		Laser: "laser",
+		Crybaby: "crybaby",
+		Happy: "happy",
+		Hypnotized: "hypnotized",
+		Money: "money",
+		Possessed: "possessed",
+		Reptile: "reptile",
+		Shocked: "shocked",
+		Robot: "robot",
+		Alien: "alien",
+		Judgmental: "judgmental",
 	},
-	mouth: { Snaggletooth: "snaggletooth", Grin: "grin", Blep: "blep", Grump: "grump", Oof: "oof" },
+	mouth: {
+		Snaggletooth: "snaggletooth",
+		Grin: "grin",
+		Blep: "blep",
+		Grump: "grump",
+		Oof: "oof",
+		Smirk: "smirk",
+		Derp: "derp",
+		Zipped: "zipped",
+		Vampire: "vampire",
+		Braces: "braces",
+		"Buck teeth": "buck-teeth",
+		Drool: "drool",
+		Nervous: "nervous",
+		Cat: "cat",
+		Screaming: "screaming",
+		Mustache: "mustache",
+		"Missing tooth": "missing-tooth",
+		Flat: "flat",
+		Bubblegum: "bubblegum",
+		Pacifier: "pacifier",
+		Shark: "shark",
+		Stitched: "stitched",
+		Whistle: "whistle",
+		Rainbow: "rainbow",
+		Disgusted: "disgusted",
+	},
 	extra: {
 		None: "none",
 		Sprout: "sprout",
@@ -39,19 +91,40 @@ const ids = {
 		Star: "star",
 		Flower: "flower",
 		Halo: "halo",
+		"Party hat": "party-hat",
+		Fedora: "fedora",
+		"Baseball cap": "baseball-cap",
+		"Cowboy hat": "cowboy-hat",
 	},
 	pattern: { Plain: "plain", Freckles: "freckles", Stripes: "stripes", Heart: "heart", Spots: "spots" },
 	bg: {
 		Flames: "flames",
+		Ice: "ice",
+		Water: "water",
+		Earth: "earth",
+		Plasma: "plasma",
 		Underwater: "underwater",
 		Beach: "beach",
 		Clouds: "clouds",
 		Inferno: "inferno",
 		"Rolling hills": "rolling-hills",
 		Mountains: "mountains",
+		Castle: "castle",
 		"Outer space": "outer-space",
 		Fireworks: "fireworks",
 		Sunset: "sunset",
+		"Enchanted forest": "enchanted-forest",
+		Cyberpunk: "cyberpunk",
+		Cemetery: "cemetery",
+		Desert: "desert",
+		Japan: "japan",
+		Swamp: "swamp",
+		"Crystal cave": "crystal-cave",
+		Jurassic: "jurassic",
+		Vaporwave: "vaporwave",
+		Matrix: "matrix",
+		"Gaming room": "gaming-room",
+		Apocalypse: "apocalypse",
 	},
 } satisfies Record<string, Record<string, string>>;
 const features = ["species", "eyes", "mouth", "extra", "pattern"] as const;
@@ -60,7 +133,8 @@ type Config = Record<Feature | "body" | "accent" | "bg", string>;
 const choices = Object.fromEntries(
 	features.map((part) => {
 		const names: Record<string, string> = ids[part];
-		return [part, catalog[part].map((label) => names[label])];
+		const entries = part === "species" ? renderSpecies : catalog[part];
+		return [part, entries.map((label) => names[label])];
 	}),
 ) as Record<Feature, string[]>;
 const backgrounds = scenes.map((label) => ids.bg[label]);
@@ -107,7 +181,8 @@ export function decodeAvatar(data: unknown): Avatar | null {
 	if (scene < 0 && !hex(c.bg)) return null;
 	const parts = {} as Record<Feature, number>;
 	for (const part of features) {
-		const value = c[part];
+		// Older profiles used retired mouths. Keep the rest of their selections intact.
+		const value = part === "mouth" && (c.mouth === "anime" || c.mouth === "lollipop") ? "grin" : c[part];
 		if (typeof value !== "string") return null;
 		const index = choices[part].indexOf(value);
 		if (index < 0) return null;
