@@ -7,23 +7,54 @@ import type { EngineModule } from "../wasm";
 export class PipelineError extends Error {}
 export class StorageError extends Error {}
 
-type Schedule = {
-	folder?: FolderOptions;
-	ask: AskBeforeWrite;
+export type ProcessingRequest = {
 	engine: EngineModule;
 	memfs: MemfsAccessor;
 	document: string;
-	images: ImageItem[];
 	signal: AbortSignal;
 	onWarning: (message: string) => void;
+};
+
+type Schedule = ProcessingRequest & {
+	folder?: FolderOptions;
+	ask: AskBeforeWrite;
+	images: ImageItem[];
 	onProgress: (items: ImageItem[], completed: number) => void;
 };
 
+type Job = Schedule | (ProcessingRequest & {
+	images: [ImageItem];
+	folder?: never;
+	ask?: never;
+	onProgress?: never;
+});
+
+export async function runBatch(schedule: Schedule) {
+	const { storage } = await runJob(schedule);
+	return storage;
+}
+
+// Both operations share the same WASM scratch directories within a tab.
+const active = Symbol.for("batchpix.processing");
+
+export async function runJob(schedule: Job) {
+	const engine = schedule.engine as EngineModule & { [active]?: boolean };
+	const { signal } = schedule;
+	signal.throwIfAborted();
+	if (engine[active]) throw new Error("The image engine is busy.");
+	engine[active] = true;
+	try {
+		return await execute(schedule);
+	} finally {
+		delete engine[active];
+	}
+}
+
 // The selection is a fixed queue. Only advance once the current image and
 // statistics have reached the selected destination and all temporary files have been removed.
-export async function runBatch({
+async function execute({
 	engine, memfs, document, images, signal, onWarning, onProgress, folder, ask,
-}: Schedule) {
+}: Job) {
 	const result = engine.createPipeline(document, images.map(image => image.name));
 	if ("error" in result) throw new PipelineError(result.error);
 
@@ -41,7 +72,7 @@ export async function runBatch({
 		const items = images.map<ImageItem>((image, index) => ({
 			...image, processedName: outputs[index], processed: null,
 		}));
-		onProgress(items.slice(), 0);
+		onProgress?.(items.slice(), 0);
 		for (const [index, image] of items.entries()) {
 			signal.throwIfAborted();
 			try {
@@ -70,9 +101,9 @@ export async function runBatch({
 				memfs.clearTemporaryFiles();
 			}
 			signal.throwIfAborted();
-			onProgress(items.slice(), index + 1);
+			onProgress?.(items.slice(), index + 1);
 		}
-		return storage ?? null;
+		return { storage: storage ?? null, items };
 	} catch (error) {
 		await storage?.dispose().catch(console.warn);
 		throw error;

@@ -126,6 +126,7 @@ Si el navegador supera la verificación, [initEngine](frontend/src/engineInitial
 | [App](frontend/src/App.tsx) | Mantiene el usuario, el estado de autenticación, la imagen seleccionada, el modal activo y la referencia al editor. |
 | [useEngineController](frontend/src/hooks/useEngineController.ts) | Mantiene el catálogo, permite cancelar la ejecución y restaura el lote anterior si algo falla. |
 | [runBatch](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
+| [runPreview](frontend/src/engine/PreviewScheduler.ts) | Procesa una imagen sin estadísticas en una sesión privada de OPFS. Comparte la ejecución de WASM con el lote y rechaza el uso simultáneo del mismo motor. Quien recibe el resultado debe llamar a `dispose()` al descartarlo. Pendiente de conectar al editor. |
 | [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS` y entrega las salidas temporales una por una. |
 | [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
 | [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
