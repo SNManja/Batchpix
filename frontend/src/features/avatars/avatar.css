@@ -2,7 +2,7 @@
 	flex: none;
 	image-rendering: pixelated;
 	vertical-align: middle;
-	border-radius: 4px;
+	border-radius: var(--radius-small);
 }
 .preset-card .profile-avatar {
 	margin-right: 5px;
@@ -29,40 +29,65 @@
 	justify-content: center;
 }
 .avatar-dialog {
-	padding: 12px;
-	width: min(890px, calc(100vw - 16px));
+	--creature-canvas: var(--bg);
+	--creature-panel: var(--panel);
+	--creature-surface: var(--panel-strong);
+	--creature-control: var(--panel-soft);
+	--creature-border: var(--border);
+	--creature-text: var(--text);
+	--creature-muted: var(--text-muted);
+	--creature-accent: var(--accent);
+	--creature-hover: var(--hover);
+	--creature-radius: var(--radius-control);
+	--creature-primary: var(--primary-bg);
+	--creature-primary-border: var(--primary-border);
+	--creature-primary-hover: var(--primary-hover);
+	padding: 0;
+	width: min(840px, calc(100vw - 16px));
 	max-width: none;
 	max-height: calc(100dvh - 16px);
 	border: 1px solid var(--border);
-	border-radius: 16px;
-	background: var(--bg);
+	border-radius: var(--radius-panel);
+	background: var(--panel);
 	color: var(--text);
 	text-align: left;
+	box-shadow: 0 6px 22px #0006;
 }
-.avatar-dialog::backdrop {
-	background: #000b;
+/* Keep the preview and tab bar in place when switching categories. */
+.avatar-dialog[open]:has(.avatar-editor) {
+	display: flex;
+	flex-direction: column;
+	height: min(710px, calc(100dvh - 16px));
 }
+.avatar-dialog > div:has(.avatar-editor) {
+	display: flex;
+	flex: 1 0 auto;
+}
+.avatar-dialog .avatar-editor {
+	width: 100%;
+}
+@media (max-width: 680px) {
+	.avatar-dialog[open]:has(.avatar-editor) {
+		height: min(860px, calc(100dvh - 16px));
+	}
+	.avatar-dialog .portrait-settings {
+		flex: 1 0 auto;
+	}
+}
+.avatar-dialog::backdrop { background: #000a; }
 .avatar-dialog > header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin: 0 3px 10px;
+	padding: 6px 12px 6px 16px;
+	border-bottom: 1px solid var(--border-soft);
+	background: var(--panel-strong);
 }
-.avatar-dialog > [role="alert"] {
-	color: #ffaaa5;
+.avatar-dialog > header strong {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .09em;
+	text-transform: uppercase;
 }
-@media (max-width: 680px) {
-	.avatar-dialog {
-		padding: 5px;
-	}
-	.avatar-dialog > header {
-		margin: 4px;
-	}
-	.avatar-dialog .portrait-pane {
-		padding: 10px;
-		gap: 8px;
-	}
-	.avatar-dialog .portrait-main {
-		width: min(32vw, 128px);
-	}
-}
+.avatar-dialog > p { margin: 16px; }
+.avatar-dialog > [role="alert"] { color: var(--danger); }

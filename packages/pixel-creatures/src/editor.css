@@ -1,35 +1,40 @@
 .avatar-editor {
+	--line: var(--creature-border, #505050);
+	--muted: var(--creature-muted, #b1b1b1);
+	--surface: var(--creature-surface, #212121);
+	--control: var(--creature-control, #343434);
+	--highlight: var(--creature-accent, #66afff);
+	--radius: var(--creature-radius, 2px);
 	display: grid;
 	grid-template-columns: 42% 1fr;
-	border: 1px solid #383f4c;
-	border-radius: 18px;
-	overflow: hidden;
-	background: #1c2029;
-	color: #f2f5fb;
-	font:
-		14px system-ui,
-		sans-serif;
+	background: var(--creature-panel, #292929);
+	color: var(--creature-text, #e8e8e8);
+	font: inherit;
+	font-size: 13px;
 }
 .avatar-editor * {
 	box-sizing: border-box;
 }
 .avatar-editor button {
-	background: transparent;
+	background: var(--control);
 	color: inherit;
 	font: inherit;
-	font-weight: 600;
 	cursor: pointer;
-	border: 0;
-	border-radius: 8px;
-	min-height: 38px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	min-height: 32px;
 	padding: 0 12px;
+}
+.avatar-editor button:focus-visible {
+	outline: 2px solid var(--highlight);
+	outline-offset: 1px;
 }
 .avatar-editor button:disabled {
 	opacity: 0.35;
 	cursor: default;
 }
 .avatar-editor button:enabled:hover {
-	background-color: #ffffff18;
+	background-color: var(--creature-hover, #404040);
 }
 .avatar-editor svg {
 	width: 100%;
@@ -40,60 +45,61 @@
 	display: grid;
 	place-content: center;
 	justify-items: center;
-	gap: 24px;
-	padding: 28px 12px;
-	background:
-		radial-gradient(#414858 1px, transparent 1px) 0 0/14px 14px,
-		#161a22;
+	gap: 16px;
+	padding: 24px 12px;
+	border-right: 1px solid var(--line);
+	background: var(--creature-canvas, #171717);
 }
 .portrait-main {
 	width: min(26vw, 256px);
-	border-radius: 0;
-	box-shadow: 0 10px 24px #0004;
 }
 .portrait-actions {
 	display: flex;
-	background: #282f3b;
-	border-radius: 10px;
-	padding: 3px;
+	gap: 4px;
 }
 .portrait-actions button:not(:nth-child(2)) {
 	font-size: 21px;
 }
 .portrait-settings {
-	min-height: 470px;
+	min-height: 514px;
 	display: flex;
 	flex-direction: column;
-	padding: 22px;
 	min-width: 0;
-	gap: 18px;
+	gap: 16px;
 }
 .portrait-settings nav {
 	display: flex;
-	background: #11151d;
-	border-radius: 10px;
-	padding: 4px;
+	background: var(--surface);
 }
 .portrait-settings nav button {
 	flex: 1;
-	color: #adbacb;
+	min-height: 42px;
 	padding: 0 4px;
+	color: var(--muted);
+	background: transparent;
+	border: 0;
+	border-bottom: 2px solid var(--line);
+	border-radius: 0;
 }
 .portrait-settings nav button[aria-pressed="true"] {
-	background: #354358;
-	color: white;
+	background: var(--control);
+	border-bottom-color: var(--highlight);
+	color: inherit;
 }
 .portrait-settings fieldset {
 	padding: 0;
 	border: 0;
-	margin: 0;
+	margin: 0 16px;
 	min-width: 0;
 }
-.portrait-settings legend {
-	margin-bottom: 10px;
-	color: #b5c3d6;
+.portrait-settings legend, .recent-label {
+	padding: 0;
+	margin-bottom: 8px;
+	color: var(--muted);
+	font-size: 11px;
 	font-weight: 600;
-	font-size: 13px;
+	letter-spacing: .08em;
+	text-transform: uppercase;
 }
 .portrait-settings :is(.variants, .swatches) {
 	display: grid;
@@ -108,29 +114,32 @@
 	padding: 3px;
 	min-height: 0;
 	aspect-ratio: 1;
-	border-radius: 10px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 }
 .portrait-settings fieldset button[aria-pressed="true"] {
-	outline: 2px solid #89d7ff;
+	box-shadow: inset 0 0 0 2px var(--highlight);
 }
 .swatches span {
 	display: block;
 	height: 100%;
-	border-radius: 7px;
+	border-radius: var(--radius);
 }
 .portrait-settings footer {
 	margin-top: auto;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	border-top: 1px solid #343d49;
-	padding-top: 16px;
+	border-top: 1px solid var(--line);
+	padding: 10px 16px;
+	background: var(--surface);
 }
 .portrait-settings footer span {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: #adbacb;
+	color: var(--muted);
 	font-size: 12px;
 }
 .portrait-settings footer svg {
@@ -138,11 +147,13 @@
 	border-radius: 0;
 }
 .portrait-settings footer button {
-	background: #91d7ff;
-	color: #112433;
+	background: var(--creature-primary, #38536e);
+	border-color: var(--creature-primary-border, #54718e);
+	color: #f4f8ff;
+	font-weight: 600;
 }
 .portrait-settings footer button:hover:enabled {
-	background: #b7e4ff;
+	background: var(--creature-primary-hover, #456480);
 }
 @media (max-width: 680px) {
 	.avatar-editor {
@@ -150,16 +161,26 @@
 		flex-direction: column;
 	}
 	.portrait-pane {
-		gap: 14px;
-		padding: 16px;
+		padding: 10px;
+		gap: 8px;
+		border-right: none;
+		border-bottom: 1px solid var(--line);
 	}
 	.portrait-main {
-		width: min(42vw, 160px);
+		width: min(32vw, 128px);
 	}
 	.portrait-settings {
 		min-height: 0;
-		padding: 14px;
-		gap: 14px;
+		gap: 12px;
+	}
+	.portrait-settings fieldset {
+		margin: 0 10px;
+	}
+	.portrait-settings footer {
+		padding: 8px 10px;
+	}
+	.portrait-actions button, .portrait-settings footer button {
+		min-height: 38px;
 	}
 }
 
@@ -185,7 +206,7 @@
 	font:
 		12px ui-monospace,
 		monospace;
-	color: #bac9df;
+	color: var(--muted);
 }
 .rgb-input label {
 	display: flex;
@@ -195,10 +216,10 @@
 	flex: 1;
 }
 .rgb-input input {
-	border: 1px solid #414c60;
-	border-radius: 6px;
-	color: white;
-	background: #11151d;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	color: var(--creature-text, #e8e8e8);
+	background: var(--surface);
 	font: inherit;
 	min-width: 0;
 	width: 100%;
@@ -212,10 +233,11 @@
 .rgb-input .spectrum {
 	position: relative;
 	flex: none;
-	background: #11151d;
+	background: var(--surface);
 	padding: 0 9px;
-	border-radius: 7px;
-	color: white;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	color: var(--creature-text, #e8e8e8);
 	cursor: pointer;
 }
 .spectrum:before {
@@ -226,7 +248,7 @@
 	background: conic-gradient(#f65, #fc5, #6d8, #4ef, #68f, #e6f, #f65);
 }
 .spectrum:focus-within {
-	outline: 2px solid #89d7ff;
+	outline: 2px solid var(--highlight);
 }
 .spectrum input {
 	position: absolute;
@@ -248,9 +270,4 @@
 		font-size: 16px;
 	}
 }
-.recent-label {
-	margin: 12px 0 6px;
-	color: #b5c3d6;
-	font-size: 12px;
-	font-weight: 600;
-}
+.recent-label { margin-top: 12px; }

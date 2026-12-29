@@ -11,6 +11,9 @@
 	--text: #e8e8e8;
 	--text-muted: #b1b1b1;
 	--text-dim: #999;
+	--primary-bg: #38536e;
+	--primary-border: #54718e;
+	--primary-hover: #456480;
 	--selection: #294665;
 	--accent: #66afff;
 	--accent-hover: #a4d0ff;

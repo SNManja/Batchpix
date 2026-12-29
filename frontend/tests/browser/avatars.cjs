@@ -101,6 +101,18 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 	assert.equal(await page.getByTitle("Monkey").getAttribute("aria-pressed"),"true");
 	await click("Tiger");
 	if(process.env.AVATAR_SCREENSHOTS) await page.screenshot({path:process.env.AVATAR_SCREENSHOTS+"/edit.png"});
+	const dialog = page.locator(".avatar-dialog");
+	const tabTop = () => dialog.locator("nav").evaluate(el => el.getBoundingClientRect().top);
+	for (const [width, height] of [[390, 844], [1280, 800]]) {
+		await page.setViewportSize({ width, height });
+		const top = await tabTop();
+		for (const tab of ["Face", "Extras", "Style", "Scene", "Creature"]) {
+			await click(tab);
+			assert.equal(await tabTop(), top);
+		}
+	}
+	assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), true);
+	if (process.env.AVATAR_SCREENSHOTS) await dialog.screenshot({ path: process.env.AVATAR_SCREENSHOTS + "/editor-desktop.png" });
 	await click("Save avatar");
 	await checkImage(".account-trigger img", 2);
 	const profile = await db("user_avatars").where({ user_id: user.id }).first();

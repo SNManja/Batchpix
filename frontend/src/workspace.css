@@ -17,12 +17,12 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .btn-secondary { background: var(--panel-soft); border-color: var(--border); }
 .btn-secondary:enabled:hover { background: var(--hover); border-color: var(--grip); }
 .btn-white {
-	background: #38536e;
-	border-color: #54718e;
+	background: var(--primary-bg);
+	border-color: var(--primary-border);
 	color: #f4f8ff;
 	font-weight: 600;
 }
-.btn-white:enabled:hover { background: #456480; border-color: #739bc5; }
+.btn-white:enabled:hover { background: var(--primary-hover); border-color: #739bc5; }
 
 /* Canvas and inspector share a continuous frame. */
 .workspace {
