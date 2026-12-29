@@ -97,14 +97,15 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await start({ pipeline: [{ filter: "invert" }], statistics: {} });
 	await page.getByText(/would both generate stats\/0_stats.json/).waitFor();
 	assert.equal(await page.evaluate(() => trace.images.length), 12);
-	await t.test("Live preview debounces edits and runs the entire batch once", async () => {
+	await t.test("Auto Process debounces edits and runs the entire batch once", async () => {
 		await click("Remove 0.ppm");
 		await idle();
 		await page.evaluate(() => { window.pauseAt = null; });
-		const live = page.getByRole("switch", { name: "Live preview" });
+		await page.getByLabel("Automation mode").selectOption("process");
+		const live = page.getByRole("switch", { name: "Auto Process" });
 		assert.equal(await live.isChecked(), false);
-		await page.getByText("Live preview", { exact: true }).hover();
-		await page.getByRole("tooltip").filter({ hasText: "Automatically processes all images" }).waitFor();
+		await page.getByLabel("Automation mode").hover();
+		await page.getByRole("tooltip").filter({ hasText: "automatically processes all images" }).waitFor();
 		await live.click();
 		await edit({ pipeline: [] });
 		await page.waitForTimeout(450);
@@ -121,9 +122,9 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		await page.waitForTimeout(450);
 		assert.equal(await page.evaluate(() => trace.validated), before + 1);
 	});
-	await t.test("Two slow automatic batches suggest manual processing without turning Live preview off", async () => {
-		const live = page.getByRole("switch", { name: "Live preview" });
-		const warning = page.getByRole("button", { name: "Dismiss Live preview warning" });
+	await t.test("Two slow automatic batches suggest manual processing without turning Auto Process off", async () => {
+		const live = page.getByRole("switch", { name: "Auto Process" });
+		const warning = page.getByRole("button", { name: "Dismiss Auto Process warning" });
 		await live.click();
 		async function slowEdit(count) {
 			await page.evaluate(() => { window.pauseAt = "0.png"; window.resume = null; });
@@ -153,7 +154,7 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		await page.evaluate(() => { window.pauseAt = null; });
 		await edit({ pipeline: [{ filter: "duotone" }] });
 		await click("Friendly");
-		const live = page.getByRole("switch", { name: "Live preview" });
+		const live = page.getByRole("switch", { name: "Auto Process" });
 		await live.click();
 		await page.waitForTimeout(500);
 		await idle();

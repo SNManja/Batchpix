@@ -52,3 +52,36 @@ for (const mobile of [false, true]) {
 		await countSessions(1);
 	});
 }
+
+test("Tooltips explain temporary and batch actions, Live Preview follows selection", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(6000);
+	const button = name => page.getByRole("button", { name, exact: true });
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page, ["bridge.png", "capuchin.png"]);
+	for (const [name, text] of [["Preview", "only the selected image"], ["Process", "entire batch"]]) {
+		await button(name).hover();
+		await page.getByRole("tooltip").filter({ hasText: text }).waitFor();
+	}
+	await page.mouse.move(0, 0);
+	await button("Preview").focus();
+	await page.keyboard.press("Tab");
+	await page.getByRole("tooltip").filter({ hasText: "entire batch" }).waitFor();
+	await page.keyboard.press("Escape");
+	await page.getByRole("tooltip").waitFor({ state: "hidden" });
+	await page.getByRole("switch", { name: "Live Preview" }).check();
+	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+	await button("+ Add filter").click();
+	await button("Enlarge bridge.png preview").waitFor();
+	await button("capuchin.png").click();
+	await button("Enlarge capuchin.png preview").waitFor();
+	await page.getByLabel("Automation mode").selectOption("process");
+	await button("bridge.png").click();
+	await page.waitForTimeout(600);
+	assert.equal(await page.locator('img[alt$=" processed"]').count(), 0);
+	await page.reload();
+	await page.getByRole("switch", { name: "Auto Process" }).waitFor();
+	assert.ok(await page.getByRole("switch").isChecked());
+});

@@ -224,7 +224,7 @@ function SourceDialog({
 						</select>
 					</label>
 					<p>
-						Process and Live preview write directly to the output folder.{" "}
+						Preview and Live Preview are temporary. Process and Auto Process write directly to the output folder.{" "}
 						{conflicts === "overwrite"
 							? "Each run replaces matching files, including files already in this folder."
 							: conflicts === "rename"

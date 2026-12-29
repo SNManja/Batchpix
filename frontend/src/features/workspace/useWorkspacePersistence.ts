@@ -2,7 +2,7 @@ import { ownsWorkspace, onHandoff, useWorkspaceOwnership } from "./WorkspaceCoor
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { saveSetting } from "./repository";
 import { strategies } from "./WorkspaceService";
-import type { EditorSettings, Workspace } from "./types";
+import { automationMode, type AutomationMode, type EditorSettings, type Workspace } from "./types";
 import type { Source } from "../../hooks/useEngineController";
 import type { ImageItem } from "../../types";
 import type { ShowToast } from "../../hooks/useToast";
@@ -60,11 +60,11 @@ function useWorkspacePersistence<K extends "editor" | "source">(
 	return value === initial && !result ? "" : "Saving…";
 }
 
-export function useEditorPersistence(initial: EditorSettings, text: string, advanced: boolean, live: boolean) {
+export function useEditorPersistence(initial: EditorSettings, text: string, advanced: boolean, live: boolean, automation: AutomationMode) {
 	const snapshot = useMemo(() =>
-		initial.text === text && initial.advanced === advanced && initial.live === live
-			? initial : { text, advanced, live },
-	[initial, text, advanced, live]);
+		initial.text === text && initial.advanced === advanced && initial.live === live && automationMode(initial) === automation
+			? initial : { text, advanced, live, automation },
+	[initial, text, advanced, live, automation]);
 	return useWorkspacePersistence("editor", initial, snapshot, 500);
 }
 

@@ -1,4 +1,4 @@
-import type { EditorSettings } from "../../features/workspace/types";
+import { automationMode, type AutomationMode, type EditorSettings } from "../../features/workspace/types";
 import { useEditorPersistence } from "../../features/workspace/useWorkspacePersistence";
 import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
 import { getOutputFormats } from "../../imageFormats";
@@ -25,6 +25,7 @@ export type PipelinePanelProps = {
 	previewing: boolean;
 	onCancelPreview: () => void;
 	initialEditor: EditorSettings;
+	selectedId?: string;
 	handleEngineStart: (document: string) => Promise<number | undefined>;
 	folderMode: boolean;
 	imageCount: number;
@@ -41,7 +42,7 @@ export type PipelinePanelProps = {
 };
 
 export default function PipelinePanel({
-	initialEditor, onPreview, previewing, onCancelPreview,
+	initialEditor, selectedId, onPreview, previewing, onCancelPreview,
 	handleEngineStart,
 	onCancel,
 	folderMode,
@@ -63,7 +64,10 @@ export default function PipelinePanel({
 	const error = pipelineError(text, getOutputFormats(engine));
 
 	const [live, setLive] = useState(initialEditor.live);
-	const saveStatus = useEditorPersistence(initialEditor, text, advanced, live);
+	const [mode, setMode] = useState<AutomationMode>(() => automationMode(initialEditor));
+	const saveStatus = useEditorPersistence(initialEditor, text, advanced, live, mode);
+	const selection = mode === "preview" ? selectedId : undefined;
+	const handled = useRef({ text, selection });
 	const hasImages = imageCount > 0;
 	const [timing, setTiming] = useState({ imageCount, slow: 0, ms: 0, dismissed: false });
 	const session = useRef(0);
@@ -72,7 +76,9 @@ export default function PipelinePanel({
 		setTiming({ imageCount, slow: 0, ms: 0, dismissed: false });
 	}
 
-	function toggleLive(enabled: boolean) {
+	function toggleLive(enabled: boolean, next = mode) {
+		setMode(next);
+		handled.current = { text, selection: next === "preview" ? selectedId : undefined };
 		session.current++;
 		setLive(enabled);
 		setTiming(previous => ({ ...previous, slow: 0, ms: 0 }));
@@ -86,13 +92,25 @@ export default function PipelinePanel({
 		setDrawerOpen(open);
 		requestAnimationFrame(() => (open ? back : launcher).current?.focus({ preventScroll: true }));
 	}
-	const liveInfo = useEditorTooltip(
-		`Automatically processes all images ${liveDelay} ms after your last pipeline change. ${folderMode ? "This writes directly to the output folder." : "This updates the results available for download."}`,
-	);
-	const handled = useRef(text);
+	const destination = folderMode
+		? "Writes directly to the output folder using your overwrite policy."
+		: "Updates the results available for download.";
+	const previewInfo = useEditorTooltip(previewing ? "Cancel this preview." :
+		"Preview only the selected image. Switching images discards the preview and keeps any previous result. Nothing is exported.");
+	const processInfo = useEditorTooltip(processing ? "Cancel batch processing." :
+		"Process the entire batch. " + destination);
+	const modeLabel = mode === "preview" ? "Live Preview" : "Auto Process";
+	const liveInfo = useEditorTooltip(<>
+		<strong>Live Preview</strong> updates only the selected image after edits or navigation. Results are temporary.
+		<br /><strong>Auto Process</strong> automatically processes all images after edits. {destination}
+	</>);
 	const runLatest = useEffectEvent(async () => {
-		if (!live || busy || error || !hasImages || handled.current === text) return;
-		handled.current = text;
+		if (!live || busy || error || !hasImages || (handled.current.text === text && handled.current.selection === selection)) return;
+		handled.current = { text, selection };
+		if (mode === "preview") {
+			await onPreview(text);
+			return;
+		}
 		const current = session.current;
 		const ms = await handleEngineStart(text);
 		if (ms === undefined || current !== session.current) return;
@@ -104,15 +122,15 @@ export default function PipelinePanel({
 	});
 
 	useEffect(() => {
-		if (!live || error || !hasImages) {
-			handled.current = text;
+		if (!live || error || !hasImages || (mode === "preview" && handled.current.selection === undefined)) {
+			handled.current = { text, selection };
 			return;
 		}
 		// Edits during a batch wait for the engine to become idle.
-		if (busy || handled.current === text) return;
+		if (busy || (handled.current.text === text && handled.current.selection === selection)) return;
 		const timer = window.setTimeout(runLatest, liveDelay);
 		return () => window.clearTimeout(timer);
-	}, [live, busy, text, error, hasImages]);
+	}, [live, busy, text, error, hasImages, selection, mode]);
 
 	async function handlePreviewClick() {
 		if (previewing) return onCancelPreview();
@@ -121,12 +139,12 @@ export default function PipelinePanel({
 			showToast({ type: "warning", title: "Check your pipeline", message: error });
 			return;
 		}
-		handled.current = text;
+		handled.current = { text, selection };
 		if (await onPreview(text) && back.current?.offsetWidth) toggleDrawer(false);
 	}
 
 	async function handleProcessClick() {
-		handled.current = text;
+		handled.current = { text, selection };
 		if (processing) {
 			onCancel();
 			return;
@@ -227,23 +245,31 @@ export default function PipelinePanel({
 					)}
 				</div>
 
-				{live && timing.slow >= 2 && !timing.dismissed && (
+				{live && mode === "process" && timing.slow >= 2 && !timing.dismissed && (
 					<div className="live-warning" role="status">
-						<span>Live preview took <strong>{(timing.ms / 1000).toFixed(1)} s</strong> for this batch.
+						<span>Auto Process took <strong>{(timing.ms / 1000).toFixed(1)} s</strong> for this batch.
 							{" "}Turn it off to run only when you click Process.</span>
-						<button type="button" aria-label="Dismiss Live preview warning"
+						<button type="button" aria-label="Dismiss Auto Process warning"
 							onClick={() => setTiming(previous => ({ ...previous, dismissed: true }))}>×</button>
 					</div>
 				)}
 				<div className="pipeline-footer">
-					<label className="live-preview" onMouseEnter={liveInfo.trigger.onMouseEnter} onMouseLeave={liveInfo.hide}>
-						<input type="checkbox" role="switch" checked={live}
-							aria-describedby={liveInfo.trigger["aria-describedby"]}
+					<span className="live-preview" onMouseEnter={liveInfo.trigger.onMouseEnter} onMouseLeave={liveInfo.hide}>
+						<input type="checkbox" role="switch" checked={live} aria-label={modeLabel}
 							onFocus={liveInfo.trigger.onFocus} onBlur={liveInfo.hide} onKeyDown={liveInfo.trigger.onKeyDown}
+							aria-describedby={liveInfo.trigger["aria-describedby"]}
 							onChange={event => toggleLive(event.target.checked)} />
-						Live preview
-					</label>
+						<select aria-label="Automation mode" value={mode}
+							onFocus={liveInfo.trigger.onFocus} onBlur={liveInfo.hide} onKeyDown={liveInfo.trigger.onKeyDown}
+							aria-describedby={liveInfo.trigger["aria-describedby"]}
+							onChange={event => toggleLive(live, event.target.value as AutomationMode)}>
+							<option value="preview">Live Preview</option>
+							<option value="process">Auto Process</option>
+						</select>
+					</span>
 					{liveInfo.tooltip}
+					{previewInfo.tooltip}
+					{processInfo.tooltip}
 					<span className="pipeline-meta">{setLog() || saveStatus}</span>
 
 					<div
@@ -264,13 +290,14 @@ export default function PipelinePanel({
 						</FeatureButton>
 						<button className="btn btn-secondary" type="button"
 							disabled={!previewing && (busy || !hasImages)}
-							title={previewing ? "Cancel preview" : "Preview the selected image without saving to the output folder"}
-							onClick={handlePreviewClick}>
+							{...previewInfo.trigger}
+							onClick={() => { previewInfo.hide(); void handlePreviewClick(); }}>
 							{previewing ? "Cancel" : "Preview"}
 						</button>
 						<button
 							className="btn btn-white"
-							onClick={handleProcessClick}
+							{...processInfo.trigger}
+							onClick={() => { processInfo.hide(); void handleProcessClick(); }}
 							disabled={actionDisabled}
 							style={{
 								opacity: actionDisabled ? 0.5 : 1,

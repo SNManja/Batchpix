@@ -9,6 +9,8 @@ test("Local folder checks destinations and applies all three conflict policies t
 	t.after(() => browser.close());
 	const page = await browser.newPage();
 	page.setDefaultTimeout(6500);
+	// Folder processing runs entirely in the browser, independently of the API.
+	await page.route(/\/api\/(db-)?health$/, route => route.fulfill({ json: { ok: true } }));
 	const errors = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	const button = (name) => page.getByRole("button", { name, exact: true });
@@ -78,6 +80,7 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await page.evaluate(() => (window.target = output));
 	await action("Output folder");
 	await capture("folder-setup");
+	await dialog.getByText(/Process and Auto Process write directly to the output folder/).waitFor();
 	assert.equal(await dialog.locator("select").inputValue(), "ask");
 	await action("Confirm");
 	await button("Refresh").waitFor();
@@ -111,7 +114,8 @@ test("Local folder checks destinations and applies all three conflict policies t
 		await idle();
 	};
 	const conflict = page.getByRole("dialog", { name: "Replace existing file?" });
-	const live = page.getByRole("switch", { name: "Live preview" });
+	await page.getByLabel("Automation mode").selectOption("process");
+	const live = page.getByRole("switch", { name: "Auto Process" });
 	await edit([]);
 	await click("Preview");
 	await page.locator('img[alt$=" preview"]').waitFor();

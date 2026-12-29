@@ -11,7 +11,7 @@ test("Workspace restores editor, Live preview and selection without running the 
 	page.setDefaultTimeout(6000);
 	const button = name => page.getByRole("button", { name, exact: true });
 	const saved = () => page.getByText("Saved locally", { exact: true }).waitFor();
-	const live = page.getByRole("switch", { name: "Live preview" });
+	const live = page.getByRole("switch", { name: "Live Preview" });
 	const files = ["bridge.png", "capuchin.png"];
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
 	await loadImages(page, files);

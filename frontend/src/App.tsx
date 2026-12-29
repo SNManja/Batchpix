@@ -157,6 +157,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 				<WorkspaceDivider />
 				<PipelinePanel
 					initialEditor={workspace.editor}
+					selectedId={selected?.id}
 					folderMode={source.mode === "folder"}
 					imageCount={images.length}
 					onCancel={cancelOperation}

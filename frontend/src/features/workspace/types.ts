@@ -1,6 +1,13 @@
 import type { FolderOptions } from "../../storage/LocalFolder";
 
-export type EditorSettings = { text: string; advanced: boolean; live: boolean };
+export type AutomationMode = "preview" | "process";
+export type EditorSettings = { text: string; advanced: boolean; live: boolean; automation?: AutomationMode };
+
+export function automationMode(editor: EditorSettings): AutomationMode {
+	// Older enabled switches ran the full batch.
+	if (editor.automation === undefined && editor.live) return "process";
+	return editor.automation === "process" ? "process" : "preview";
+}
 export type UploadWorkspace = {
 	mode: "upload";
 	files: {
