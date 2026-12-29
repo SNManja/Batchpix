@@ -194,6 +194,17 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await click("Upload files");
 	await action("Cancel");
 	assert.equal(await button("Refresh").count(), 1);
+	await page.locator(".thumb").last().click();
+	const selected = await page.locator(".thumb[aria-pressed=true]").innerText();
+	await page.getByText("Saved locally").waitFor();
+	await page.reload();
+	await page.locator(".thumb").nth(1).waitFor();
+	assert.equal(await page.locator(".thumb").count(), 2);
+	assert.equal(await page.locator(".thumb[aria-pressed=true]").innerText(), selected);
+	await page.locator('img[alt$=" processed"]').waitFor();
+	await page.evaluate(async () => {
+		window.output = await (await navigator.storage.getDirectory()).getDirectoryHandle("Edited");
+	});
 	await click("Clear");
 	await action("Disconnect");
 	await page.getByText("Select input and output folders to start").waitFor();
@@ -244,10 +255,19 @@ test("Only Upload files accepts dropped images in the empty workspace", async t 
 	for (const name of ["Image source", "Local folder", "Input folder", "Output folder", "Confirm"])
 		await page.getByRole("button", { name, exact: true }).click();
 	await page.getByRole("button", { name: "Refresh" }).waitFor();
+	await page.addInitScript(() => {
+		let allowed = false;
+		FileSystemDirectoryHandle.prototype.queryPermission = async () => allowed ? "granted" : "prompt";
+		FileSystemDirectoryHandle.prototype.requestPermission = async () => {
+			allowed = navigator.userActivation.isActive;
+			return allowed ? "granted" : "denied";
+		};
+	});
 	await page.reload();
 	await page.getByText("Choose folders").waitFor();
 	await drop();
 	assert.equal(await page.locator(".thumb").count(), 0);
-	await empty.click();
-	await page.getByRole("button", { name: "Input folder" }).waitFor();
+	await page.getByRole("button", { name: "Reconnect" }).click();
+	await page.locator(".thumb").waitFor();
+	assert.equal(await page.locator(".thumb").innerText(), "a.ppm");
 });

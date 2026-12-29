@@ -16,6 +16,7 @@ export type LocalFolderWorkspace = Omit<FolderOptions, "input" | "output"> & {
 	input: FileSystemDirectoryHandle | null;
 	output: FileSystemDirectoryHandle | null;
 	excludedFiles: string[];
+	entries?: { id: string; result: string | null }[];
 	selectedImageId: string | null;
 };
 export type WorkspaceSource = UploadWorkspace | LocalFolderWorkspace;

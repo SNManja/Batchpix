@@ -15,6 +15,7 @@ function subscribeCompact(update: () => void) {
 }
 
 type ImagePanelProps = {
+	reconnect: { message: string; run(): Promise<void> } | null;
 	source: SourceControls;
 	images: ImageItem[];
 	selectedImageId: string | null;
@@ -31,6 +32,7 @@ type ImagePanelProps = {
 
 export default function ImagePanel({
 	source,
+	reconnect,
 	images,
 	selectedImageId,
 	onSelectImage,
@@ -151,6 +153,10 @@ export default function ImagePanel({
 			{source.folder && <div className="folder-location" title={source.folder.input.name + " → " + source.folder.output.name}>
 				{source.folder.input.name} → <strong>{source.folder.output.name}</strong> ·{" "}
 				{source.folder.conflicts === "overwrite" ? "Overwrite output" : source.folder.conflicts === "ask" ? "Ask before overwriting" : "Numbered copies"}
+			</div>}
+			{reconnect && <div className="folder-location" role="status">
+				<button className="btn btn-secondary" disabled={busy} onClick={reconnect.run}>Reconnect</button>{" "}
+				{reconnect.message}
 			</div>}
 			<div className="panel-body">
 				<div

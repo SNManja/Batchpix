@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { loadWorkspace } from "./features/workspace/repository";
+import { restoreBatch } from "./features/workspace/restore";
 import App from "./App";
 import "./workspace.css";
 import "./mobile.css";
@@ -31,9 +32,10 @@ async function boot() {
 	}
 
 	const [module, workspace] = await Promise.all([initEngine(), loadWorkspace()]);
+	const restored = await restoreBatch(workspace.source, module);
 	root.render(
 		<StrictMode>
-			<App workspace={workspace} engine={module} />
+			<App restored={restored} workspace={workspace} engine={module} />
 		</StrictMode>,
 	);
 }

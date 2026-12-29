@@ -7,15 +7,15 @@ import type { ImageItem } from "../../types";
 import type { ShowToast } from "../../hooks/useToast";
 
 function useWorkspacePersistence<K extends "editor" | "source">(
-	key: K, initial: Workspace[K], value: Workspace[K], delay = 0,
+	key: K, initial: Workspace[K], value: Workspace[K], delay = 0, paused = false,
 ) {
 	const last = useRef(initial);
 	const [result, setResult] = useState<{ value: Workspace[K]; saved: boolean }>();
 	useEffect(() => {
-		if (last.current === value) return;
+		if (paused || last.current === value) return;
 		let active = true;
 		function flush() {
-			if (last.current === value) return;
+			if (paused || last.current === value) return;
 			last.current = value;
 			void saveSetting(key, value).then(
 				() => { if (active) setResult({ value, saved: true }); },
@@ -38,7 +38,7 @@ function useWorkspacePersistence<K extends "editor" | "source">(
 			document.removeEventListener("visibilitychange", onVisibility);
 			window.removeEventListener("pagehide", flush);
 		};
-	}, [key, value, delay]);
+	}, [key, value, delay, paused]);
 	if (result?.value === value) return result.saved ? "Saved locally" : "Local save unavailable";
 	return value === initial && !result ? "" : "Saving…";
 }
@@ -51,14 +51,14 @@ export function useEditorPersistence(initial: EditorSettings, text: string, adva
 	return useWorkspacePersistence("editor", initial, snapshot, 500);
 }
 
-export function useSourcePersistence(source: Source, images: ImageItem[], selectedImageId: string | null, showToast: ShowToast) {
+export function useSourcePersistence(source: Source, images: ImageItem[], selectedImageId: string | null, showToast: ShowToast, processing: boolean) {
 	const batch = useMemo(() => source.mode === "folder"
-		? strategies.folder.save(source.session)
+		? { ...strategies.folder.save(source.session), entries: images.map(item => ({ id: item.id, result: item.processed ? item.processedName : null })) }
 		: strategies.upload.save(images), [source, images]);
 	const snapshot = useMemo(() => ({ ...batch, selectedImageId }), [batch, selectedImageId]);
 	// An empty viewer at startup does not mean the user cleared the saved batch.
 	const [initial] = useState(snapshot);
-	const status = useWorkspacePersistence("source", initial, snapshot);
+	const status = useWorkspacePersistence("source", initial, snapshot, 0, processing);
 	const warned = useRef(false);
 	useEffect(() => {
 		if (status !== "Local save unavailable" || warned.current) return;

@@ -1,3 +1,4 @@
+import type { RestoredBatch } from "./features/workspace/restore";
 import type { Workspace } from "./features/workspace/types";
 import { useSourcePersistence } from "./features/workspace/useWorkspacePersistence";
 import { OutputConflictDialog } from "./components/Modals/OutputConflictDialog";
@@ -23,10 +24,10 @@ import { useEngineController } from "./hooks/useEngineController";
 import type { AuthStatus, User } from "./types";
 import type { EngineModule } from "./wasm";
 
-function App({ engine, workspace }: { engine: EngineModule; workspace: Workspace }) {
+function App({ engine, workspace, restored }: { restored: RestoredBatch; engine: EngineModule; workspace: Workspace }) {
 	const { showToast, ...stack } = useToast();
 	const {
-		source, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
+		source, reconnect, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
 		busy,
 		completed,
 		download,
@@ -39,13 +40,13 @@ function App({ engine, workspace }: { engine: EngineModule; workspace: Workspace
 		handleEngineStart,
 		deleteImage,
 		deleteAllImages,
-	} = useEngineController(engine, showToast, workspace.source.mode);
+	} = useEngineController(engine, showToast, workspace.source, restored);
 
 	const [selectedImageId, setSelectedImageId] = useState<string | null>(workspace.source.selectedImageId);
 	if (images.length && !images.some(image => image.id === selectedImageId)) {
 		setSelectedImageId(images[0].id);
 	}
-	useSourcePersistence(source, images, selectedImageId, showToast);
+	useSourcePersistence(source, images, selectedImageId, showToast, engineStatus === "processing");
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
 
@@ -117,6 +118,7 @@ function App({ engine, workspace }: { engine: EngineModule; workspace: Workspace
 			/>
 			<main className="workspace">
 				<ImagePanel
+					reconnect={reconnect}
 					source={{
 						folderMode: source.mode === "folder",
 						folder: source.mode === "folder" ? source.session : null,

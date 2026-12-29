@@ -1,3 +1,5 @@
+import { restoreBatch, type RestoredBatch } from "../features/workspace/restore";
+import type { WorkspaceSource } from "../features/workspace/types";
 import { readFolder, type FolderOptions, type CollisionChoice, type AskBeforeWrite } from "../storage/LocalFolder";
 import { capabilities } from "../compatibility";
 import { useExport } from "./useExport";
@@ -11,19 +13,22 @@ import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
-export type Source = { mode: "upload" } | { mode: "folder"; session: FolderOptions | null };
+export type Source = { mode: "upload" } | { mode: "folder"; session: (FolderOptions & { excludedFiles?: string[] }) | null };
 
 export function useEngineController(
 	engine: EngineModule,
 	showToast: ShowToast,
-	initialMode: Source["mode"],
+	initial: WorkspaceSource,
+	restored: RestoredBatch,
 ) {
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
+	const opened = restored && "items" in restored ? restored : null;
+	const [restoreError, setRestoreError] = useState(restored && "error" in restored ? restored.error : null);
 	const [source, setSource] = useState<Source>(() =>
-		capabilities.folderExport && initialMode === "folder" ? { mode: "folder", session: null } : { mode: "upload" },
+		capabilities.folderExport && initial.mode === "folder" ? { mode: "folder", session: opened?.session ?? null } : { mode: "upload" },
 	);
 	const folder = source.mode === "folder" ? source.session : null;
-	const [images, setImages] = useState<ImageItem[]>([]);
+	const [images, setImages] = useState<ImageItem[]>(opened?.items ?? []);
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);
@@ -47,6 +52,30 @@ export function useEngineController(
 			void storage.current?.dispose().catch(console.warn);
 		};
 	}, []);
+
+	const notified = useRef(false);
+	useEffect(() => {
+		if (!opened?.missing || notified.current) return;
+		notified.current = true;
+		showToast({ type: "warning", title: "Some files are unavailable", message: `${opened.missing} files could not be restored.` });
+	}, [opened, showToast]);
+
+	async function reconnectBatch() {
+		if (busy) return;
+		setTransferring(true);
+		try {
+			const batch = await restoreBatch(initial, engine, true);
+			if (!batch || "error" in batch) {
+				setRestoreError(batch?.error ?? "Choose the source again.");
+				return;
+			}
+			setSource({ mode: "folder", session: batch.session });
+			setImages(batch.items);
+			setRestoreError(null);
+		} finally {
+			setTransferring(false);
+		}
+	}
 
 	async function handleUploadFiles(files: FileList | null) {
 		if (source.mode !== "upload" || busy || !files || files.length === 0) return;
@@ -108,6 +137,7 @@ export function useEngineController(
 			} else if (image.processedName) {
 				await storage.current?.removeImage(image.processedName, remaining.map(item => item.processedName));
 			}
+			if (folder) setSource({ mode: "folder", session: { ...folder, excludedFiles: [...(folder.excludedFiles ?? []), id] } });
 			setImages(remaining);
 			if (!remaining.length) {
 				setEngineError(null);
@@ -131,6 +161,7 @@ export function useEngineController(
 			const next: Source = options ? { mode: "folder", session: options } : { mode: "upload" };
 			await storage.current?.dispose();
 			storage.current = null;
+			setRestoreError(null);
 			setSource(next);
 			setImages(items);
 			setCompleted(0);
@@ -147,7 +178,7 @@ export function useEngineController(
 
 	async function refreshFolder() {
 		if (!folder) return;
-		try { await switchSource(folder); }
+		try { const { input, output, recursive, conflicts } = folder; await switchSource({ input, output, recursive, conflicts }); }
 		catch (error) { showToast({ type: "error", title: "Refresh failed", message: String(error) }); }
 	}
 
@@ -157,6 +188,7 @@ export function useEngineController(
 		try {
 			await storage.current?.dispose();
 			storage.current = null;
+			setRestoreError(null);
 			setImages([]);
 			if (folder) setSource({ mode: "folder", session: null });
 			setEngineError(null);
@@ -241,6 +273,7 @@ export function useEngineController(
 	}
 
 	return {
+		reconnect: restoreError ? { message: restoreError, run: reconnectBatch } : null,
 		source, switchSource, refreshFolder, setConflictPolicy, outputPrompt,
 		busy,
 		completed,
