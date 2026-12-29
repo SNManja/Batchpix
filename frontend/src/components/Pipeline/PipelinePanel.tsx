@@ -1,4 +1,4 @@
-import type { EditorSettings } from "../../features/workspace/repository";
+import type { EditorSettings } from "../../features/workspace/types";
 import { useEditorPersistence } from "../../features/workspace/useWorkspacePersistence";
 import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
 import { getOutputFormats } from "../../imageFormats";

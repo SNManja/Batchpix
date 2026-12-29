@@ -11,7 +11,7 @@ import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
 import type { EngineModule } from "../wasm";
 
-type Source = { mode: "upload" } | { mode: "folder"; session: FolderOptions | null };
+export type Source = { mode: "upload" } | { mode: "folder"; session: FolderOptions | null };
 
 export function useEngineController(
 	engine: EngineModule,

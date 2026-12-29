@@ -1,4 +1,4 @@
-import type { EditorSettings } from "../features/workspace/repository";
+import type { EditorSettings } from "../features/workspace/types";
 import { getOutputFormats } from "../imageFormats";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getFilterRegistry, type Filter } from "../filterRegistry";

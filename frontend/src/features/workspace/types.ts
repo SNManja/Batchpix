@@ -1,0 +1,27 @@
+import type { FolderOptions } from "../../storage/LocalFolder";
+
+export type EditorSettings = { text: string; advanced: boolean; live: boolean };
+export type UploadWorkspace = {
+	mode: "upload";
+	files: {
+		name: string;
+		handle: FileSystemFileHandle | null;
+		size: number;
+		lastModified: number;
+	}[];
+	selectedImageId: string | null;
+};
+export type LocalFolderWorkspace = Omit<FolderOptions, "input" | "output"> & {
+	mode: "folder";
+	input: FileSystemDirectoryHandle | null;
+	output: FileSystemDirectoryHandle | null;
+	excludedFiles: string[];
+	selectedImageId: string | null;
+};
+export type WorkspaceSource = UploadWorkspace | LocalFolderWorkspace;
+export type Workspace = {
+	version: 1;
+	updatedAt: number;
+	editor: EditorSettings;
+	source: WorkspaceSource;
+};

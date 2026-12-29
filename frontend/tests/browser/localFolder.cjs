@@ -1,3 +1,4 @@
+const readWorkspace = require("./workspaceFixture.cjs");
 const loadImages = require("./imageFixtures.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -80,6 +81,12 @@ test("Local folder checks destinations and applies all three conflict policies t
 	assert.equal(await dialog.locator("select").inputValue(), "ask");
 	await action("Confirm");
 	await button("Refresh").waitFor();
+	const connected = (await readWorkspace(page)).source;
+	assert.equal(connected.mode, "folder");
+	assert.equal(connected.input, "Originals");
+	assert.equal(connected.output, "Edited");
+	assert.equal(connected.recursive, true);
+	assert.equal("files" in connected, false);
 	assert.equal(await page.locator(".thumb").count(), 2);
 	assert.equal(await button("Download").count(), 0);
 	await click("JSON");
@@ -194,6 +201,7 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await click("Image source");
 	await click("Upload files");
 	await button("Download").waitFor();
+	assert.deepEqual((await readWorkspace(page)).source, { mode: "upload", files: [], selectedImageId: null });
 	assert.match(await page.locator(".cm-content").innerText(), /invert/);
 	assert.deepEqual(errors, []);
 });
@@ -221,7 +229,21 @@ test("Only Upload files accepts dropped images in the empty workspace", async t 
 	await drop();
 	await page.locator(".thumb").nth(1).waitFor();
 	assert.equal(await page.locator(".thumb[aria-pressed=true]").textContent(), "a.ppm");
-	await page.evaluate(() => localStorage.setItem("batchpix-source", "folder"));
+	const uploaded = await readWorkspace(page);
+	assert.deepEqual(uploaded.source.files.map(file => file.name), ["a.ppm", "b.ppm"]);
+	assert.ok(uploaded.source.files.every(file => file.handle === null));
+	await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const input = await root.getDirectoryHandle("read", { create: true });
+		const file = await input.getFileHandle("a.ppm", { create: true });
+		const writer = await file.createWritable();
+		await writer.write("P6\n2 1\n255\nabcdef");
+		await writer.close();
+		window.showDirectoryPicker = opts => root.getDirectoryHandle(opts.mode, { create: true });
+	});
+	for (const name of ["Image source", "Local folder", "Input folder", "Output folder", "Confirm"])
+		await page.getByRole("button", { name, exact: true }).click();
+	await page.getByRole("button", { name: "Refresh" }).waitFor();
 	await page.reload();
 	await page.getByText("Choose folders").waitFor();
 	await drop();

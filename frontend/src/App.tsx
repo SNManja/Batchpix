@@ -1,5 +1,5 @@
-import type { Workspace } from "./features/workspace/repository";
-import { useWorkspacePersistence } from "./features/workspace/useWorkspacePersistence";
+import type { Workspace } from "./features/workspace/types";
+import { useSourcePersistence } from "./features/workspace/useWorkspacePersistence";
 import { OutputConflictDialog } from "./components/Modals/OutputConflictDialog";
 import { ProfileEditor } from "./features/avatars/avatars";
 import { features, isDemo } from "./config";
@@ -39,14 +39,13 @@ function App({ engine, workspace }: { engine: EngineModule; workspace: Workspace
 		handleEngineStart,
 		deleteImage,
 		deleteAllImages,
-	} = useEngineController(engine, showToast, workspace.mode);
+	} = useEngineController(engine, showToast, workspace.source.mode);
 
-	const [selectedImageId, setSelectedImageId] = useState<string | null>(workspace.selection);
+	const [selectedImageId, setSelectedImageId] = useState<string | null>(workspace.source.selectedImageId);
 	if (images.length && !images.some(image => image.id === selectedImageId)) {
 		setSelectedImageId(images[0].id);
 	}
-	useWorkspacePersistence("mode", workspace.mode, source.mode);
-	useWorkspacePersistence("selection", workspace.selection, selectedImageId);
+	useSourcePersistence(source, images, selectedImageId, showToast);
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
 

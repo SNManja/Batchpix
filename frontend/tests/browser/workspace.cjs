@@ -1,3 +1,4 @@
+const readWorkspace = require("./workspaceFixture.cjs");
 const { chromium } = require("playwright");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -53,4 +54,33 @@ test("Blocked IndexedDB keeps the editor usable", async t => {
 	await page.getByRole("button", { name: "JSON", exact: true }).click();
 	await page.getByText("Local save unavailable").waitFor();
 	await page.locator(".cm-content").waitFor();
+});
+
+test("Legacy settings migrate atomically to one versioned workspace", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	const url = process.env.BATCHPIX_URL || "http://localhost:5173/";
+	await page.route("**/seed-workspace", route => route.fulfill({ contentType: "text/html", body: "seed" }));
+	await page.goto(new URL("seed-workspace", url).href);
+	const editor = { text: '{"pipeline":[]}', advanced: true, live: true };
+	await page.evaluate(editor => new Promise((resolve, reject) => {
+		const request = indexedDB.open("batchpix-workspace", 1);
+		request.onupgradeneeded = () => {
+			const store = request.result.createObjectStore("settings");
+			store.put(editor, "editor");
+			store.put("upload", "mode");
+			store.put("bridge.png", "selection");
+		};
+		request.onsuccess = () => { request.result.close(); resolve(); };
+		request.onerror = () => reject(request.error);
+	}), editor);
+	await page.goto(url);
+	await page.locator(".cm-content").waitFor();
+	const workspace = await readWorkspace(page);
+	assert.deepEqual(workspace.keys, ["active"]);
+	assert.equal(workspace.version, 1);
+	assert.ok(workspace.updatedAt > 0);
+	assert.deepEqual(workspace.editor, editor);
+	assert.deepEqual(workspace.source, { mode: "upload", files: [], selectedImageId: "bridge.png" });
 });

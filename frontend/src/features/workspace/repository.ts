@@ -1,48 +1,44 @@
-export type EditorSettings = { text: string; advanced: boolean; live: boolean };
-export type Workspace = {
-	editor: EditorSettings;
-	mode: "folder" | "upload";
-	selection: string | null;
-};
-
-function defaults(): Workspace {
-	let folder = false;
-	try {
-		folder = localStorage.getItem("batchpix-source") === "folder";
-	} catch { /* Storage can be disabled. */ }
-	return { editor: { text: "", advanced: false, live: false }, mode: folder ? "folder" : "upload", selection: null };
-}
+import type { Workspace } from "./types";
+import { migrateWorkspace, restoreWorkspace } from "./WorkspaceService";
 
 const store = "settings";
 let database: IDBDatabase | undefined;
 
 export async function loadWorkspace(): Promise<Workspace> {
-	const initial = defaults();
 	try {
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const request = indexedDB.open("batchpix-workspace", 1);
-			request.onupgradeneeded = () => request.result.createObjectStore(store);
+			const request = indexedDB.open("batchpix-workspace", 2);
+			request.onupgradeneeded = () => {
+				if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store);
+			};
 			request.onerror = () => reject(request.error);
 			request.onblocked = () => reject(new Error("Workspace database blocked"));
 			request.onsuccess = () => resolve(request.result);
 		});
 		db.onversionchange = () => db.close();
-		const tx = db.transaction(store);
+		const tx = db.transaction(store, "readwrite");
 		const settings = tx.objectStore(store);
-		const editor = settings.get("editor");
-		const mode = settings.get("mode");
-		const selection = settings.get("selection");
+		const active = settings.get("active");
+		let migrated: Workspace | undefined;
+		active.onsuccess = () => {
+			if (active.result !== undefined) return;
+			const editor = settings.get("editor");
+			const mode = settings.get("mode");
+			const selection = settings.get("selection");
+			selection.onsuccess = () => {
+				migrated = migrateWorkspace(editor.result, mode.result, selection.result);
+				settings.put(migrated, "active");
+				for (const key of ["editor", "mode", "selection"]) settings.delete(key);
+			};
+		};
 		await completed(tx);
+		const workspace = migrated ?? restoreWorkspace(active.result);
 		database = db;
-		const value = editor.result;
-		if (typeof value?.text === "string" && typeof value.live === "boolean" && typeof value.advanced === "boolean")
-			initial.editor = value;
-		if (mode.result === "upload" || mode.result === "folder") initial.mode = mode.result;
-		if (typeof selection.result === "string") initial.selection = selection.result;
+		return workspace;
 	} catch (error) {
 		console.warn("Workspace restore unavailable", error);
+		return migrateWorkspace(null, null, null);
 	}
-	return initial;
 }
 
 function completed(tx: IDBTransaction) {
@@ -52,10 +48,20 @@ function completed(tx: IDBTransaction) {
 	});
 }
 
-// Independent keys keep a selection change from overwriting an editor draft in another tab.
-export async function saveSetting<K extends keyof Workspace>(key: K, value: Workspace[K]) {
+// Read and patch inside one transaction so editor and source updates cannot clobber each other.
+export async function saveSetting<K extends "editor" | "source">(key: K, value: Workspace[K]) {
 	if (!database) throw new Error("Workspace database unavailable");
 	const tx = database.transaction(store, "readwrite");
-	tx.objectStore(store).put(value, key);
+	const settings = tx.objectStore(store);
+	const request = settings.get("active");
+	request.onsuccess = () => {
+		const record: Workspace = request.result;
+		if (record?.version !== 1) return tx.abort();
+		try {
+			settings.put({ ...record, [key]: value, updatedAt: Date.now() }, "active");
+		} catch {
+			tx.abort();
+		}
+	};
 	await completed(tx);
 }
