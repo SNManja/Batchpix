@@ -1,0 +1,41 @@
+{
+	"name": "Two-ink print",
+	"description": "A limited navy and coral palette with crisp, stippled tonal transitions.",
+	"pipeline": [
+		{
+			"filter": "bnw"
+		},
+		{
+			"filter": "gamma",
+			"params": {
+				"gamma": 1.18
+			}
+		},
+		{
+			"filter": "atkinson",
+			"params": {
+				"depth": 2,
+				"amount": 1,
+				"serpentine": true,
+				"noise": 0
+			}
+		},
+		{
+			"filter": "duotone",
+			"params": {
+				"shadows": [
+					0.012,
+					0.025,
+					0.1
+				],
+				"highlights": [
+					0.98,
+					0.32,
+					0.2
+				],
+				"amount": 1
+			}
+		}
+	],
+	"output_extension": "auto"
+}

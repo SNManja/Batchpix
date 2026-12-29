@@ -1,0 +1,53 @@
+{
+	"name": "Newspaper print",
+	"description": "A classic black ink dot screen on warm paper. Adjust dot spacing to suit the image size.",
+	"pipeline": [
+		{
+			"filter": "gaussianBlur",
+			"params": {
+				"size": 5,
+				"sigma": 0.9
+			}
+		},
+		{
+			"filter": "bnw"
+		},
+		{
+			"filter": "gamma",
+			"params": {
+				"gamma": 2.2
+			}
+		},
+		{
+			"filter": "linearAdjustment",
+			"params": {
+				"scale": 0.75,
+				"offset": 0.25
+			}
+		},
+		{
+			"filter": "halftone",
+			"params": {
+				"size": 9,
+				"angle": 45
+			}
+		},
+		{
+			"filter": "duotone",
+			"params": {
+				"shadows": [
+					0.012,
+					0.01,
+					0.008
+				],
+				"highlights": [
+					0.93,
+					0.85,
+					0.7
+				],
+				"amount": 1
+			}
+		}
+	],
+	"output_extension": "auto"
+}

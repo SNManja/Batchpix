@@ -1,0 +1,40 @@
+{
+	"name": "Analog lens",
+	"description": "Vintage lens distortion with visible red-blue fringing, dark corners, a cool cast and pronounced film grain.",
+	"pipeline": [
+		{
+			"filter": "whiteBalance",
+			"params": {
+				"temperature": -0.28,
+				"tint": 0.14
+			}
+		},
+		{
+			"filter": "chromaticAberration",
+			"params": {
+				"amount": 20,
+				"center": [
+					0.5,
+					0.5
+				]
+			}
+		},
+		{
+			"filter": "vignette",
+			"params": {
+				"amount": 0.86,
+				"radius": 0.22,
+				"softness": 0.57
+			}
+		},
+		{
+			"filter": "filmGrain",
+			"params": {
+				"amount": 0.075,
+				"seed": 42,
+				"monochrome": true
+			}
+		}
+	],
+	"output_extension": "auto"
+}

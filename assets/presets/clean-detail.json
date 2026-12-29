@@ -1,0 +1,23 @@
+{
+	"name": "Clean detail",
+	"description": "Reduces isolated specks and restores detail with controlled sharpening.",
+	"pipeline": [
+		{
+			"filter": "median",
+			"params": {
+				"size": 3,
+				"border": "mirror"
+			}
+		},
+		{
+			"filter": "unsharpMask",
+			"params": {
+				"size": 7,
+				"sigma": 1.15,
+				"amount": 0.8,
+				"threshold": 0.015
+			}
+		}
+	],
+	"output_extension": "auto"
+}

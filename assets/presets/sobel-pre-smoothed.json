@@ -18,7 +18,7 @@
 				"greyscale": true,
 				"scharr": false,
 				"stride": 1,
-				"scale": 1.0,
+				"scale": 0.25,
 				"offset": 0.0,
 				"border": "clamp"
 			}
@@ -29,6 +29,5 @@
 			"greyscale": true
 		}
 	},
-	"output_suffix": "_processed",
 	"output_extension": "auto"
 }

@@ -1,24 +1,29 @@
 {
 	"name": "Motion blur and sharpen",
-	"description": "Combines motion blur with sharpening effects.",
+	"description": "Pronounced diagonal motion trails with a hint of the original detail and crisp edges. Increase length for large images.",
 	"pipeline": [
 		{
 			"filter": "motionblur",
 			"params": {
-				"scale": 1.2
+				"size": 81,
+				"angle": 30,
+				"border": "clamp"
 			}
 		},
 		{
-			"filter": "linearAdjustment",
+			"filter": "alphaBlending",
 			"params": {
-				"scale": 1.25,
-				"offset": -0.37
+				"alpha": [
+					0.82,
+					0.82,
+					0.82
+				]
 			}
 		},
 		{
 			"filter": "sharpen",
 			"params": {
-				"amount": 0.7,
+				"amount": 0.35,
 				"border": "clamp"
 			}
 		}
@@ -30,7 +35,8 @@
 			"redChannel": false
 		}
 	},
-	"output_suffix": "_processed",
 	"output_extension": "auto",
-	"tags": ["art"]
+	"tags": [
+		"art"
+	]
 }

@@ -1,14 +1,18 @@
 {
 	"name": "Cool green-ish look",
-	"description": "Green-ish look for your images",
+	"description": "Muted colors with a cool green cast.",
 	"pipeline": [
 		{
-			"filter": "bnw"
+			"filter": "saturation",
+			"params": {
+				"amount": 0.65
+			}
 		},
 		{
-			"filter": "alphaBlending",
+			"filter": "whiteBalance",
 			"params": {
-				"alpha": [0.5, 0.5, 1]
+				"temperature": -0.14,
+				"tint": -0.17
 			}
 		}
 	],
@@ -17,6 +21,5 @@
 			"greyscale": false
 		}
 	},
-	"output_suffix": "_processed",
 	"output_extension": "auto"
 }

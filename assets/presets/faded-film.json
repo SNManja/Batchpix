@@ -1,0 +1,34 @@
+{
+	"name": "Faded color film",
+	"description": "Muted colors, lifted blacks, warm tones and fine, repeatable film grain.",
+	"pipeline": [
+		{
+			"filter": "saturation",
+			"params": {
+				"amount": 0.76
+			}
+		},
+		{
+			"filter": "linearAdjustment",
+			"params": {
+				"scale": 0.84,
+				"offset": 0.022
+			}
+		},
+		{
+			"filter": "sepia",
+			"params": {
+				"amount": 0.16
+			}
+		},
+		{
+			"filter": "filmGrain",
+			"params": {
+				"amount": 0.035,
+				"monochrome": true,
+				"seed": 42
+			}
+		}
+	],
+	"output_extension": "auto"
+}

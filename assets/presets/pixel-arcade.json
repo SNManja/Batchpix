@@ -1,0 +1,26 @@
+{
+	"name": "Pixel arcade",
+	"description": "Chunky square pixels and a limited, saturated color palette. Increase block size for larger images.",
+	"pipeline": [
+		{
+			"filter": "saturation",
+			"params": {
+				"amount": 1.35
+			}
+		},
+		{
+			"filter": "pixelate",
+			"params": {
+				"size": 12
+			}
+		},
+		{
+			"filter": "posterize",
+			"params": {
+				"depth": 5,
+				"perceptual": true
+			}
+		}
+	],
+	"output_extension": "auto"
+}

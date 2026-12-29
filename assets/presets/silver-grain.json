@@ -1,0 +1,33 @@
+{
+	"name": "Silver grain",
+	"description": "Monochrome film with stronger midtone contrast, fine grain and a soft vignette.",
+	"pipeline": [
+		{
+			"filter": "bnw"
+		},
+		{
+			"filter": "linearAdjustment",
+			"params": {
+				"scale": 1.25,
+				"offset": -0.045
+			}
+		},
+		{
+			"filter": "vignette",
+			"params": {
+				"amount": 0.31,
+				"radius": 0.42,
+				"softness": 0.62
+			}
+		},
+		{
+			"filter": "filmGrain",
+			"params": {
+				"amount": 0.055,
+				"monochrome": true,
+				"seed": 42
+			}
+		}
+	],
+	"output_extension": "auto"
+}

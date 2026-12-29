@@ -1,24 +1,24 @@
 {
 	"name": "Dramatic black and white",
-	"description": "A cinematic black and white look",
+	"description": "High-contrast monochrome with rich shadows and a soft vignette.",
 	"pipeline": [
 		{
-			"filter": "motionblur",
-			"params": {
-				"scale": 1.0,
-				"border": "clamp"
-			}
+			"filter": "bnw"
 		},
 		{
 			"filter": "linearAdjustment",
 			"params": {
-				"scale": 1.6,
-				"offset": -0.7
+				"scale": 1.55,
+				"offset": -0.1
 			}
 		},
 		{
-			"filter": "bnw",
-			"params": {}
+			"filter": "vignette",
+			"params": {
+				"amount": 0.4,
+				"radius": 0.35,
+				"softness": 0.6
+			}
 		}
 	],
 	"statistics": {
@@ -26,7 +26,8 @@
 			"greyscale": true
 		}
 	},
-	"output_suffix": "_processed",
 	"output_extension": "auto",
-	"tags": ["art"]
+	"tags": [
+		"art"
+	]
 }

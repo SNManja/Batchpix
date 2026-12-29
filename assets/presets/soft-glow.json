@@ -1,0 +1,40 @@
+{
+	"name": "Soft glow",
+	"description": "Dreamy highlight diffusion with gentle warmth and softened fine detail.",
+	"pipeline": [
+		{
+			"filter": "gaussianBlur",
+			"params": {
+				"size": 7,
+				"sigma": 1.2
+			}
+		},
+		{
+			"filter": "alphaBlending",
+			"params": {
+				"alpha": [
+					0.35,
+					0.35,
+					0.35
+				]
+			}
+		},
+		{
+			"filter": "bloom",
+			"params": {
+				"size": 41,
+				"sigma": 7,
+				"threshold": 0.38,
+				"amount": 0.65
+			}
+		},
+		{
+			"filter": "whiteBalance",
+			"params": {
+				"temperature": 0.1,
+				"tint": 0.025
+			}
+		}
+	],
+	"output_extension": "auto"
+}

@@ -1,0 +1,32 @@
+{
+	"name": "Cyanotype",
+	"description": "Deep Prussian blue shadows and pale blue-white highlights, inspired by photographic cyanotypes.",
+	"pipeline": [
+		{
+			"filter": "bnw"
+		},
+		{
+			"filter": "gamma",
+			"params": {
+				"gamma": 1.18
+			}
+		},
+		{
+			"filter": "duotone",
+			"params": {
+				"shadows": [
+					0.006,
+					0.023,
+					0.09
+				],
+				"highlights": [
+					0.74,
+					0.89,
+					0.94
+				],
+				"amount": 1
+			}
+		}
+	],
+	"output_extension": "auto"
+}
