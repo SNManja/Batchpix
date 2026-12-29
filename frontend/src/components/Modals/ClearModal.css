@@ -107,3 +107,11 @@
 		height: 34px;
 	}
 }
+
+.restore-session-modal {
+	margin: auto;
+}
+
+.restore-session-modal::backdrop {
+	background: rgba(6, 6, 6, 0.6);
+}

@@ -153,7 +153,7 @@ test("Reopens picker and drop handles, skips missing files and forgets the clear
 		};
 	});
 	await page.reload();
-	await button("Reconnect").click();
+	await button("Restore session").click();
 	await thumbs.nth(1).waitFor();
 	await button("Clear").click();
 	await button("Yes, delete all").click();

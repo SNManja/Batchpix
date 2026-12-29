@@ -2,6 +2,7 @@ import type { EnableAutosave } from "./features/workspace/TemporarySession";
 import type { RestoredBatch } from "./features/workspace/restore";
 import type { Workspace } from "./features/workspace/types";
 import { useSourcePersistence } from "./features/workspace/useWorkspacePersistence";
+import { RestoreSessionModal } from "./components/Modals/RestoreSessionModal";
 import { OutputConflictDialog } from "./components/Modals/OutputConflictDialog";
 import { ProfileEditor } from "./features/avatars/avatars";
 import { features, isDemo } from "./config";
@@ -44,6 +45,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 		deleteAllImages,
 	} = useEngineController(engine, showToast, workspace.source, restored);
 
+	const [restoreModalOpen, setRestoreModalOpen] = useState(() => workspace.source.mode === "upload" && !!reconnect);
 	const [selectedImageId, setSelectedImageId] = useState<string | null>(workspace.source.selectedImageId);
 	if (images.length && !images.some(image => image.id === selectedImageId)) {
 		setSelectedImageId(images[0].id);
@@ -125,7 +127,9 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 					enableAutosave={enableAutosave}
 					preview={preview.preview}
 					discardPreview={preview.discard}
-					reconnect={reconnect}
+					reconnect={reconnect && workspace.source.mode === "upload" ? {
+						message: "", run: async () => setRestoreModalOpen(true),
+					} : reconnect}
 					source={{
 						folderMode: source.mode === "folder",
 						folder: source.mode === "folder" ? source.session : null,
@@ -181,6 +185,14 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 			</main>
 
 			<ToastStack {...stack} />
+			{reconnect && restoreModalOpen && <RestoreSessionModal
+				busy={busy}
+				onClose={() => setRestoreModalOpen(false)}
+				onRestore={async () => {
+					await reconnect.run();
+					setRestoreModalOpen(false);
+				}}
+			/>}
 			{outputPrompt && <OutputConflictDialog key={outputPrompt.path} {...outputPrompt} cancel={cancelOperation} />}
 			<ModalsHost
 				signedIn={authStatus === "authenticated"}
