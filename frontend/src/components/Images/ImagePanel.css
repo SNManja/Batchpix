@@ -106,3 +106,29 @@
 		height: 36px;
 	}
 }
+
+.batch-panel .image-strip:empty { display: none; }
+.empty-batch {
+	flex: 1;
+	min-height: 0;
+	margin: 16px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background: transparent;
+	border: 1px dashed var(--border);
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.empty-batch > * { pointer-events: none; }
+.empty-batch strong { color: var(--text); font-size: 16px; }
+.empty-batch:is(:hover, :focus-visible, [data-dragging=true]):enabled {
+	border-color: var(--accent);
+	color: var(--accent);
+	background: var(--hover);
+}
+.empty-batch[data-dragging=true] { border-style: solid; }

@@ -8,8 +8,7 @@ test("JPEG and PNG orientation survives conversion to PNG", async (t) => {
 	const page = await browser.newPage();
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
 	const click = (name) => page.getByRole("button", { name, exact: true }).click();
-	await click("Clear");
-	await click("Yes, delete all");
+	await page.locator(".empty-batch").waitFor();
 	await page.evaluate(async () => {
 		const c = document.createElement("canvas");
 		c.width = 48;

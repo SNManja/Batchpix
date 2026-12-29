@@ -3,7 +3,7 @@ import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
 import { imageExtensions } from "../../imageFormats";
-import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
 import { ImageViewer } from "./ImageViewer";
@@ -43,6 +43,21 @@ export default function ImagePanel({
 	onOpenClearModal,
 	onUploadFiles,
 }: ImagePanelProps) {
+	const [dragging, setDragging] = useState(false);
+	const canDrop = !busy && !source.folderMode && !images.length;
+	useEffect(() => {
+		// Dropping outside the upload target must never navigate away from the workspace.
+		function preventFileNavigation(event: DragEvent) {
+			if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+		}
+		window.addEventListener("dragover", preventFileNavigation);
+		window.addEventListener("drop", preventFileNavigation);
+		return () => {
+			window.removeEventListener("dragover", preventFileNavigation);
+			window.removeEventListener("drop", preventFileNavigation);
+		};
+	}, []);
+
 	const mobile = useSyncExternalStore(subscribeCompact, () => compact.matches);
 	const selectedImage =
 		images.find((image) => image.id === selectedImageId) ?? images[0];
@@ -185,7 +200,33 @@ export default function ImagePanel({
 					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus}
 						onNavigate={mobile && images.length > 1 ? navigate : undefined} />
 				) : (
-					<div className="viewer-placeholder">{source.folderMode && !source.folder ? "Select input and output folders to start" : "No image selected"}</div>
+					<button
+						type="button"
+						className="empty-batch"
+						data-dragging={canDrop && dragging}
+						disabled={busy}
+						onClick={() => uploadButtonRef.current?.click()}
+						onDragOver={event => {
+							if (!event.dataTransfer.types.includes("Files")) return;
+							event.preventDefault();
+							event.dataTransfer.dropEffect = canDrop ? "copy" : "none";
+							setDragging(canDrop);
+						}}
+						onDragLeave={() => setDragging(false)}
+						onDrop={event => {
+							event.preventDefault();
+							setDragging(false);
+							if (canDrop) onUploadFiles?.(event.dataTransfer.files);
+						}}
+					>
+						<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+							<path d={source.folderMode ? "M2 5h8l2 2h10v13H2z" : "M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"} />
+						</svg>
+						<strong>{source.folderMode ? "Choose folders" : "Choose images"}</strong>
+						<span>{source.folderMode
+							? source.folder ? "No images in this batch" : "Select input and output folders to start"
+							: mobile ? "JPG, PNG or PPM" : "or drop JPG, PNG or PPM files here"}</span>
+					</button>
 				)}
 			</div>
 		</section>

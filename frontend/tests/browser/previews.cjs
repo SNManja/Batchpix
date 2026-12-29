@@ -1,3 +1,4 @@
+const loadImages = require("./imageFixtures.cjs");
 // Run against the standalone demo with Playwright and Chromium installed.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
@@ -56,7 +57,7 @@ test("only selected images own preview URLs throughout a WASM batch", async t =>
 		await modal.waitFor({ state: "hidden" });
 	};
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
-	await page.locator(".thumb").first().waitFor();
+	await loadImages(page, require("node:fs").readdirSync(resolve(__dirname, "../../../assets/exportedPics")));
 	assert.equal(await page.locator(".thumb").count(), 9);
 	await count(1);
 	const thumbs = page.locator(".thumb");

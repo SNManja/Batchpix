@@ -30,9 +30,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		return files;
 	});
 	await page.goto(url);
-	await page.locator(".thumb").first().waitFor();
-	await click("Clear");
-	await click("Yes, delete all");
+	await page.locator(".empty-batch").waitFor();
 	await page.locator('input[type="file"]').setInputFiles(
 		["bridge.png", "thinking.jpeg"].map(name => resolve(__dirname, "../../../assets/exportedPics", name)));
 	await click("bridge.png");
@@ -188,11 +186,11 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	assert.ok(Object.keys(remaining).every(path => path.includes("bridge_out")));
 	const other = await context.newPage();
 	await other.goto(url);
-	await other.locator(".thumb").first().waitFor();
+	await other.locator(".empty-batch").waitFor();
 	assert.deepEqual(await list(other), remaining);
 	await page.close();
 	await other.reload();
-	await other.locator(".thumb").first().waitFor();
+	await other.locator(".empty-batch").waitFor();
 	await other.waitForFunction(async () => {
 		const root = await navigator.storage.getDirectory();
 		const sessions = await root.getDirectoryHandle("batchpix-sessions");

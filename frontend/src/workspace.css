@@ -59,7 +59,6 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .viewer-card-title span { font-size: 10px; background: var(--panel-soft); color: var(--text); }
 .viewer-card .image-slot { padding: 16px; }
 .image-slot-placeholder { font-size: 13px; }
-.viewer-placeholder { background: var(--bg); border: 0; }
 .image-strip, .pipeline-footer {
 	flex: none;
 	min-height: 52px;

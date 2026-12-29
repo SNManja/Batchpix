@@ -1,3 +1,4 @@
+const loadImages = require("./imageFixtures.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -19,7 +20,7 @@ test("Local folder checks destinations and applies all three conflict policies t
 		if (!page.isClosed()) await capture("folder-end");
 	});
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
-	await page.locator(".thumb").first().waitFor();
+	await loadImages(page);
 	const count = await page.locator(".thumb").count();
 	await page.evaluate(async () => {
 		// Use real file handles in an isolated browser profile instead of opening OS dialogs.
@@ -195,4 +196,36 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await button("Download").waitFor();
 	assert.match(await page.locator(".cm-content").innerText(), /invert/);
 	assert.deepEqual(errors, []);
+});
+
+test("Only Upload files accepts dropped images in the empty workspace", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	const empty = page.locator(".empty-batch");
+	const picker = page.waitForEvent("filechooser");
+	await empty.click();
+	assert.equal((await picker).isMultiple(), true);
+	await empty.waitFor();
+	assert.equal(await page.locator(".thumb").count(), 0);
+	const drop = async () => {
+		const dataTransfer = await page.evaluateHandle(() => {
+			const data = new DataTransfer();
+			for (const name of ["a.ppm", "b.ppm"]) data.items.add(new File(["P6\n2 1\n255\nabcdef"], name));
+			return data;
+		});
+		await empty.dispatchEvent("dragover", { dataTransfer });
+		await empty.dispatchEvent("drop", { dataTransfer });
+	};
+	await drop();
+	await page.locator(".thumb").nth(1).waitFor();
+	assert.equal(await page.locator(".thumb[aria-pressed=true]").textContent(), "a.ppm");
+	await page.evaluate(() => localStorage.setItem("batchpix-source", "folder"));
+	await page.reload();
+	await page.getByText("Choose folders").waitFor();
+	await drop();
+	assert.equal(await page.locator(".thumb").count(), 0);
+	await empty.click();
+	await page.getByRole("button", { name: "Input folder" }).waitFor();
 });

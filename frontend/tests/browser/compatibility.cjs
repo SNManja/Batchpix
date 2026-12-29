@@ -52,7 +52,7 @@ test("startup blocks only critical incompatibilities before loading WASM", async
 		await page.evaluate(value => sessionStorage.setItem("scenario", value), scenario);
 		await page.getByRole("button", { name: "Try again" }).click();
 		if (title) await alert.getByText(title).waitFor();
-		else await page.locator(".thumb").first().waitFor();
+		else await page.locator(".empty-batch").waitFor();
 		if (title) assert.equal(requests, 0);
 		else assert.ok(requests > 0);
 	}

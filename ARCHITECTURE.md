@@ -15,7 +15,6 @@ flowchart TB
         Engine["processSingleImage"]
         FS[("MEMFS")]
         Files["File del selector"] -->|Original| Preview["useImagePreview"]
-        FS -->|Ejemplo seleccionado| Preview
         FS -->|Salidas de la imagen activa| Storage["OutputStorage"]
         Storage --> OPFS[("OPFS")]
         OPFS -->|Resultado seleccionado| Preview
@@ -53,7 +52,7 @@ El motor está en `engine/`. El código de los filtros, la ejecución del pipeli
 |---|---|
 | `make build` | El [CMake de la raíz](CMakeLists.txt) delega en [engine/CMakeLists.txt](engine/CMakeLists.txt). La biblioteca reúne `engine/src/`. Los archivos de `engine/cli/` aportan la interfaz de `build/imgengine`. |
 | `make test` | Catch2 se mantiene en `external/catch2`. El ejecutable `build/imgengine_tests` lee los casos de `engine/tests/` y las imágenes de `pics/`. Cada [prueba de identidad](engine/tests/README.md) escribe en su propia carpeta bajo `build/test_output/`. |
-| `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/exportedPics` y `assets/presets`. Los artefactos quedan en `build/web/`. |
+| `make wasm` | Las [reglas de Emscripten](engine/wasm/build.mk) compilan el núcleo con [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp) y precargan `assets/presets`. Los artefactos quedan en `build/web/`. |
 | `make wasm-validator` | Compila [validator_bridge.cpp](engine/wasm/validator_bridge.cpp) y el registro para Node en `backend/src/wasm/`. |
 | `make dist` | Recompila los dos módulos WASM y empaqueta la aplicación React completa en `backend/dist/`. |
 
@@ -127,7 +126,7 @@ Si el navegador supera la verificación, [initEngine](frontend/src/engineInitial
 | [App](frontend/src/App.tsx) | Mantiene el usuario, el estado de autenticación, la imagen seleccionada, el modal activo y la referencia al editor. |
 | [useEngineController](frontend/src/hooks/useEngineController.ts) | Mantiene el catálogo, permite cancelar la ejecución y restaura el lote anterior si algo falla. |
 | [runBatch](frontend/src/engine/BatchScheduler.ts) | Crea la pipeline en WASM, recorre la selección en orden y espera la escritura de cada resultado antes de cargar el siguiente. |
-| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS`, lee ejemplos bajo demanda y entrega las salidas temporales una por una. |
+| [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS` y entrega las salidas temporales una por una. |
 | [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
 | [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
 | [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM y administra la URL temporal de cada vista. |
@@ -241,7 +240,6 @@ El generador combina el ID con una clave distinta por atributo para calcular la 
 | Recurso | Ubicación | Cuándo se libera |
 |---|---|---|
 | Original seleccionado | Referencia a `File` | Al quitarlo o vaciar el lote |
-| Ejemplos | MEMFS en `/examples` | Al destruir el módulo WASM |
 | Pipeline validada | C++ mediante Embind | Al salir del scheduler, incluso si falla |
 | Entrada y salidas activas | MEMFS en `/pics` y `/output` | En el bloque `finally` de cada imagen |
 | Resultados y estadísticas en Local folder | Carpeta de salida | Los administra el usuario |
@@ -263,7 +261,7 @@ La [prueba de Local folder](frontend/tests/browser/localFolder.cjs) usa director
 
 ### Del editor a la imagen procesada
 
-1. El catálogo conserva las referencias `File` del selector. Los ejemplos se leen bajo demanda desde `/examples`. La validación P6 al cargar un PPM lee sus bytes temporalmente.
+1. El catálogo conserva las referencias `File` del selector o del área de arrastre en Upload files. La validación P6 al cargar un PPM lee sus bytes temporalmente.
 2. El editor verifica la estructura con [pipelineError](frontend/src/components/Pipeline/pipelineValidation.ts). Al pulsar Process, [runBatch](frontend/src/engine/BatchScheduler.ts) envía el documento y los nombres de entrada a `createPipeline` en el [bridge](engine/wasm/wasm_bridge.cpp).
 3. El constructor de [Pipeline](engine/src/pipeline/pipeline.cpp) valida los filtros y resuelve sus funciones una vez. El bridge comprueba los nombres antes de devolver a React la referencia de Embind, los nombres de salida y las advertencias. Ante un error se muestra el motivo y se detiene la cola antes de abrir una carpeta de resultados o copiar imágenes.
 4. En Upload, el scheduler crea una carpeta en OPFS. En ambos modos copia la entrada activa a `/pics`. La llamada `processImage` ejecuta [processSingleImage](engine/src/pipeline/process_single_image.cpp) en otro hilo. Esta función recibe una referencia constante a la pipeline, aplica los filtros y escribe la imagen y las estadísticas en `/output`. Un callback en el hilo principal resuelve o rechaza la promesa de esa imagen.
@@ -279,7 +277,6 @@ La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Co
 | Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
 |---|---|---|
 | Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG y JPEG. |
-| Ejemplo precargado | Nombre y función `getFile()` | Lee el archivo correspondiente de `/examples`. |
 | Resultado disponible | `FileSystemFileHandle` | Obtiene el archivo de OPFS mediante `getFile()`. |
 
 [ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
@@ -292,7 +289,7 @@ Cada ejecución escribe en una carpeta privada `batchpix-sessions/batch-<uuid>/`
 
 **Sesiones.** Cada carpeta activa tiene un bloqueo exclusivo. Al arrancar, la aplicación intenta tomar cada bloqueo sin esperar y elimina las carpetas abandonadas que logra bloquear. Al cerrar la pestaña el navegador libera el bloqueo. Los archivos pueden permanecer en disco hasta el siguiente inicio. Para borrarlos durante la sesión se puede usar Clear. La aplicación no recupera sesiones anteriores.
 
-**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. Los directorios de trabajo contienen una sola entrada y sus salidas. Los ejemplos y presets precargados permanecen en directorios independientes. El catálogo crece con la cantidad de archivos. La memoria lineal de WASM puede conservar su tamaño máximo. El grupo de cinco hilos de WASM reserva uno para el procesamiento de la imagen y admite hasta cuatro para distribuir las filas de cada filtro.
+**Alcance de memoria.** Con la selección estable hay hasta dos URL de vista previa activas. Los directorios de trabajo contienen una sola entrada y sus salidas. Los presets se precargan en un directorio independiente. El catálogo crece con la cantidad de archivos. La memoria lineal de WASM puede conservar su tamaño máximo. El grupo de cinco hilos de WASM reserva uno para el procesamiento de la imagen y admite hasta cuatro para distribuir las filas de cada filtro.
 
 **Borrado.** Al quitar una imagen, React suelta la referencia al original y `OutputStorage.removeImage` elimina el resultado y sus estadísticas. Al quitar la última entrada se elimina la carpeta privada completa.
 

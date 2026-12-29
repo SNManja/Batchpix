@@ -1,3 +1,4 @@
+const loadImages = require("./imageFixtures.cjs");
 const { chromium } = require("playwright");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -8,6 +9,7 @@ test("Mobile pipeline opens over the preview and preserves edits across resizes"
 	const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const button = name => page.getByRole("button", { name, exact: true });
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page, ["bridge.png", "capuchin.png", "thinking.jpeg"]);
 	await button("capuchin.png").tap();
 	await button("Pipeline").tap();
 	await page.getByLabel("Filter", { exact: true }).selectOption("vignette");
@@ -57,6 +59,7 @@ test("Swipes select adjacent photos in the viewer and fullscreen without changin
 		await page.waitForTimeout(100);
 	}
 	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page, ["bridge.png", "capuchin.png", "thinking.jpeg"]);
 	await button("Enlarge bridge.png original").waitFor();
 	await swipe(-110);
 	await button("Enlarge capuchin.png original").tap();

@@ -27,7 +27,7 @@ export function useEngineController(
 	const memfs = useMemo(() => new MemfsAccessor(engine), [engine]);
 	const [source, setSource] = useState<Source>(initialSource);
 	const folder = source.mode === "folder" ? source.session : null;
-	const [images, setImages] = useState<ImageItem[]>(() => source.mode === "folder" ? [] : memfs.examples());
+	const [images, setImages] = useState<ImageItem[]>([]);
 	const potentialNameConflict = useMemo(() => hasPotentialNameConflict(images), [images]);
 	const [engineStatus, setEngineStatus] = useState<EngineStatus>("idle");
 	const [engineError, setEngineError] = useState<string | null>(null);

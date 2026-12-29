@@ -20,7 +20,7 @@ test("Folder reviews before writing, rechecks destinations and preserves partial
 	const dialog = page.locator(".conflict-dialog");
 	const action = name => dialog.getByRole("button", { name, exact: true }).click();
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
-	await page.locator(".thumb").first().waitFor();
+	await page.locator(".empty-batch").waitFor();
 	await page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
 		window.destination = await root.getDirectoryHandle("Pictures", { create: true });
@@ -63,8 +63,6 @@ test("Folder reviews before writing, rechecks destinations and preserves partial
 			await page.keyboard.press("Escape");
 		}
 	}
-	await click("Clear");
-	await click("Yes, delete all");
 	const buffer = Buffer.from("P6\n2 1\n255\nabcdef");
 	await page.locator('input[type="file"]').setInputFiles(["a.ppm", "b.ppm", "c.ppm", "a (1).ppm"]
 		.map(name => ({ name, mimeType: "image/x-portable-pixmap", buffer })));

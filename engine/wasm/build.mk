@@ -17,8 +17,7 @@ WASM_FLAGS = -std=c++17 -O3 -Iengine/include -Iengine/third_party \
             -s TEXTDECODER=1 \
             -s ASSERTIONS=1 \
             --bind \
-            --preload-file assets/presets@/presets \
-            --preload-file assets/exportedPics@/examples
+            --preload-file assets/presets@/presets
 
 WASM_FLAGS += -s INITIAL_MEMORY=1024MB
 WASM_FLAGS += -s ALLOW_MEMORY_GROWTH=1

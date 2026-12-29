@@ -39,7 +39,7 @@ All rights reserved. See [LICENSE](LICENSE) for the terms governing the source c
 > [!TIP]
 > **[Try the Batchpix demo](https://snmanja.github.io/Batchpix/)**
 >
-> To reproduce the preview above, select `capuchin.png`, add **Black & White**, choose `.jpg` under **Output format** and click **Process**.
+> To reproduce the preview above, upload [`capuchin.png`](assets/exportedPics/capuchin.png), add **Black & White**, choose `.jpg` under **Output format** and click **Process**.
 >
 > GitHub Pages hosts the standalone React demo. Try the visual editor, switch to JSON, apply a built-in preset and download your results. Images stay in your browser. No account is required.
 
@@ -75,7 +75,7 @@ Use HTTPS or localhost. WebAssembly threads need cross-origin isolation. Process
 
 ### Processing your first batch
 
-Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). In **Friendly** mode, select `capuchin.png` from the sample images. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
+Open the [live demo](https://snmanja.github.io/Batchpix/) or [run the React app locally](#react-application). Start with an empty batch. In **Upload files** mode, drop images into the empty area or click **Choose images**. For this walkthrough, upload [`capuchin.png`](assets/exportedPics/capuchin.png) and use **Friendly** mode. The viewer shows the selected image, while **Process** applies the pipeline to the entire batch.
 
 1. Select **Black & White** and click **+ Add filter** to convert the batch to grayscale.
 2. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.

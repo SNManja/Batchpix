@@ -1,6 +1,5 @@
 import { parsePpm } from "../ppmDecoder";
 import { imageExtensions, isPpm } from "../imageFormats";
-import guessMimeType from "../components/Images/guessMimeType";
 import type { ImageItem, PreviewSource } from "../types";
 import type { EngineModule } from "../wasm";
 
@@ -92,16 +91,5 @@ export class MemfsAccessor {
 
 	private getImageItem(name: string, original: PreviewSource): ImageItem {
 		return { id: name, name, original, processedName: null, processed: null };
-	}
-
-	examples(): ImageItem[] {
-		return Array.from(this.files("/examples"), ({ name, path }) =>
-			this.getImageItem(name, {
-				name,
-				getFile: async () => new File([new Uint8Array(this.fs.readFile(path))], name, {
-					type: guessMimeType(name),
-				}),
-			}),
-		);
 	}
 }

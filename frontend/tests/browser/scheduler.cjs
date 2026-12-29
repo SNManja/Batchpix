@@ -47,9 +47,7 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
 	const click = name => page.getByRole("button", { name, exact: true }).click();
 	const idle = () => page.getByRole("button", { name: "Process", exact: true, disabled: false }).waitFor();
-	await page.locator(".thumb").first().waitFor();
-	await click("Clear");
-	await click("Yes, delete all");
+	await page.locator(".empty-batch").waitFor();
 	const upload = files => page.locator('input[type="file"]').setInputFiles(files);
 	const buffer = await readFile(resolve(__dirname, "../../../assets/exportedPics/bridge.png"));
 	const names = Array.from({ length: 10 }, (_, i) => i + ".png");
