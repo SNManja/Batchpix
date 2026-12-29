@@ -31,7 +31,34 @@ test("only versioned catalog selections produce PNGs", () => {
 test("new species and hats render, and old capybaras remain readable", () => {
 	const seed = encodeAvatar(randomAvatar());
 	for (const species of ["pup", "dragon", "gecko", "giraffe", "bear", "penguin", "capybara"]) {
-		for (const extra of ["party-hat", "fedora", "baseball-cap", "cowboy-hat"]) {
+		for (const extra of [
+			"party-hat",
+			"fedora",
+			"baseball-cap",
+			"cowboy-hat",
+			"santa",
+			"reindeer",
+			"wizard",
+			"witch",
+			"pirate",
+			"chef",
+			"soldier",
+			"construction",
+			"top-hat",
+			"princess",
+			"propeller",
+			"graduation",
+			"jester",
+			"beanie",
+			"ninja",
+			"headphones",
+			"straw-hat",
+			"ufo",
+			"fried-egg",
+			"plunger",
+			"fish",
+			"brain",
+		]) {
 			const input = { ...seed, config: { ...seed.config, species, extra } };
 			assert.deepEqual(encodeAvatar(decodeAvatar(input)), input);
 			assert.equal(prepareAvatar(input).png.readUInt32BE(16), 128);
@@ -98,6 +125,9 @@ test("shared expressions render and retired mouths fall back to Grin", () => {
 	}
 	for (const mouth of ["anime", "lollipop"]) {
 		const config = { ...seed.config, eyes: "anime", mouth };
-		assert.deepEqual(encodeAvatar(decodeAvatar({ ...seed, config })).config, { ...config, mouth: "grin" });
+		assert.deepEqual(encodeAvatar(decodeAvatar({ ...seed, config })).config, {
+			...config,
+			mouth: "grin",
+		});
 	}
 });

@@ -91,6 +91,9 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 	assert.equal(await page.getByTitle("Anime smile").count(), 0);
 	await click("Disgusted");
 	await click("Extras");
+	await click("Santa");
+	await click("Reindeer");
+	await click("Brain");
 	for (const hat of ["Party hat", "Fedora", "Baseball cap", "Cowboy hat"]) await click(hat);
 	await click("Creature");
 	await click("Monkey");
@@ -138,6 +141,14 @@ test("Create, edit and display a server-rendered avatar", { skip: !connection },
 					return tiles[5].getBoundingClientRect().top >= tiles[0].getBoundingClientRect().bottom;
 				}));
 				assert.deepEqual(await positions(), before);
+				assert.ok(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight));
+			}
+			if (tab === "Extras") {
+				const grid = dialog.locator("[data-part=extra] .variants");
+				assert.equal(await grid.locator("button svg").evaluateAll(
+					tiles => new Set(tiles.map(tile => tile.innerHTML)).size,
+				), 32);
+				await grid.evaluate(el => { el.scrollTop = el.scrollHeight; });
 				assert.ok(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight));
 			}
 			if (tab === "Face") {

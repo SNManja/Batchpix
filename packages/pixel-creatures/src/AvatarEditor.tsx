@@ -172,7 +172,9 @@ export function AvatarEditor({
 								key={label}
 								data-part={part}
 								className={
-									group === "Face" || (part === "bg" && !isPalette) ? "scroll-options" : undefined
+									group === "Face" || group === "Extras" || (part === "bg" && !isPalette)
+										? "scroll-options"
+										: undefined
 								}
 							>
 								<legend>{label}</legend>

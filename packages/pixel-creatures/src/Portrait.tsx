@@ -28,11 +28,32 @@ export function Portrait({ value: v, size }: { value: Avatar; size?: number }) {
 	const isLowHead = name === "Dragon" || name === "Giraffe" || name === "Gecko";
 	const headX = name === "Dragon" ? -5 : name === "Gecko" ? -3 : 0;
 	const accessory = catalog.extra[v.extra];
-	// Shorter hats can move up without clipping the top of the sprite.
-	const brim = ["Fedora", "Cowboy hat", "Baseball cap"].includes(accessory);
-	const headY = isLowHead ? (brim || accessory === "Party hat" ? -2 : -3) : 0;
+	// On the raised heads, leave room above the eyes for tall hats that cannot move up.
+	const shortHats = ["Fedora", "Cowboy hat", "Baseball cap", "Soldier", "Straw hat", "Headphones"];
+	const tallHats = [
+		"Party hat",
+		"Santa",
+		"Reindeer",
+		"Wizard",
+		"Witch",
+		"Pirate",
+		"Chef",
+		"Construction",
+		"Top hat",
+		"Propeller",
+		"Jester",
+		"Beanie",
+		"Ninja",
+	];
+	const headY = !isLowHead
+		? 0
+		: tallHats.includes(accessory)
+			? -1
+			: shortHats.includes(accessory)
+				? -2
+				: -3;
 	const hatY =
-		isLowHead && (brim || accessory === "Star" || accessory === "Flower" || accessory === "Crown")
+		isLowHead && (shortHats.includes(accessory) || ["Star", "Flower", "Crown"].includes(accessory))
 			? -2
 			: 0;
 	const silhouettes: Record<string, string> = {
