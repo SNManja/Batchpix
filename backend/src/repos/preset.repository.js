@@ -1,4 +1,4 @@
-import { avatarUrl } from "../avatars/repository.js";
+import { avatarUrl } from "../utils/avatarUrl.js";
 import { computePresetHash } from "../utils/presetHash.js";
 
 export async function insertPreset(

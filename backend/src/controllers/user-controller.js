@@ -1,39 +1,39 @@
-import { profile } from "../avatars/repository.js";
-import { prepareAvatar } from "../avatars/providers.js";
-import { findUserByID } from "../repos/user.repository.js";
-import { changeUsername } from "../services/user.services.js";
+import { changeUsername, completeOnboarding, getProfile } from "../services/user.services.js";
 
 export async function me(request, reply) {
-	const { db } = request.server;
 	try {
-		const user = await findUserByID(db, request.user.id);
-
+		const user = await getProfile(request.server.db, request.user.id);
 		if (!user) return reply.code(401).send({ error: "Unauthorized" });
-
-		return reply.header("Cache-Control","no-store").send({ user: await profile(db,user) });
+		return reply.header("Cache-Control", "no-store").send({ user });
 	} catch {
-		request.log.error("GET /me failed");
+		request.log.error("Failed to load profile");
 		return reply.code(500).send({ error: "Internal server error" });
 	}
 }
 
-export async function updateUsername(request, reply) {
-	const value = request.body?.username;
-	const username = typeof value === "string" ? value.trim().toLowerCase() : "";
-	if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-		return reply.code(400).send({ error: "Invalid username" });
-	}
+async function sendProfile(reply, operation) {
 	try {
-		const avatar = prepareAvatar(request.body.avatar);
-		if (request.body.avatar !== undefined && !avatar) return reply.code(400).send({error:"INVALID_AVATAR"});
-		const result = await changeUsername(request.server.db, request.user.id, username, avatar);
+		const result = await operation;
 		if (!result) return reply.code(401).send({ error: "Unauthorized" });
+		if (["INVALID_USERNAME", "AVATAR_REQUIRED", "INVALID_AVATAR"].includes(result.error)) {
+			return reply.code(400).send(result);
+		}
 		return reply.code(result.error ? 409 : 200).send(result);
 	} catch (err) {
-		if (err?.code === "23505") {
+		if (err.message === "USERNAME_TAKEN") {
 			return reply.code(409).send({ error: "USERNAME_TAKEN" });
 		}
-		request.log.error("PATCH /me/updateUsername failed");
+		reply.log.error("Failed to save profile");
 		return reply.code(500).send({ error: "Internal server error" });
 	}
+}
+
+export function onboard(request, reply) {
+	const { username, avatar } = request.body ?? {};
+	return sendProfile(reply, completeOnboarding(request.server.db, request.user.id, username, avatar));
+}
+
+export function updateUsername(request, reply) {
+	if (request.body?.avatar !== undefined) return reply.code(400).send({ error: "USE_AVATAR_ENDPOINT" });
+	return sendProfile(reply, changeUsername(request.server.db, request.user.id, request.body?.username));
 }

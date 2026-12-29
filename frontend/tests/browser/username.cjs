@@ -9,8 +9,12 @@ test("onboarding and account edits share the username policy", async (t) => {
 	page.setDefaultTimeout(7000);
 	const user = { id: "1", username: null, email: "test@example.test" };
 	await page.route("**/api/me", (route) => route.fulfill({ json: { user } }));
-	await page.route("**/api/me/updateUsername", (route) => {
-		const { username } = route.request().postDataJSON();
+	await page.route(/\/api\/me\/(onboarding|updateUsername)$/, (route) => {
+		const req = route.request();
+		const { username, avatar } = req.postDataJSON();
+		assert.equal(req.method(), user.username ? "PATCH" : "POST");
+		assert.ok(req.url().endsWith(user.username ? "/updateUsername" : "/onboarding"));
+		assert.equal(!!avatar, !user.username);
 		if (username === "taken") return route.fulfill({ status: 409, json: { error: "USERNAME_TAKEN" } });
 		user.username = username;
 		user.username_available_at = new Date(Date.now() + 30 * 86400000).toISOString();

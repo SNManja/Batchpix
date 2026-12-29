@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decodeAvatar, encodeAvatar, randomAvatar } from "../build/creatures.js";
-import { prepareAvatar } from "../src/avatars/providers.js";
+import { prepareAvatar } from "../src/avatars/providers/registry.js";
 
 test("only versioned catalog selections produce PNGs", () => {
 	const data = encodeAvatar(randomAvatar());

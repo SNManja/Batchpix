@@ -1,6 +1,6 @@
 import { OnboardingAvatar, type AvatarConfig } from "../../features/avatars/avatars";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { updateUsername } from "../../api/auth";
+import { completeOnboarding, updateUsername } from "../../api/user";
 import type { User } from "../../types";
 import "./UsernameOnboarding.css";
 
@@ -47,7 +47,11 @@ export function UsernameOnboarding({ user, onUsernameSaved, onCancel }: Props) {
 		setSaving(true);
 		setError("");
 		try {
-			onUsernameSaved(await updateUsername(normalized, avatar));
+			if (user.username) {
+				onUsernameSaved(await updateUsername(normalized));
+			} else if (avatar) {
+				onUsernameSaved(await completeOnboarding(normalized, avatar));
+			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Could not save username.");
 		} finally {

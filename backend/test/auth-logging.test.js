@@ -32,6 +32,7 @@ test("login, profile and logout keep session and OAuth data out of logs", async 
 	const session = { id: "ecdb545e-5fc2-40d6-b893-115c581da990", user_id: "private-user" };
 	const user = { id: session.user_id, email: "private-email@example.test" };
 	const db = (table) => ({
+		leftJoin() { return this; },
 		where() { return this; },
 		whereNull() { return this; },
 		select() { return this; },
@@ -63,6 +64,7 @@ test("login, profile and logout keep session and OAuth data out of logs", async 
 	assert.equal(sessionCookie.httpOnly, true);
 	const cookies = { session_id: sessionCookie.value };
 	const profile = await app.inject({ url: "/api/me", cookies });
+	assert.equal(profile.statusCode, 200);
 	assert.equal(profile.json().user.email, user.email);
 	const logout = await app.inject({ method: "POST", url: "/api/auth/logout", cookies });
 	assert.equal(logout.statusCode, 204);

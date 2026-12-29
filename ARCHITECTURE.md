@@ -351,7 +351,7 @@ Las [rutas](backend/src/routes/) asignan cada método y URL a un [controlador](b
 
 El botón de acceso navega a `/api/auth/google/start`. Fastify guarda el estado y el verificador PKCE en cookies temporales y redirige el navegador a Google. Al volver al callback, el servidor comprueba el estado, intercambia el código y verifica el ID token. [resolveLoginUser](backend/src/services/auth.services.js) identifica a un usuario habitual por proveedor y `sub` de Google. Si cambia su correo, mantiene el ID local sin actualizar automáticamente el correo almacenado. Para un alta exige `email_verified === true`, normaliza el correo y crea usuario e identidad en una transacción. Si el correo ya pertenece a otra identidad, devuelve 403 sin iniciar sesión. En caso de conflicto concurrente se vuelve a consultar la identidad persistida por proveedor y `sub`.
 
-Fastify crea una sesión de 30 días, envía su identificador en la cookie HttpOnly `session_id` y redirige a `PUBLIC_BASE_URL`. React consulta `GET /api/me` y solicita un nombre de usuario si falta. El servidor comprueba expiración y revocación al recuperar la sesión. Cerrar sesión revoca el registro y elimina la cookie.
+Fastify crea una sesión de 30 días, envía su identificador en la cookie HttpOnly `session_id` y redirige a `PUBLIC_BASE_URL`. React consulta `GET /api/me` y solicita un nombre y un avatar si el perfil aún no está completo. El servidor comprueba expiración y revocación al recuperar la sesión. Cerrar sesión revoca el registro y elimina la cookie.
 
 [El plugin de autenticación](backend/src/plugins/auth.js) registra `requireAuth` como preHandler para el perfil, la edición del nombre, los presets personales, la publicación y el borrado. Valida el formato de la cookie, la expiración y la revocación. Las rutas privadas reciben `request.user.id` desde la sesión o responden 401. Cada operación debe verificar además la propiedad del recurso cuando corresponda. Community y la lectura de pipelines siguen siendo públicas.
 
@@ -364,7 +364,11 @@ El CI ejecuta `npm test --prefix frontend` para PPM y `npm test --prefix backend
 | `GET /api/health` · `GET /api/db-health` | Comprobar la API y la conexión a PostgreSQL. |
 | `GET /api/auth/google/start` · `GET /api/auth/google/callback` | Iniciar y completar el acceso con Google. |
 | `POST /api/auth/logout` | Cerrar sesión. |
-| `GET /api/me` · `PATCH /api/me/updateUsername` | Consultar el perfil y establecer el nombre una sola vez. |
+| `GET /api/me` | Consultar el perfil, la URL del avatar y la próxima fecha de cambio. |
+| `POST /api/me/onboarding` | Guardar el primer nombre y el avatar en una única transacción. |
+| `PATCH /api/me/updateUsername` | Cambiar el nombre cada 30 días. El plazo comienza con el alta y se reinicia con cada cambio efectivo. |
+| `GET /api/me/avatar` · `PUT /api/me/avatar` | Consultar o sustituir la configuración del avatar del usuario autenticado. |
+| `GET /api/avatars/:userId/:revision.png` | Obtener la imagen pública de la revisión actual. |
 | `GET /api/communityPresets` · `GET /api/userPresets` | Listar los presets de la comunidad o los del usuario autenticado. |
 | `GET /api/likedPresets` | Listar los presets que le gustan al usuario de la sesión, empezando por el voto más reciente. |
 | `PUT /api/presets/:id/like` · `DELETE /api/presets/:id/like` | Dar o quitar un voto de forma idempotente. Devuelve `liked` y el total `votes`. |

@@ -125,6 +125,7 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 				["GET", "/api/me"],
 				["GET", "/api/me/avatar"],
 				["PUT", "/api/me/avatar"],
+				["POST", "/api/me/onboarding"],
 				["PATCH", "/api/me/updateUsername"],
 				["GET", "/api/userPresets"],
 				["POST", "/api/publishPreset"],
@@ -142,15 +143,36 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		const profile = await app.inject({ url: "/api/me", cookies });
 		assert.equal(profile.json().user.id, id);
 		const avatar = encodeAvatar(randomAvatar());
-		const invalid = await app.inject({method:"PATCH",url:"/api/me/updateUsername",cookies,
-			payload:{username:"tester",avatar:{...avatar,image:"untrusted"}}});
+		const onboard = payload => app.inject({ method: "POST", url: "/api/me/onboarding", cookies, payload });
+		const rename = username => app.inject({
+			method: "PATCH", url: "/api/me/updateUsername", cookies, payload: { username },
+		});
+		const put = payload => app.inject({ method: "PUT", url: "/api/me/avatar", cookies, payload });
+		assert.equal((await rename("tester")).json().error, "ONBOARDING_REQUIRED");
+		assert.equal((await put(avatar)).json().error, "ONBOARDING_REQUIRED");
+		assert.equal((await onboard({username:"tester"})).json().error,"AVATAR_REQUIRED");
+		const invalid = await onboard({username:"tester",avatar:{...avatar,image:"untrusted"}});
 		assert.equal(invalid.statusCode,400);
 		assert.equal((await db("users").where({id}).first()).username,null);
-		const update = await app.inject({
-			method: "PATCH", url: "/api/me/updateUsername", cookies,
-			payload: { username: "tester", userId: other, avatar },
-		});
-		assert.equal(update.statusCode, 200);
+
+		// Force the final image insert to fail and verify the earlier writes roll back.
+		await db.raw("ALTER TABLE avatar_images ADD CONSTRAINT test_fail_png CHECK (false)");
+		try {
+			assert.equal((await onboard({username:"tester",avatar})).statusCode,500);
+			const unchanged = await db("users").where({id}).first();
+			assert.equal(unchanged.username,null);
+			assert.equal(unchanged.username_available_at,null);
+			assert.equal(await db("user_avatars").where({user_id:id}).first(),undefined);
+		} finally {
+			await db.raw("ALTER TABLE avatar_images DROP CONSTRAINT test_fail_png");
+		}
+		const update = await onboard({username:"tester",userId:other,avatar});
+		assert.equal(update.statusCode, 200, update.body);
+		const replay = await onboard({username:"renamed",avatar});
+		assert.equal(replay.statusCode,409);
+		assert.equal(replay.json().error,"ONBOARDING_COMPLETED");
+		const mixed = await app.inject({method:"PATCH",url:"/api/me/updateUsername",cookies,payload:{username:"renamed",avatar}});
+		assert.equal(mixed.statusCode,400);
 		const imageUrl = update.json().user.avatarUrl;
 		assert.equal(imageUrl,"/api/avatars/"+id+"/1.png");
 		const png=await app.inject({url:imageUrl});
@@ -159,7 +181,6 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal(png.rawPayload.readUInt32BE(16),128);
 		const url="/api/me/avatar";
 		assert.deepEqual((await app.inject({url,cookies})).json().avatar,avatar);
-		const put = payload=>app.inject({method:"PUT",url,cookies,payload});
 		assert.equal((await put({...avatar,photo:"data:image/png;base64,AA=="})).statusCode,400);
 		assert.equal((await put({...avatar,config:{...avatar.config,body:"url(https://example.test)"}})).statusCode,400);
 		assert.equal((await put({...avatar,provider:"uploaded"})).statusCode,400);
@@ -170,9 +191,6 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.equal((await app.inject({url:imageUrl})).statusCode,404);
 		assert.equal((await app.inject({url:"/api/me",cookies})).json().user.avatarUrl,saved.json().avatarUrl);
 		assert.equal(await db("user_avatars").where({user_id:other}).first(),undefined);
-		const rename = username => app.inject({
-			method: "PATCH", url: "/api/me/updateUsername", cookies, payload: { username },
-		});
 		const available = update.json().user.username_available_at;
 		assert.ok(Math.abs(Date.parse(available) - Date.now() - 30 * 86400000) < 10000);
 		assert.equal((await rename(" TESTER ")).json().user.username_available_at, available);
@@ -185,6 +203,10 @@ test("Google identities and private routes", { skip: !connection }, async (t) =>
 		assert.deepEqual(concurrent.map(r=>r.statusCode).sort(), [200,409]);
 		assert.equal((await app.inject({ url: "/api/me", cookies })).json().user.username,
 			concurrent.find(r=>r.statusCode===200).json().user.username);
+		const winner = concurrent.find(r => r.statusCode === 200).json().user;
+		assert.equal(winner.avatarUrl, saved.json().avatarUrl);
+		assert.equal((await rename("one_more")).json().availableAt, winner.username_available_at);
+		assert.equal((await app.inject({url,cookies})).json().avatar.config.body, "#ab01fe");
 		const rejected = await app.inject({
 			method: "POST", url: "/api/publishPreset", cookies,
 			payload: { name: "Invalid", pipeline: '[{"filter":"bnw","params":{"typo":1}}]' },
