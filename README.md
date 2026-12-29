@@ -280,6 +280,10 @@ For 100 copies of the same PPM image, processing one image at a time reduced med
 
 [Read the paper](benchmarks/memory-management-improvements/batchpix.pdf) · [Method and results](benchmarks/memory-management-improvements/README.md)
 
+### Preview a single image
+
+Choose **Preview** to try the pipeline on the selected original. The result is temporary and excluded from downloads. It never writes to your output folder. Choose **×**, switch images or start **Process** to discard it. Any earlier processed result remains available when you dismiss the preview. Turn off **Live preview** to prevent automatic batch processing while experimenting.
+
 ### Live preview
 
 With one inversion, a 720p JPEG took **198 ms** to process and a 4K JPEG took **1,439 ms**. Both times exclude the 350 ms delay after editing. The study compares image count, encoded bytes, pixel count and filter cost as signals for suggesting manual processing.

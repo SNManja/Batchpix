@@ -9,6 +9,7 @@ type ImageSlotProps = {
 	engineStatus: EngineStatus;
 	missingLabel?: string;
 	isOriginal: boolean;
+	temporary?: boolean;
 };
 
 export default function ImageSlot({
@@ -18,11 +19,12 @@ export default function ImageSlot({
 	engineStatus,
 	missingLabel = "Not available",
 	isOriginal,
+	temporary,
 }: ImageSlotProps) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [size, setSize] = useState({ url: "", dimensions: "" });
 	const dimensions = src === size.url ? size.dimensions : "";
-	const label = isOriginal ? "Original" : "Processed";
+	const label = isOriginal ? "Original" : temporary ? "Preview" : "Processed";
 	const pending = loading || (engineStatus === "processing" && !isOriginal && !src);
 	const error = engineStatus === "error" && !isOriginal;
 	const placeholder = pending ? "Loading…" : error ? "Error" : missingLabel;
@@ -46,7 +48,7 @@ export default function ImageSlot({
 				</div>
 			)}
 			{/* Keep the dialog mounted while a swipe loads another preview URL. */}
-			<dialog ref={dialog} className="image-preview" aria-label={`${label} preview of ${filename}`}>
+			<dialog ref={dialog} className="image-preview" aria-label={temporary ? `Preview of ${filename}` : `${label} preview of ${filename}`}>
 				<form method="dialog" className="preview-frame">
 					<div className="preview-toolbar">
 						<span>{label}</span>

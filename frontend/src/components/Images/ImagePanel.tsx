@@ -1,3 +1,4 @@
+import type { PreviewResult } from "../../engine/PreviewScheduler";
 import { TemporarySession, type EnableAutosave } from "../../features/workspace/TemporarySession";
 import { droppedUploads, pickUploads } from "../../features/workspace/uploadFiles";
 import { SourceButton, type SourceControls } from "./SourceButton";
@@ -17,6 +18,8 @@ function subscribeCompact(update: () => void) {
 }
 
 type ImagePanelProps = {
+	preview: PreviewResult | null;
+	discardPreview: () => void;
 	enableAutosave: EnableAutosave;
 	reconnect: { message: string; run(): Promise<void> } | null;
 	source: SourceControls;
@@ -34,6 +37,7 @@ type ImagePanelProps = {
 };
 
 export default function ImagePanel({
+	preview, discardPreview,
 	enableAutosave,
 	source,
 	reconnect,
@@ -217,7 +221,9 @@ export default function ImagePanel({
 				</div>
 
 				{selectedImage ? (
-					<ImageViewer imagePresentation={selectedImage} engineStatus={engineStatus}
+					<ImageViewer imagePresentation={selectedImage}
+						preview={preview?.imageId === selectedImage.id ? preview.result : null}
+						discardPreview={discardPreview} engineStatus={engineStatus}
 						onNavigate={mobile && images.length > 1 ? navigate : undefined} />
 				) : (
 					<button

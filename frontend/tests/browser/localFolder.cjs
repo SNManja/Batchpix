@@ -113,6 +113,10 @@ test("Local folder checks destinations and applies all three conflict policies t
 	const conflict = page.getByRole("dialog", { name: "Replace existing file?" });
 	const live = page.getByRole("switch", { name: "Live preview" });
 	await edit([]);
+	await click("Preview");
+	await page.locator('img[alt$=" preview"]').waitFor();
+	assert.deepEqual(await list(), ["a.png"]);
+	assert.equal(await page.evaluate(() => read(output, "a.png")), untouched);
 	await click("Process");
 	await conflict.waitFor();
 	await capture("folder-conflict");
@@ -160,7 +164,7 @@ test("Local folder checks destinations and applies all three conflict policies t
 		return ctx.getImageData(0, 0, 1, 1).data[0] === 255;
 	});
 	await capture("folder-active");
-	assert.equal((await list()).length, 3);
+	assert.deepEqual(await list(), ["a (1).png", "a (2).png", "a.png"]);
 	assert.equal(await page.evaluate(() => read(input, "a.png")), original);
 
 	await policy("rename");

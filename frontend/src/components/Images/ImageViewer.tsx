@@ -6,29 +6,34 @@ import "./ImageViewer.css";
 
 type ImageViewerProps = {
 	imagePresentation: ImageItem;
+	preview: ImageItem["processed"];
+	discardPreview: () => void;
 	engineStatus: EngineStatus;
 	onNavigate?: (direction: -1 | 1) => ImageItem | undefined;
 };
 
-function PreviewTitle({ label, path }: { label: string; path?: string | null }) {
+function PreviewTitle({ label, path, discard }: { label: string; path?: string | null; discard?: () => void }) {
 	const format = path?.split(".").pop()?.toUpperCase();
 	return (
 		<h3 className="viewer-card-title">
 			{label}
 			{format && <span>{format}</span>}
+			{discard && <button className="discard-preview" type="button" aria-label="Discard preview" onClick={discard}>×</button>}
 		</h3>
 	);
 }
 
 export function ImageViewer({
-	imagePresentation,
+	imagePresentation, preview, discardPreview,
 	onNavigate,
 	engineStatus,
 }: ImageViewerProps) {
 	const original = useImagePreview(imagePresentation.original);
-	const result = useImagePreview(imagePresentation.processed);
+	const processed = preview ?? imagePresentation.processed;
+	const result = useImagePreview(processed);
+	const label = preview ? "Preview" : "Processed";
 
-	const { name, processedName, processed } = imagePresentation;
+	const { name, processedName } = imagePresentation;
 	const [compareAgainst, setCompareAgainst] = useState<ImageItem["processed"]>(null);
 	const showResult = !!processed && compareAgainst !== processed;
 
@@ -40,7 +45,8 @@ export function ImageViewer({
 			<div className="mobile-compare" role="group" aria-label="Image comparison">
 				<button type="button" aria-pressed={!showResult} onClick={() => setCompareAgainst(processed)}>Original</button>
 				<button type="button" aria-pressed={showResult} disabled={!processed}
-					onClick={() => setCompareAgainst(null)}>Processed</button>
+					onClick={() => setCompareAgainst(null)}>{label}</button>
+				{preview && <button type="button" className="discard-preview" aria-label="Discard preview" onClick={discardPreview}>×</button>}
 			</div>
 			<div className="viewer-stage" data-preview={showResult ? "result" : "original"}
 				onPointerDown={() => { swiped.current = false; }}
@@ -87,13 +93,14 @@ export function ImageViewer({
 				</div>
 
 				<div className="viewer-card">
-					<PreviewTitle label="Processed" path={processed?.name} />
+					<PreviewTitle label={label} path={processed?.name} discard={preview ? discardPreview : undefined} />
 					<ImageSlot
 						src={result.url}
 						loading={result.loading}
-						filename={processedName ?? name}
+						filename={preview?.name ?? processedName ?? name}
+						temporary={!!preview}
 						engineStatus={engineStatus}
-						missingLabel={processed ? "Processed preview unavailable" : processedName ? "Processed not found" : "Click Process to see the result."}
+						missingLabel={processed ? "Processed preview unavailable" : processedName ? "Processed not found" : "Click Preview or Process to see the result."}
 						isOriginal={false}
 					/>
 				</div>

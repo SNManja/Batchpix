@@ -99,7 +99,7 @@
 		padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
 		gap: 4px;
 	}
-	.pipeline-footer > div { width: auto; flex: 1; max-width: 210px; }
+	.pipeline-footer > div { margin-left: auto; max-width: 100%; }
 	.pipeline-footer .btn { min-height: 42px; }
 	.live-preview { min-height: 42px; font-size: 12px; }
 	.friendly-output select { max-width: 60%; width: 216px; font-size: 14px; }

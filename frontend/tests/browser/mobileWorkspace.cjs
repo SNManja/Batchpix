@@ -25,11 +25,11 @@ test("Mobile pipeline opens over the preview and preserves edits across resizes"
 	for (const [width, height] of [[320, 568], [844, 390]]) {
 		await page.setViewportSize({ width, height });
 		await button("Pipeline").tap();
-		await button("Preview").waitFor();
+		await button("Images").waitFor();
 		assert.equal(await radius.inputValue(), "0.35");
 		const processButton = await button("Process").boundingBox();
 		assert.ok(processButton.y + processButton.height <= height);
-		await button("Preview").tap();
+		await button("Images").tap();
 		await button("Pipeline").waitFor();
 	}
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -71,6 +71,14 @@ test("Swipes select adjacent photos in the viewer and fullscreen without changin
 	await button("Pipeline").tap();
 	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
 	await button("+ Add filter").tap();
+	await button("Preview").tap();
+	await button("Enlarge bridge.png preview").waitFor();
+	await swipe(-110);
+	await button("Enlarge capuchin.png original").waitFor();
+	await swipe(110);
+	await button("Enlarge bridge.png original").waitFor();
+	assert.equal(await button("Discard preview").count(), 0);
+	await button("Pipeline").tap();
 	await button("Process").tap();
 	await button("Enlarge bridge.png processed").waitFor();
 	await swipe(-110);

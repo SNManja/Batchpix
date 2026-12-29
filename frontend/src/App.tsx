@@ -21,6 +21,7 @@ import { UsernameOnboarding } from "./components/Onboarding/UsernameOnboarding";
 import type { EditorHandle } from "./hooks/usePipelineEditor";
 import PipelinePanel from "./components/Pipeline/PipelinePanel";
 import { Header } from "./components/ui/header";
+import { usePreviewController } from "./hooks/usePreviewController";
 import { useEngineController } from "./hooks/useEngineController";
 import type { AuthStatus, User } from "./types";
 import type { EngineModule } from "./wasm";
@@ -47,6 +48,8 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 	if (images.length && !images.some(image => image.id === selectedImageId)) {
 		setSelectedImageId(images[0].id);
 	}
+	const selected = images.find(image => image.id === selectedImageId) ?? images[0];
+	const preview = usePreviewController(engine, selected, showToast);
 	useSourcePersistence(source, images, selectedImageId, showToast, engineStatus === "processing");
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
 	const editorRef = useRef<EditorHandle | null>(null);
@@ -120,6 +123,8 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 			<main className="workspace">
 				<ImagePanel
 					enableAutosave={enableAutosave}
+					preview={preview.preview}
+					discardPreview={preview.discard}
 					reconnect={reconnect}
 					source={{
 						folderMode: source.mode === "folder",
@@ -138,7 +143,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 					selectedImageId={selectedImageId}
 					onSelectImage={setSelectedImageId}
 					onRemoveImage={handleRemoveImage}
-					busy={busy}
+					busy={busy || preview.running}
 					engineStatus={engineStatus}
 					onOpenClearModal={() => {
 						if (source.mode === "folder") {
@@ -158,8 +163,14 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 					potentialNameConflict={potentialNameConflict}
 					engine={engine}
 					showToast={showToast}
-					handleEngineStart={handleEngineStart}
-					busy={busy}
+					onPreview={preview.start}
+					previewing={preview.running}
+					onCancelPreview={preview.discard}
+					handleEngineStart={document => {
+						preview.discard();
+						return handleEngineStart(document);
+					}}
+					busy={busy || preview.running}
 					engineStatus={engineStatus}
 					engineError={engineError}
 					editorRef={editorRef}

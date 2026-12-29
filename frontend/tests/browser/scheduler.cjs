@@ -165,5 +165,17 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		assert.equal(await page.evaluate(() => trace.validated), before + 1);
 		await live.click();
 	});
+	await t.test("Navigation cancels a pending preview even when returning to the same photo", async () => {
+		await click("0.png");
+		await page.evaluate(() => { window.pauseAt = "0.png"; window.resume = null; });
+		await click("Preview");
+		await page.waitForFunction(() => !!window.resume);
+		await click("1.png");
+		await click("0.png");
+		await page.evaluate(() => window.resume());
+		await idle();
+		assert.equal(await page.locator('img[alt$=" preview"]').count(), 0);
+		assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
+	});
 	assert.deepEqual(errors, []);
 });

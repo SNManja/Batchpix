@@ -93,7 +93,7 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .friendly-empty strong { font-size: 14px; }
 #pipeline-panel { --action-width: 200px; }
 .friendly-output { margin: 0; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--border-soft); }
-.friendly-output select, .pipeline-footer > div { width: var(--action-width); max-width: 100%; }
+.friendly-output select { width: var(--action-width); max-width: 100%; }
 .pipeline-footer { margin: 0; gap: 8px; justify-content: flex-end; }
 .pipeline-meta:empty { display: none; }
 .pipeline-footer .btn { height: 32px; }

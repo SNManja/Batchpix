@@ -21,6 +21,9 @@ const liveDelay = 350;
 const slowBatchMs = 1000;
 
 export type PipelinePanelProps = {
+	onPreview: (document: string) => Promise<boolean>;
+	previewing: boolean;
+	onCancelPreview: () => void;
 	initialEditor: EditorSettings;
 	handleEngineStart: (document: string) => Promise<number | undefined>;
 	folderMode: boolean;
@@ -38,7 +41,7 @@ export type PipelinePanelProps = {
 };
 
 export default function PipelinePanel({
-	initialEditor,
+	initialEditor, onPreview, previewing, onCancelPreview,
 	handleEngineStart,
 	onCancel,
 	folderMode,
@@ -111,6 +114,17 @@ export default function PipelinePanel({
 		return () => window.clearTimeout(timer);
 	}, [live, busy, text, error, hasImages]);
 
+	async function handlePreviewClick() {
+		if (previewing) return onCancelPreview();
+		if (busy || !hasImages) return;
+		if (error) {
+			showToast({ type: "warning", title: "Check your pipeline", message: error });
+			return;
+		}
+		handled.current = text;
+		if (await onPreview(text) && back.current?.offsetWidth) toggleDrawer(false);
+	}
+
 	async function handleProcessClick() {
 		handled.current = text;
 		if (processing) {
@@ -156,7 +170,7 @@ export default function PipelinePanel({
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
 							<path d="M20 12H4m7-7-7 7 7 7" />
 						</svg>
-						Preview
+						Images
 					</button>
 
 					<div className="status-pill">
@@ -248,6 +262,12 @@ export default function PipelinePanel({
 						>
 							Publish
 						</FeatureButton>
+						<button className="btn btn-secondary" type="button"
+							disabled={!previewing && (busy || !hasImages)}
+							title={previewing ? "Cancel preview" : "Preview the selected image without saving to the output folder"}
+							onClick={handlePreviewClick}>
+							{previewing ? "Cancel" : "Preview"}
+						</button>
 						<button
 							className="btn btn-white"
 							onClick={handleProcessClick}
