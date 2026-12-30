@@ -101,6 +101,14 @@ La [guía de filtros](docs/filters/README.md) describe el comportamiento visible
 
 Antes de publicar un filtro, seguir la [lista de integración](engine/src/registry/REGISTRY.md#adding-a-filter), comprobar valores omitidos y explícitos, entradas límite, resultados de referencia y memoria de trabajo. Actualizar la guía y reconstruir ambos módulos WASM.
 
+### Análisis de imágenes
+
+El [esquema de estadísticas](engine/schemas/analysis.schema.json) define el objeto opcional `statistics`. Friendly lee sus controles directamente. CMake y `make wasm` ejecutan el [generador](engine/tools/analysis_schema.py) con Python 3 para crear `analysis/channels.hpp` en el directorio de compilación. La CLI usa los mismos nombres y descripciones en `--histograms`.
+
+[Pipeline](engine/src/pipeline/pipeline.cpp) comprueba las claves y los booleanos una vez por lote y construye una configuración tipada. El generador verifica que los canales de las métricas coincidan con los histogramas y extrae los percentiles predeterminados. Para añadir otro tipo de opción hay que extender el generador y la lectura de configuración.
+
+[analysis::analyze](engine/src/analysis/analysis.cpp) recibe una imagen y devuelve los conteos de los canales solicitados. Convierte cada píxel a 8 bits durante el recorrido y acumula 256 intervalos por canal. El cálculo usa la unión de los canales solicitados para gráficos y métricas. [describe](engine/src/analysis/descriptive.cpp) obtiene el resumen de los 256 intervalos sin recorrer otra vez la imagen. Solo se exportan gráficos para los canales elegidos en `histograms`. El módulo se compila dentro de `imgengine_core` y solo depende de los tipos básicos de imagen, los canales generados y la biblioteca estándar. [exportAnalysis](engine/src/io/analysis_export.cpp) escribe el JSON y delega el dibujo de los PNG. Si se omite `statistics`, se salta el análisis. Si se incluye sin canales activos, se conserva el JSON vacío.
+
 ## Frontend
 
 ### Arranque y compatibilidad del navegador
@@ -157,7 +165,7 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 [usePipelineEditor](frontend/src/hooks/usePipelineEditor.ts) conserva el texto JSON. Al iniciar, un registro disponible activa **User friendly**. Un texto en blanco representa una lista vacía en esta vista. Elegir un formato de salida desde ese estado crea un documento con `pipeline: []` y permite convertir sin agregar filtros.
 
 1. **Advanced → User friendly.** El hook comprueba el array `pipeline`, el nombre de cada filtro y la forma de `params` si existe. Si falla, conserva el texto en Advanced y muestra un aviso. Un filtro desconocido sigue visible y se puede editar desde Advanced.
-2. **Edición visual.** [FriendlyEditor](frontend/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) recibe los pasos y el catálogo. Cuando falta un parámetro conocido, muestra su valor de registro. Al editar, reemplaza el dato correspondiente y serializa el documento con dos espacios de sangría. Conserva los campos adicionales del paso y del documento, incluidos `statistics`, `output_suffix` y `output_extension`.
+2. **Edición visual.** [FriendlyEditor](frontend/src/components/Pipeline/FriendlyEditor/FriendlyEditor.tsx) recibe los pasos y el catálogo. Cuando falta un parámetro conocido, muestra su valor de registro. Al editar, reemplaza el dato correspondiente y serializa el documento con dos espacios de sangría. Conserva los campos adicionales del paso y del documento, incluidos `statistics`, `output_prefix`, `output_suffix` y `output_extension`.
 3. **User friendly → Advanced.** [PipelineEditor](frontend/src/components/Pipeline/PipelineEditor.tsx) monta CodeMirror con el texto vigente. Alternar conserva el texto original hasta una edición visual o un cambio automático a `auto` por conflicto de nombres. El historial de deshacer de CodeMirror se reinicia al desmontar el componente.
 4. **Presets.** `editorRef.getValue()` devuelve el documento actual. `setValue()` reemplaza el documento y vuelve a comprobar si se puede representar visualmente. El cambio de revisión vuelve a montar las tarjetas para que un preset nuevo tenga su propio estado de interfaz.
 
@@ -165,7 +173,7 @@ La [guía del registro](engine/src/registry/REGISTRY.md) detalla el rol de cada 
 
 La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector y la validación de React consultan esa misma lista. C++ devuelve los nombres definitivos al scheduler.
 
-**Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. El sufijo opcional `output_suffix` se inserta entre el nombre base y la extensión.
+**Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. Config edita `output_prefix` y `output_suffix` en el mismo documento. El motor añade el prefijo antes del nombre base y el sufijo antes de la extensión.
 
 | Documento | Resultado de Process |
 |---|---|
@@ -179,7 +187,7 @@ La conversión usa la misma lectura RGB en coma flotante y la misma escritura qu
 ### Prevención de colisiones
 
 - **Al cambiar el lote.** [useEngineController](frontend/src/hooks/useEngineController.ts) calcula `potentialNameConflict` a partir de los nombres originales sin la última extensión. Si coinciden, Friendly bloquea el selector en **Auto** y explica el motivo con un candado y un mensaje accesible. Si había un formato fijo, actualiza el JSON y muestra un aviso. Al resolver el conflicto vuelve a habilitar el selector y conserva **Auto**.
-- **Al procesar.** La CLI y WASM llaman a [Pipeline::validateOutputNames](engine/src/pipeline/pipeline.cpp) con la lista completa de entradas. La comprobación y la escritura comparten `Pipeline::outputName`. Si dos entradas generan la misma imagen o el mismo JSON de estadísticas, el error identifica ambos archivos y la ruta en conflicto. La CLI devuelve un código de error y el navegador conserva el lote anterior. Con Auto se pueden procesar `foto.jpg` y `foto.png` juntas si se omiten las estadísticas.
+- **Al procesar.** La CLI y WASM llaman a [Pipeline::validateOutputNames](engine/src/pipeline/pipeline.cpp) con la lista completa de entradas. La comprobación y la escritura comparten `Pipeline::outputName`. Si dos entradas generan la misma imagen o el mismo JSON de estadísticas, el error identifica ambos archivos y la ruta en conflicto. La CLI devuelve un código de error y el navegador conserva el lote anterior. Con Auto se pueden procesar `foto.jpg` y `foto.png` juntas incluso con estadísticas. Los JSON conservan la extensión en `foto.jpg_stats.json` y `foto.png_stats.json`.
 
 ### Parámetros y tarjetas
 

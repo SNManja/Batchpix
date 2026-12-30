@@ -59,6 +59,8 @@ export default function PipelinePanel({
 }: PipelinePanelProps) {
 	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
 	const advanced = !friendly;
+	const [section, setSection] = useState<"pipeline" | "config">("pipeline");
+	const toggleSection = () => setSection(current => current === "pipeline" ? "config" : "pipeline");
 	const processing = engineStatus === "processing";
 	const actionDisabled = busy && !processing;
 	const error = pipelineError(text, getOutputFormats(engine));
@@ -183,7 +185,10 @@ export default function PipelinePanel({
 			}}>
 			<div className="panel-header">
 				<div className="panel-title-block">
-					<h2>Pipeline</h2>
+					<h2>{friendly ? (
+						<button className="section-toggle" aria-label="Pipeline filters" aria-expanded={section === "pipeline"} aria-controls="filter-stack"
+							onClick={toggleSection}>Pipeline</button>
+					) : "Pipeline"}</h2>
 					<button className="mobile-back" type="button" ref={back} onClick={() => toggleDrawer(false)}>
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
 							<path d="M20 12H4m7-7-7 7 7 7" />
@@ -199,7 +204,7 @@ export default function PipelinePanel({
 
 				<div className="panel-toolbar">
 					<div className="editor-mode" role="group" aria-label="Pipeline editor">
-						<button type="button" aria-pressed={!advanced} onClick={() => advanced && setAdvanced(false)}>
+						<button type="button" aria-pressed={!advanced} onClick={() => { if (advanced) { setSection("pipeline"); setAdvanced(false); } }}>
 							<svg viewBox="0 0 16 16" aria-hidden="true">
 								<path d="M2 5h3m3 0h6M2 11h6m3 0h3" />
 								<circle cx="6.5" cy="5" r="1.5" />
@@ -239,7 +244,8 @@ export default function PipelinePanel({
 					}
 				>
 					{friendly ? (
-						<FriendlyEditor key={revision} {...friendly} />
+						<FriendlyEditor key={revision} {...friendly} section={section}
+							toggleConfig={toggleSection} />
 					) : (
 						<PipelineEditor jsonError={text.trim() ? error : null} value={text} onChange={setText} />
 					)}

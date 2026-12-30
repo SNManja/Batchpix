@@ -94,13 +94,13 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 	assert.deepEqual(await page.evaluate(() => scratch()), [[], [], []]);
 	await upload([{ name: "0.ppm", mimeType: "image/x-portable-pixmap", buffer: Buffer.from("P6\n1 1\n255\nabc") }]);
 	await page.locator(".thumb").nth(10).waitFor();
+	await page.evaluate(() => { window.pauseAt = null; });
 	await start({ pipeline: [{ filter: "invert" }], statistics: {} });
-	await page.getByText(/would both generate stats\/0_stats.json/).waitFor();
-	assert.equal(await page.evaluate(() => trace.images.length), 12);
+	await idle();
+	assert.equal(await page.evaluate(() => trace.images.length), 23);
 	await t.test("Auto Process debounces edits and runs the entire batch once", async () => {
 		await click("Remove 0.ppm");
 		await idle();
-		await page.evaluate(() => { window.pauseAt = null; });
 		await page.getByLabel("Automation mode").selectOption("process");
 		const live = page.getByRole("switch", { name: "Auto Process" });
 		assert.equal(await live.isChecked(), false);
@@ -112,11 +112,11 @@ test("validation gates all I/O, single-image scheduling and cancellation", async
 		const before = await page.evaluate(() => trace.validated);
 		await edit({ pipeline: [{ filter: "invert" }] });
 		await edit({ pipeline: [], output_extension: "ppm" });
-		await page.waitForFunction(() => trace.images.length >= 22);
+		await page.waitForFunction(() => trace.images.length >= 33);
 		await idle();
 		await page.waitForTimeout(450);
 		assert.equal(await page.evaluate(() => trace.validated), before + 1);
-		assert.deepEqual(await page.evaluate(() => trace.images.slice(12).map(i => i.name)), names);
+		assert.deepEqual(await page.evaluate(() => trace.images.slice(23).map(i => i.name)), names);
 		await edit({ pipeline: [{ filter: "invert" }] });
 		await live.click();
 		await page.waitForTimeout(450);

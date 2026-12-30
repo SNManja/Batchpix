@@ -31,8 +31,11 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	});
 	await page.goto(url);
 	await page.locator(".empty-batch").waitFor();
-	await page.locator('input[type="file"]').setInputFiles(
-		["bridge.png", "thinking.jpeg"].map(name => resolve(__dirname, "../../../assets/exportedPics", name)));
+	const sample = name => require("node:fs").readFileSync(resolve(__dirname, "../../../assets/exportedPics", name));
+	await page.locator('input[type="file"]').setInputFiles([
+		{ name: "bridge.png", mimeType: "image/png", buffer: sample("bridge.png") },
+		{ name: "bridge.jpg", mimeType: "image/jpeg", buffer: sample("thinking.jpeg") },
+	]);
 	await click("bridge.png");
 	await page.getByRole("button", { name: "JSON", exact: true }).click();
 	const pipeline = async filter => {
@@ -50,8 +53,8 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	const first = await list(page);
 	const paths = Object.keys(first);
 	const session = paths[0].split("/")[0];
-	const expected = ["bridge_out.png", "thinking_out.jpeg", "stats/bridge_out_stats.json",
-		"stats/thinking_out_stats.json", "stats/bridge_out.png_greyscale.png", "stats/thinking_out.jpeg_greyscale.png"];
+	const expected = ["bridge_out.png", "bridge_out.jpg", "stats/bridge_out.png_stats.json",
+		"stats/bridge_out.jpg_stats.json", "stats/bridge_out.png_greyscale.png", "stats/bridge_out.jpg_greyscale.png"];
 	assert.deepEqual(paths.sort(), expected.map(name => session + "/" + name).sort());
 	assert.ok(Object.values(first).every(size => size > 0));
 	await pipeline("invalid-filter");
@@ -179,11 +182,11 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	const second = await list(page);
 	assert.equal(Object.keys(second).length, 6);
 	assert.ok(Object.keys(second).every(path => !path.startsWith(session)));
-	await click("Remove thinking.jpeg");
-	await page.locator('.thumb[title="thinking.jpeg"]').waitFor({ state: "detached" });
+	await click("Remove bridge.jpg");
+	await page.locator('.thumb[title="bridge.jpg"]').waitFor({ state: "detached" });
 	const remaining = await list(page);
 	assert.equal(Object.keys(remaining).length, 3);
-	assert.ok(Object.keys(remaining).every(path => path.includes("bridge_out")));
+	assert.ok(Object.keys(remaining).every(path => path.includes("bridge_out.png")));
 	const other = await context.newPage();
 	await other.goto(url);
 	await other.locator(".empty-batch").waitFor();

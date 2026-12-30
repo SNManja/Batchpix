@@ -7,7 +7,7 @@ WASM_BRIDGE = engine/wasm/wasm_bridge.cpp
 CORE_SRCS = $(filter-out engine/src/pipeline/batch.cpp,$(shell find engine/src -name "*.cpp"))
 
 WASM_POOL_SIZE = 5
-WASM_FLAGS = -std=c++17 -O3 -Iengine/include -Iengine/third_party \
+WASM_FLAGS = -I$(WASM_OUT_DIR)/generated -std=c++17 -O3 -Iengine/include -Iengine/third_party \
             -pthread \
             -s USE_PTHREADS=1 \
             -s PTHREAD_POOL_SIZE=$(WASM_POOL_SIZE) -DBATCHPIX_WASM_POOL_SIZE=$(WASM_POOL_SIZE) \
@@ -26,6 +26,7 @@ WASM_FLAGS += -fwasm-exceptions
 
 wasm:
 	mkdir -p $(WASM_OUT_DIR)
+	python3 engine/tools/analysis_schema.py $(WASM_OUT_DIR)/generated/analysis/channels.hpp
 	$(EMCC) $(WASM_BRIDGE) $(CORE_SRCS) $(WASM_FLAGS) -o $(WASM_OUT)
 
 # Node-only preset validator. No image codecs, worker pool, MEMFS or sample assets.

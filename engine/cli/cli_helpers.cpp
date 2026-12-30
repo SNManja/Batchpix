@@ -3,7 +3,7 @@
 #include "cli_helpers.hpp"
 #include <iostream>
 #include "registry/filter_registry.hpp"
-#include "histograms/histogram.hpp"
+#include "analysis/channels.hpp"
 
 
 
@@ -59,6 +59,7 @@ JSON pipeline format:
     }
   ],
   "statistics": {
+    "descriptive": { "channels": ["greyscale"], "percentiles": [5, 50, 95] },
     "histograms": {
       "histogramType1": (bool),
       "histogramType2": (bool),
@@ -67,6 +68,7 @@ JSON pipeline format:
             .
     }
   },
+  "output_prefix": (string),
   "output_suffix": (string),
   "output_extension": (string) <= "auto" | "jpg" | "jpeg" | "png" | "ppm"
 }
@@ -92,12 +94,11 @@ Info commands:
 
 
 void printHistograms(){
-    HistogramRegistry histogramsReg = getHistogramRegistry();
 
     printf("\nAvailable histograms:\n");
     printf("-----------------------\n");
-    for (const auto& [name, desc] : histogramsReg) {
-        printf("- %s: %s\n", name.c_str(), desc.description.c_str());
+    for (const auto& [name, description] : analysis::channels) {
+        printf("- %s: %s\n", name, description);
     }
     constexpr const char* HELP_TEXT = R"(
 
@@ -119,7 +120,10 @@ The format is:
 
 ---------------------------------------------------------------------------------------------------------------------------------------------
 
-More statistic tools will be implemented in the future.
+To save a brightness and contrast summary without PNG plots, use
+"statistics": { "descriptive": { "channels": ["greyscale"] } }
+Choose any of the channel names above. Optional percentiles are distinct
+whole numbers between 0 and 100. You can request plots and metrics together.
 
 )";
 

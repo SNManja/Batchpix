@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Statistics",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "histograms": {
+      "title": "Histograms",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "greyscale": { "type": "boolean", "default": false, "title": "Greyscale", "description": "Weighted brightness using RGB weights 0.2126, 0.7152 and 0.0722." },
+        "intensity": { "type": "boolean", "default": false, "title": "Intensity", "description": "Average of the red, green and blue channels." },
+        "chroma": { "type": "boolean", "default": false, "title": "Chroma", "description": "Difference between the highest and lowest RGB channels." },
+        "value": { "type": "boolean", "default": false, "title": "Value", "description": "Highest RGB channel value (HSV brightness)." },
+        "redChannel": { "type": "boolean", "default": false, "title": "Red", "description": "Red channel intensity." },
+        "greenChannel": { "type": "boolean", "default": false, "title": "Green", "description": "Green channel intensity." },
+        "blueChannel": { "type": "boolean", "default": false, "title": "Blue", "description": "Blue channel intensity." }
+      }
+    },
+    "descriptive": {
+      "title": "Descriptive metrics",
+      "description": "Get a summary for each image in stats/*.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channels"],
+      "properties": {
+        "channels": {
+          "type": "array", "uniqueItems": true, "minItems": 1,
+          "items": { "enum": ["greyscale", "intensity", "chroma", "value", "redChannel", "greenChannel", "blueChannel"] }
+        },
+        "percentiles": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "default": [1, 5, 25, 75, 95, 99]
+        }
+      }
+    }
+  }
+}

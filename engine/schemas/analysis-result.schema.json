@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Image statistics",
+  "type": "object",
+  "propertyNames": {
+    "anyOf": [
+      { "const": "descriptive" },
+      { "$ref": "analysis.schema.json#/properties/descriptive/properties/channels/items" }
+    ]
+  },
+  "properties": {
+    "descriptive": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "analysis.schema.json#/properties/descriptive/properties/channels/items" },
+      "additionalProperties": { "$ref": "#/$defs/metrics" }
+    }
+  },
+  "additionalProperties": {
+    "type": "array", "minItems": 256, "maxItems": 256,
+    "items": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "level": { "type": "number", "minimum": 0, "maximum": 255 },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "range", "mode", "mean", "median", "variance", "stdDeviation", "entropy", "iqr", "skewness", "kurtosis", "percentiles"],
+      "properties": {
+        "min": { "$ref": "#/$defs/level" },
+        "max": { "$ref": "#/$defs/level" },
+        "range": { "$ref": "#/$defs/level" },
+        "mode": { "$ref": "#/$defs/level" },
+        "mean": { "$ref": "#/$defs/level" },
+        "median": { "$ref": "#/$defs/level" },
+        "variance": { "type": "number", "minimum": 0 },
+        "stdDeviation": { "type": "number", "minimum": 0 },
+        "entropy": { "type": "number", "minimum": 0, "maximum": 8 },
+        "iqr": { "$ref": "#/$defs/level" },
+        "skewness": { "type": ["number", "null"] },
+        "kurtosis": { "type": ["number", "null"] },
+        "percentiles": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(0|[1-9][0-9]?|100)$" },
+          "additionalProperties": { "$ref": "#/$defs/level" }
+        }
+      }
+    }
+  }
+}

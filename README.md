@@ -172,7 +172,7 @@ Click the book icon (**Help**) next to **JSON** to search the 30 filters by disp
 
 ### JSON editor
 
-Both modes edit the same pipeline. Switch to **JSON** to edit filter steps directly, set output options or request histograms. Switching back keeps these settings when you adjust a card. If the JSON is invalid, the editor stays open so you can correct it.
+Both modes edit the same pipeline. Open **Config** in Friendly to set file names and select histograms. Switch to **JSON** to edit the document directly. Switching back keeps these settings when you adjust a card. If the JSON is invalid, the editor stays open so you can correct it.
 
 For example, paste this complete document into the JSON editor to export grayscale PNGs with a `_mono` suffix.
 
@@ -185,7 +185,7 @@ For example, paste this complete document into the JSON editor to export graysca
 ```
 
 - **Edit the batch.** Click **×** beside a filename to remove that image from the batch or **Clear** to start over. Neither action deletes originals or results already written to a local folder. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
-- **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. Omit `output_suffix` to keep the original base name. When converting to one format, use distinct base names so the outputs have unique paths.
+- **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. In Friendly, open Config to set `output_prefix` and `output_suffix`. Both are optional. For example, `web_` and `_soft` turn `photo.jpg` into `web_photo_soft.jpg`. When converting to one format, use distinct base names so the outputs have unique paths.
 - **Work with PPM.** The browser previews binary PPM (P6) originals and results. Invalid PPM uploads are skipped with a warning. Only PPM previews are limited to 2048 pixels on the longest side. This limit does not affect processing or ZIP downloads.
 
 ### Presets
@@ -303,6 +303,24 @@ This example for [pipeline.json](pipeline.json) softens each image while retaini
 ```
 
 For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and saves the grayscale histogram as JSON data and a PNG plot in `output/stats/`.
+
+### Reading an image summary
+
+In **Friendly → Config**, turn on **Descriptive metrics** and leave **Greyscale** selected to compare overall brightness and contrast across a batch. Process the images and open `stats/portrait_soft.png_stats.json` for the example above. **Histograms** independently adds charts and raw counts. Both options are off by default for a new document.
+
+Under `descriptive.greyscale`, start with `median` for typical brightness on a scale from 0 (black) to 255 (white). A higher `stdDeviation` means the tones are more spread out. Neither number alone tells you whether the photo looks good. The summary describes the processed pixels before file compression.
+
+To customize the percentiles, edit the `statistics` field in JSON.
+
+```json
+{
+  "statistics": {
+    "descriptive": { "channels": ["greyscale", "redChannel"], "percentiles": [5, 50, 95] }
+  }
+}
+```
+
+Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no extra percentiles. Each channel includes the mean, median, lowest mode in a tie, minimum, maximum, range, population variance and standard deviation, entropy in bits, interquartile range, skewness and excess kurtosis. Percentiles interpolate adjacent sorted values. Skewness and kurtosis are `null` for a constant channel. See the [result schema](engine/schemas/analysis-result.schema.json).
 
 ### Convolution and parallel processing
 
@@ -536,7 +554,7 @@ Stop Vite with Ctrl+C, then run `npm run dev:down` to stop the containers and re
 
 ### Native CLI
 
-Install a C++17 compiler, CMake 3.20 or newer, Make and Git. Clone the repository with its Catch2 submodule.
+Install a C++17 compiler, CMake 3.20 or newer, Python 3.8 or newer, Make and Git. The native and WASM builds use the Python standard library to generate channel definitions from the [statistics schema](engine/schemas/analysis.schema.json). Clone the repository with its Catch2 submodule.
 
 ```sh
 git clone --recurse-submodules https://github.com/SNManja/Batchpix.git
@@ -641,7 +659,7 @@ The detailed [frontend backlog](toFix.md) and [engine backlog](engine/toDoEngine
 - [x] Preview one image and process the whole batch on desktop and mobile.
 - [x] Select Live Preview or Auto Process and remember the choice across sessions.
 - [x] Customize pixel creatures and allow username changes every 30 days.
-- [ ] Expose statistics and histogram settings in Friendly.
+- [x] Expose statistics and histogram settings in Friendly.
 - [ ] Preserve JSON undo history when switching editor modes.
 - [ ] Add batch size limits based on available browser memory.
 

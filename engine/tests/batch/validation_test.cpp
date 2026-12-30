@@ -78,7 +78,11 @@ TEST_CASE("Pipeline validates once and owns its configuration", "[batch]") {
     const Pipeline pipeline(config);
     config.clear();
     REQUIRE(pipeline.outputName("photo.jpeg") == "photo_out.jpeg");
-    REQUIRE_THROWS_AS(pipeline.validateOutputNames({"photo.png", "photo.jpg"}), std::invalid_argument);
+    auto named = json::parse(R"({"pipeline":[],"output_extension":"png","output_prefix":"web_","output_suffix":"_soft"})");
+    REQUIRE(Pipeline(named).outputName("photo.jpg") == "web_photo_soft.png");
+    named["output_prefix"] = "../";
+    REQUIRE_THROWS_AS(Pipeline{named}, std::invalid_argument);
+    REQUIRE_NOTHROW(pipeline.validateOutputNames({"photo.png", "photo.jpg"}));
     const Pipeline convert(json::parse(R"({"pipeline":[],"output_extension":"png"})"));
     REQUIRE_THROWS_AS(convert.validateOutputNames({"photo.png", "photo.jpg"}), std::invalid_argument);
     REQUIRE(convert.outputName("photo.jpg") == "photo.png");
@@ -106,7 +110,7 @@ TEST_CASE("Standalone image processing matches the CLI with one reusable Pipelin
         std::ifstream file(path, std::ios::binary);
         return std::string(std::istreambuf_iterator<char>(file), {});
     };
-    for (const auto* name : {"a_out.ppm", "b_out.ppm", "stats/a_out_stats.json", "stats/b_out_stats.json"}) {
+    for (const auto* name : {"a_out.ppm", "b_out.ppm", "stats/a_out.ppm_stats.json", "stats/b_out.ppm_stats.json"}) {
         auto bytes = read(root / "single" / name);
         REQUIRE_FALSE(bytes.empty());
         REQUIRE(bytes == read(root / "batch" / name));

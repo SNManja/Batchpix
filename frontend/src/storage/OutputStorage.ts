@@ -41,13 +41,11 @@ export class OutputStorage {
 
 	async removeImage(name: string, remaining: (string | null)[]) {
 		if (remaining.includes(name)) return;
-		const stem = (file: string) => file.slice(0, file.lastIndexOf("."));
-		const shared = remaining.some(other => other && stem(other) === stem(name));
 		const root = this.workspace.directory;
 		for (const [path, file] of this.files) {
 			if (!path.startsWith("stats/")) continue;
 			const histogram = file.name.endsWith(".png") && file.name.slice(0, file.name.lastIndexOf("_")) === name;
-			const json = !shared && file.name === stem(name) + "_stats.json";
+			const json = file.name === name + "_stats.json";
 			if (!histogram && !json) continue;
 			const stats = await root.getDirectoryHandle("stats");
 			await stats.removeEntry(file.name);

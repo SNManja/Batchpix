@@ -15,8 +15,14 @@ get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 find_package(Threads REQUIRED)
-add_library(imgengine_core STATIC ${CORE_SOURCES})
-target_include_directories(imgengine_core PUBLIC include third_party)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(ANALYSIS_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/analysis/channels.hpp")
+add_custom_command(OUTPUT "${ANALYSIS_HEADER}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/analysis_schema.py" "${ANALYSIS_HEADER}"
+    DEPENDS tools/analysis_schema.py schemas/analysis.schema.json
+    VERBATIM)
+add_library(imgengine_core STATIC ${CORE_SOURCES} "${ANALYSIS_HEADER}")
+target_include_directories(imgengine_core PUBLIC include third_party "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_compile_options(imgengine_core PRIVATE -O3)
 target_link_libraries(imgengine_core PUBLIC Threads::Threads)
 

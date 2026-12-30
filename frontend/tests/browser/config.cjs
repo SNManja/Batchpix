@@ -1,0 +1,103 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const schema = require("../../../engine/schemas/analysis.schema.json");
+const saveZip = require("./saveZip.cjs");
+
+test("Config and Pipeline share the editor and export named statistics", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(8000);
+	const button = name => page.getByRole("button", { name, exact: true });
+	await page.goto(process.env.BATCHPIX_URL || "http://127.0.0.1:5173/");
+	await page.locator(".empty-batch").waitFor();
+	await page.locator('input[type="file"]').setInputFiles([{
+		name: "photo.ppm", mimeType: "image/x-portable-pixmap", buffer: Buffer.from("P6\n1 1\n255\nabc"),
+	}]);
+	await button("photo.ppm").click();
+	await page.getByLabel("Output format").selectOption("png");
+	await button("Config").click();
+	assert.equal(await button("Pipeline filters").getAttribute("aria-expanded"), "false");
+	assert.ok(await page.getByLabel("Output format").isVisible());
+	await page.getByLabel("Prefix").fill("web_");
+	await page.getByLabel("Suffix").fill("_soft");
+	await page.getByLabel("Histograms", { exact: true }).check();
+	await page.getByLabel("Red", { exact: true }).check();
+	await button("Pipeline filters").click();
+	assert.ok(await page.getByLabel("Prefix").isHidden());
+	await button("Config").click();
+	assert.equal(await page.getByLabel("Prefix").inputValue(), "web_");
+	await button("Config").click();
+	assert.ok(await page.getByLabel("Prefix").isHidden());
+	assert.ok(await page.getByLabel("Filter", { exact: true }).isVisible());
+	await button("Pipeline filters").click();
+	assert.ok(await page.getByLabel("Prefix").isVisible());
+	await button("JSON").click();
+	const editor = page.locator(".cm-content");
+	const doc = JSON.parse(await editor.innerText());
+	assert.equal(doc.output_prefix, "web_");
+	assert.equal(doc.output_suffix, "_soft");
+	await editor.click();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText(JSON.stringify({ ...doc, output_prefix: "new_", output_suffix: "_final" }));
+	await button("Friendly").click();
+	await button("Config").click();
+	assert.equal(await page.getByLabel("Prefix").inputValue(), "new_");
+	assert.equal(await page.getByLabel("Suffix").inputValue(), "_final");
+	await button("Config").click();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await button("Pipeline").click();
+	await button("Config").click();
+	assert.ok(await page.getByLabel("Suffix").isVisible());
+	assert.ok(await page.locator("#output-settings").evaluate(el => el.scrollWidth <= el.clientWidth));
+	await button("Pipeline filters").click();
+	await button("Images").click();
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await button("Process").click();
+	await page.locator('img[alt="new_photo_final.png processed"]').waitFor();
+	const zip = await saveZip(page);
+	assert.ok(zip.file("new_photo_final.png"));
+	const stats = JSON.parse(await zip.file("stats/new_photo_final.png_stats.json").async("string"));
+	assert.deepEqual(Object.keys(stats).sort(), ["greyscale", "redChannel"]);
+
+	await button("Config").click();
+	const channels = schema.properties.histograms.properties;
+	for (const { title } of Object.values(channels)) {
+		await page.getByLabel(title, { exact: true }).check();
+	}
+	await button("Process").click();
+	const all = await saveZip(page);
+	const counts = JSON.parse(await all.file("stats/new_photo_final.png_stats.json").async("string"));
+	assert.deepEqual(Object.keys(counts).sort(), Object.keys(channels).sort());
+	for (const [name, bins] of Object.entries(counts)) {
+		assert.equal(bins.length, 256);
+		assert.equal(bins.reduce((sum, n) => sum + n, 0), 1);
+		assert.ok(all.file("stats/new_photo_final.png_" + name + ".png"));
+	}
+	await page.getByLabel("Descriptive metrics").check();
+	const metrics = page.getByRole("group", { name: "Metric channels" });
+	await metrics.getByLabel("Red", { exact: true }).check();
+	await button("Process").click();
+	const combined = await saveZip(page);
+	const path = "stats/new_photo_final.png_stats.json";
+	const both = JSON.parse(await combined.file(path).async("string"));
+	assert.deepEqual(both.redChannel, counts.redChannel);
+	assert.equal(both.descriptive.redChannel.mean, counts.redChannel.indexOf(1));
+	assert.equal(both.descriptive.redChannel.kurtosis, null);
+	assert.equal(both.descriptive.greyscale.stdDeviation, 0);
+	await page.getByLabel("Histograms", { exact: true }).uncheck();
+	await button("Process").click();
+	const only = await saveZip(page);
+	assert.deepEqual(JSON.parse(await only.file(path).async("string")), { descriptive: both.descriptive });
+	assert.equal(only.file(/^stats\/.*\.png$/).length, 0);
+	await page.getByLabel("Descriptive metrics").uncheck();
+	await button("Process").click();
+	assert.equal((await saveZip(page)).file(/^stats\//).length, 0);
+	await button("JSON").click();
+	await editor.click();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText(JSON.stringify({ ...doc, statistics: { histograms: { greyscale: "true" } } }));
+	await button("Process").click();
+	await page.getByText(/statistics.histograms.greyscale must be a boolean/).waitFor();
+});

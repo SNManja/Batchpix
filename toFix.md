@@ -54,7 +54,10 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Migración de funciones del frontend clásico
 
-- [ ] **Histogramas y estadísticas en Friendly.** Permitir activar las estadísticas y elegir los histogramas disponibles en el motor sin editar el JSON. Mostrar los gráficos y las métricas de la imagen seleccionada junto al resultado. Reutilizar los archivos que ya gestiona el frontend.
+- [x] **Config en Friendly.** Siempre queda abierta una de las dos secciones, Pipeline o Config. Config permite elegir los histogramas que se exportan junto con las estadísticas.
+  - **Verificado en Chromium con WASM local.** [config.cjs](frontend/tests/browser/config.cjs) comprobó el cambio de sección en escritorio y móvil y los datos de Greyscale y Red en el JSON del ZIP.
+
+- [ ] **Visualización de histogramas y estadísticas en Friendly.** Mostrar los gráficos y las métricas de la imagen seleccionada junto al resultado. Reutilizar los archivos que ya gestiona el frontend.
   - **Prueba.** Procesar dos imágenes con histogramas RGB y estadísticas, alternar entre ambas y comparar lo mostrado con los PNG y JSON exportados en ZIP y carpeta. Desactivar las opciones y reprocesar para comprobar que desaparezcan los datos anteriores.
 
 - [x] **10 · Ayuda de filtros.** El botón **?** abre la referencia del registro WASM con búsqueda, categorías, tipos, valores iniciales y restricciones. **Copy JSON** copia un único paso con `filter` y `params`.
@@ -145,8 +148,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **37 · Convertir sin filtros.** El array `pipeline` sigue siendo obligatorio. Se acepta vacío si `output_extension` es `png`, `jpg`, `jpeg` o `ppm`.
   - **Verificado en `bad0204`.** La CLI produjo archivos idénticos al ajuste lineal neutro para las cuatro extensiones y rechazó Auto, formatos inválidos y colisiones sin filtros. En la demo se comprobó el JSON de Friendly en Advanced y el ZIP con `mountain.png` y `gato.png`.
 
-- [ ] **38 · Permitir estadísticas con el mismo nombre base y distintas extensiones en Auto.** El motor ya impide sobrescrituras. En Chromium con WASM de `e5d9e5f`, [scheduler.cjs](frontend/tests/browser/scheduler.cjs) confirmó que `0.png` y `0.ppm` generan un conflicto en `stats/0_stats.json` y el lote se rechaza antes de procesar imágenes. Para admitir ambas entradas, asignar nombres únicos a los JSON.
-  - **Prueba.** Procesar `foto.jpg` y `foto.png` con Auto, un filtro y estadísticas. Comprobar ambos JSON en el ZIP y que eliminar una entrada conserve los archivos de la otra.
+- [x] **38 · Permitir estadísticas con el mismo nombre base y distintas extensiones en Auto.** El JSON usa el nombre completo de salida, incluida la extensión.
+  - **Verificado en Chromium con WASM local.** [opfs.cjs](frontend/tests/browser/opfs.cjs) procesó `bridge.jpg` y `bridge.png` con Invert y sufijo `_out`. Ambos JSON e histogramas coincidieron en ZIP y carpeta. Al quitar el JPEG se conservaron el PNG y sus estadísticas. [scheduler.cjs](frontend/tests/browser/scheduler.cjs) también procesó juntos `0.png` y `0.ppm`.
 
 ## Conectividad de la aplicación completa
 
@@ -167,7 +170,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - **Asistente conversacional para crear pipelines.** Evaluar un chat que traduzca una estética pedida en lenguaje natural («quiero una foto cálida de los años 90») en una pipeline editable y permita refinarla («un poco menos de contraste»). Usar el registro de filtros y sus parámetros para orientar al modelo, validar el JSON con el motor y mostrar la propuesta antes de aplicarla en Friendly. Mantener el procesamiento de las imágenes en el navegador.
   - **Prototipo y evaluación.** Comparar modelos locales y por API en cuanto a privacidad, costo, latencia, memoria, validez de las pipelines y fidelidad al estilo pedido. Identificar qué estéticas requieren ampliar el catálogo.
 
-- **Prefijo de salida opcional en Friendly.** El motor actual admite `output_suffix`. Añadir soporte para el prefijo en el motor y en el cálculo de rutas de `MemfsAccessor.ts` (ver 07). Con prefijo `web_` y sufijo `_soft`, convertir `foto.jpg` a PNG debe producir `web_foto_soft.png`.
+- [x] **Prefijo y sufijo en Friendly.** Config muestra un ejemplo del nombre de salida. [config.cjs](frontend/tests/browser/config.cjs) verificó en Chromium con WASM local la sincronización en ambos sentidos entre Friendly y JSON. Al cambiar el prefijo a `new_` y el sufijo a `_final` en JSON, la conversión de `photo.ppm` generó `new_photo_final.png` en el ZIP.
 
 - **Activar o desactivar pasos.** Definir cómo conservar un filtro omitido al cambiar de modo y qué pasos incluye un preset publicado.
 - **Agregar desde Help.** Insertar un paso con sus valores predeterminados sin modificar el resto del documento ni el portapapeles.

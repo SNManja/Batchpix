@@ -1,3 +1,4 @@
+import type schema from "../../../engine/schemas/analysis.schema.json";
 import type { EditorSettings } from "../features/workspace/types";
 import { getOutputFormats } from "../imageFormats";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
@@ -11,7 +12,16 @@ export type EditorHandle = {
 };
 
 export type Step = { filter: string; params?: Record<string, unknown> };
-type Document = { pipeline: Step[]; output_extension?: unknown };
+export type HistogramName = keyof typeof schema.properties.histograms.properties;
+export type OutputConfig = {
+	output_prefix?: string;
+	output_suffix?: string;
+	statistics?: {
+		histograms?: Partial<Record<HistogramName, boolean>>;
+		descriptive?: { channels: HistogramName[]; percentiles?: number[] };
+	};
+};
+type Document = OutputConfig & { pipeline: Step[]; output_extension?: unknown };
 
 function parseDocument(text: string): Document {
 	if (!text.trim()) return { pipeline: [] };
@@ -86,6 +96,8 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 		friendly: filters && doc ? {
 			filters,
 			steps: doc.pipeline,
+			config: doc,
+			onConfigChange: (patch: OutputConfig) => setText(JSON.stringify({ ...doc, ...patch }, null, 2)),
 			formats,
 			format: potentialNameConflict ? "auto" : format,
 			potentialNameConflict,

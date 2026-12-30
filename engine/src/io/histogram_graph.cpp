@@ -1,9 +1,9 @@
 #include "io/image_io.hpp"
 #include <algorithm>
-#include "histograms/histogram.hpp"
+#include "io/analysis_export.hpp"
 #include <string>
 
-void graphicHistogram(histogram& hist, std::string histPath){
+void graphicHistogram(const analysis::Histogram& hist, const std::string& histPath){
     const int imgHeight = 768;
     const int imgWidth = 768;
 
@@ -23,7 +23,7 @@ void graphicHistogram(histogram& hist, std::string histPath){
     const int graphLowerRightHeight = (imgHeight/2)+(histHeight/2);
     const int graphLowerRightWidth = (imgWidth/2)-(histWidth/2);
 
-    int maxValue = *std::max_element(hist.begin(), hist.end());
+    const auto maxValue = std::max<std::uint64_t>(1, *std::max_element(hist.begin(), hist.end()));
 
 
     for (int i = graphLowerRightWidth-4; i < graphLowerRightWidth+histWidth; i+=1) {
@@ -41,7 +41,7 @@ void graphicHistogram(histogram& hist, std::string histPath){
 
     for (int i = 0; i < 256; i++) {
         int histX = graphLowerRightWidth + (i * histWidth / 256);
-        int histY = graphLowerRightHeight - (hist[i] * histHeight / maxValue);
+        int histY = graphLowerRightHeight - static_cast<int>(hist[i] * histHeight / maxValue);
         for (int y = graphLowerRightHeight; y >= histY; y--) {
             for(int x = histX; x < histX + (histWidth / 256); x++) {
                 setPixel(img, x, y, graphForeground);

@@ -2,6 +2,7 @@ import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
 import { useRef, useState } from "react";
 import { createFilterStep, getFilterCategories, type Filter } from "../../../filterRegistry";
+import { OutputSettings, type SettingsProps } from "./OutputSettings";
 import type { Step } from "../../../hooks/usePipelineEditor";
 import { ParameterControl } from "./ParameterControl";
 import { useCardReorder } from "./useCardReorder";
@@ -9,7 +10,9 @@ import { ColorPair } from "./controls/ColorControl";
 import { isColor } from "./controls/color";
 import "./FriendlyEditor.css";
 
-type Props = {
+type Props = SettingsProps & {
+	section: "pipeline" | "config";
+	toggleConfig: () => void;
 	filters: Filter[];
 	steps: Step[];
 	formats: readonly string[];
@@ -112,7 +115,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 }
 
 export function FriendlyEditor({
-	steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
+	section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
 }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
 	const choiceInfo = useEditorTooltip(choice.description);
@@ -148,44 +151,50 @@ export function FriendlyEditor({
 	return (
 		<div className="friendly-editor">
 			<span className="friendly-announcement" role="status">{announcement}</span>
-			<div className="friendly-add">
-				<select aria-label="Filter" value={choice.name} {...choiceInfo.trigger}
-					onMouseDown={choiceInfo.hide}
-					onChange={event => setChoice(filters.find(f => f.name === event.target.value) ?? choice)}>
-					{categories.map(category => (
-						<optgroup key={category} label={category}>
-							{filters.filter(f => f.category === category).map(f => <option key={f.name} value={f.name} title={f.description}>{f.displayName}</option>)}
-						</optgroup>
+			<div id="filter-stack" hidden={section !== "pipeline"}>
+				<div className="friendly-add">
+					<select aria-label="Filter" value={choice.name} {...choiceInfo.trigger}
+						onMouseDown={choiceInfo.hide}
+						onChange={event => setChoice(filters.find(f => f.name === event.target.value) ?? choice)}>
+						{categories.map(category => (
+							<optgroup key={category} label={category}>
+								{filters.filter(f => f.category === category).map(f => <option key={f.name} value={f.name} title={f.description}>{f.displayName}</option>)}
+							</optgroup>
+						))}
+					</select>
+					{choiceInfo.tooltip}
+					<button className="btn btn-secondary" onClick={() => insert(steps.length, createFilterStep(choice))}>+ Add filter</button>
+				</div>
+				<div className="friendly-list" ref={list}>
+					{!steps.length && (
+						<div className="friendly-empty">
+							<strong>{format === "auto" ? "Build your pipeline" : "Convert without filters"}</strong>
+							<p>{potentialNameConflict
+								? "Add a filter to process these images in their original formats."
+								: format === "auto"
+									? "Add a filter or choose an output format below to convert your images."
+									: `Click Process to convert the batch to .${format}, or add a filter above.`}</p>
+						</div>
+					)}
+					{steps.map((step, index) => (
+						<FilterCard key={ids[index]} index={index} step={step}
+							grip={handle(index)} marker={marker(index)} single={steps.length === 1}
+							onDuplicate={() => insert(index + 1, structuredClone(step))}
+							filter={filters.find(f => f.name === step.filter)}
+							onEdit={next => onChange(steps.map((s, i) => i === index ? next : s))}
+							onRemove={() => {
+								setIds(ids.filter((_, i) => i !== index));
+								onChange(steps.filter((_, i) => i !== index));
+							}}
+						/>
 					))}
-				</select>
-				{choiceInfo.tooltip}
-				<button className="btn btn-secondary" onClick={() => insert(steps.length, createFilterStep(choice))}>+ Add filter</button>
+				</div>
 			</div>
-			<div className="friendly-list" ref={list}>
-				{!steps.length && (
-					<div className="friendly-empty">
-						<strong>{format === "auto" ? "Build your pipeline" : "Convert without filters"}</strong>
-						<p>{potentialNameConflict
-							? "Add a filter to process these images in their original formats."
-							: format === "auto"
-								? "Add a filter or choose an output format below to convert your images."
-								: `Click Process to convert the batch to .${format}, or add a filter above.`}</p>
-					</div>
-				)}
-				{steps.map((step, index) => (
-					<FilterCard key={ids[index]} index={index} step={step}
-						grip={handle(index)} marker={marker(index)} single={steps.length === 1}
-						onDuplicate={() => insert(index + 1, structuredClone(step))}
-						filter={filters.find(f => f.name === step.filter)}
-						onEdit={next => onChange(steps.map((s, i) => i === index ? next : s))}
-						onRemove={() => {
-							setIds(ids.filter((_, i) => i !== index));
-							onChange(steps.filter((_, i) => i !== index));
-						}}
-					/>
-				))}
+			<button className="section-toggle config-toggle" aria-controls="output-settings"
+				aria-expanded={section === "config"} onClick={toggleConfig}>Config</button>
+			<div id="output-settings" hidden={section !== "config"}>
+				<OutputSettings config={config} onConfigChange={onConfigChange} format={format} />
 			</div>
-
 			<div className="friendly-output"
 				tabIndex={potentialNameConflict ? 0 : undefined}
 				role={potentialNameConflict ? "group" : undefined}

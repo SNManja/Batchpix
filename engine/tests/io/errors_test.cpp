@@ -1,3 +1,4 @@
+#include "io/analysis_export.hpp"
 #include "io/image_io.hpp"
 #include "pipeline/pipeline.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -49,5 +50,20 @@ TEST_CASE("Histogram and statistics use the requested output directory", "[io]")
     fs::remove(graph);
     processSingleImage("sample.ppm", dir.string(), output.string(), pipeline);
     CHECK(read_image(graph.string()).width > 0);
-    CHECK(fs::file_size(output / "stats/sample_stats.json") > 0);
+    CHECK(fs::file_size(output / "stats/sample.ppm_stats.json") > 0);
+}
+
+TEST_CASE("Histogram plots keep their shape for concentrated multi-megapixel images", "[io]") {
+    const auto dir = fs::path(TEST_OUTPUT) / "histogram_scale";
+    fs::create_directories(dir);
+    analysis::Histogram bins{};
+    bins[20] = 2;
+    bins[180] = 1;
+    const auto path = (dir / "scaled.png").string();
+    graphicHistogram(bins, path);
+    const auto reference = read_image(path);
+    bins[20] = 16000000;
+    bins[180] = 8000000;
+    graphicHistogram(bins, path);
+    REQUIRE(read_image(path) == reference);
 }

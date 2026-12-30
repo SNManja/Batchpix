@@ -108,7 +108,7 @@ test("Folder reviews before writing, rechecks destinations and preserves partial
 	assert.deepEqual(mixed["a.ppm"], before["a.ppm"]);
 	assert.deepEqual(mixed["b.ppm"], before["b.ppm"]);
 	assert.deepEqual(mixed["a (3).ppm"], mixed["c.ppm"]);
-	assert.ok(mixed.stats["a_stats.json"]);
+	assert.ok(mixed.stats["a.ppm_stats.json"]);
 	await folder();
 	await button("Replace all").waitFor();
 	await page.evaluate(() => put("a.ppm", "external change"));

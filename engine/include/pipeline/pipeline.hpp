@@ -1,6 +1,8 @@
 #pragma once
 
 #include "filters/basic_filter.hpp"
+#include "analysis/analysis.hpp"
+#include <optional>
 
 // A Pipeline owns the complete configuration. Construction either resolves
 // every filter against its checked step or throws before any image is read.
@@ -10,11 +12,12 @@ public:
     const std::string& warnings() const { return warnings_; }
     std::string outputName(const std::string& input) const;
     std::vector<std::string> validateOutputNames(const std::vector<std::string>& inputs) const;
-    const json* statistics() const;
+    const std::optional<analysis::Config>& statistics() const { return statistics_; }
     void apply(image<float>& src) const;
 
 private:
     const json config_;
+    std::optional<analysis::Config> statistics_;
     std::vector<BasicFilter> filters_;
     std::string warnings_;
 };
