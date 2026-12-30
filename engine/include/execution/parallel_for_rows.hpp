@@ -2,10 +2,26 @@
 #include <algorithm>
 #include <thread>
 #include <vector>
+
+namespace execution {
+// Per calling thread so independent pipelines can choose their own limit.
+inline thread_local int rowThreads = 0;
+
+inline int defaultThreads() {
+    const auto count = std::thread::hardware_concurrency();
+    return count ? static_cast<int>(count) : 2;
+}
+}
+
 template <class Fn>
 inline void parallelForRows(int height, int threadCount, Fn&& fn) {
-    if (threadCount <= 0) threadCount = (int)std::thread::hardware_concurrency();
-    if (threadCount <= 0) threadCount = 2;
+    if (height <= 0) return;
+    if (threadCount <= 0) threadCount = execution::rowThreads;
+    if (threadCount <= 0) threadCount = execution::defaultThreads();
+    if (threadCount == 1) {
+        fn(0, height);
+        return;
+    }
 #ifdef BATCHPIX_WASM_POOL_SIZE
     // The outer processImage worker already occupies one slot.
     static_assert(BATCHPIX_WASM_POOL_SIZE > 1);

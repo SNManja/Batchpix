@@ -36,9 +36,11 @@ void printHelp() {
 
 How it works:
 -------------
-1. Move your images to ./src
+1. Move your images to ./pics
 2. Modify pipeline.json with the pipeline of your liking
-3. Run the engine with: ./imgengine
+3. Run the engine with: ./imgengine [--threads auto|N]
+   auto (default) uses hardware concurrency. 1 disables row parallelism.
+   N must be between 1 and hardware concurrency.
 4. Results will be written to ./output
 
 ---------------------------------------------------------------------------------------------------------------------------------------------

@@ -3,5 +3,6 @@
 
 // Called synchronously after all batch checks, before changing any outputs.
 using BatchReady = std::function<void(const std::string& warnings)>;
-void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
+// Returns seconds spent in Pipeline::apply.
+double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
                           BatchReady onReady = {});

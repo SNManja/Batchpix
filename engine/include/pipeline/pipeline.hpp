@@ -22,5 +22,6 @@ private:
     std::string warnings_;
 };
 
-void processSingleImage(const std::string& filename, const std::string& inputDir,
+// Returns seconds spent in Pipeline::apply.
+double processSingleImage(const std::string& filename, const std::string& inputDir,
                         const std::string& outputDir, const Pipeline& pipeline);

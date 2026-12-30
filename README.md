@@ -609,6 +609,9 @@ Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From t
 
 | Command | Purpose |
 |---|---|
+| `./build/imgengine --threads 1` | Run row filters on the calling thread |
+| `./build/imgengine --threads 4` | Limit parallel row processing to four workers, up to hardware concurrency |
+| `./build/imgengine --threads auto` | Use the default hardware concurrency and report filter time like the other explicit modes. See the [thread benchmark](benchmarks/threads/README.md) |
 | `./build/imgengine --help` | Show CLI options and the JSON format |
 | `./build/imgengine --list` | List filters, parameters and descriptions |
 | `./build/imgengine --histograms` | List supported histograms |

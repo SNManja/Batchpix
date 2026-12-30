@@ -23,7 +23,7 @@ void clearFolder(std::string path){
 }
 }
 
-void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
+double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
                           BatchReady onReady) {
     auto time_init = std::chrono::high_resolution_clock::now();
 
@@ -53,9 +53,11 @@ void batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::str
     else if (!pipeline.warnings().empty()) std::cerr << pipeline.warnings() << '\n';
     clearFolder(OUTPUT_DIR + "/stats/");
 
+    double filterSeconds = 0;
     for (auto it = imgQueue.rbegin(); it != imgQueue.rend(); ++it)
-        processSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
+        filterSeconds += processSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
 
     const auto elapsed = std::chrono::high_resolution_clock::now() - time_init;
     printf("Pipeline finished in %.3f seconds\n", std::chrono::duration<double>(elapsed).count());
+    return filterSeconds;
 }

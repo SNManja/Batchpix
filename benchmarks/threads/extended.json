@@ -1,0 +1,1703 @@
+{
+  "system": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "binary_sha256": "6e9d5ddc139ba5efd40864685aa4d7280b58be638f96e1ab83568067f3735a11",
+  "rounds": 11,
+  "cases": [
+    {
+      "image": "miles.ppm",
+      "input_sha256": "72d011e3fc8ab8313e2568b9dce9d24405a588397c34f9821f834fba10cd3353",
+      "case": "gaussian31",
+      "pipeline": [
+        {
+          "filter": "gaussianBlur",
+          "params": {
+            "size": 31,
+            "sigma": 5.0
+          }
+        }
+      ],
+      "output_sha256": "4755bff24bfb9eede58d4cb1b69b459b6d1ca6124d08c64f0e7532100b618d5f",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 82.799735,
+          "total_ms": 105.92487300004905
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 41.596447000000005,
+          "total_ms": 70.6630569999902
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 66.677662,
+          "total_ms": 90.27213299998493
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 39.998146,
+          "total_ms": 70.71118200002502
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 85.018804,
+          "total_ms": 114.21072199999571
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 80.052391,
+          "total_ms": 101.00475199999437
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 38.065627,
+          "total_ms": 60.89752299999418
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 43.63539,
+          "total_ms": 68.25726300002088
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 36.594559,
+          "total_ms": 65.10291900002585
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 84.186469,
+          "total_ms": 105.66655600001695
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 36.070775,
+          "total_ms": 62.72599999999784
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 47.752603,
+          "total_ms": 70.24386500000901
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 56.711286,
+          "total_ms": 79.96842400001469
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 97.05749,
+          "total_ms": 120.10031199997684
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 37.59336,
+          "total_ms": 60.03860600003463
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 30.17257,
+          "total_ms": 54.31447600000183
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 31.389996000000004,
+          "total_ms": 55.9999519999792
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 112.108529,
+          "total_ms": 138.8137110000116
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 49.361995,
+          "total_ms": 78.60231500001191
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 37.922169,
+          "total_ms": 61.767716000019846
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 86.38372199999999,
+          "total_ms": 115.40642300002446
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 33.851523,
+          "total_ms": 56.06338500001584
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 44.641433,
+          "total_ms": 71.04044900000872
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 36.12,
+          "total_ms": 59.01826299998447
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 32.611455,
+          "total_ms": 55.12306800000033
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 81.331417,
+          "total_ms": 102.59214499996006
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 27.243541999999998,
+          "total_ms": 51.402497000026415
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 50.789247,
+          "total_ms": 73.8023679999742
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 77.44502200000001,
+          "total_ms": 99.2838919999599
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 29.125093,
+          "total_ms": 50.88063900001316
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 50.692722,
+          "total_ms": 71.69568300002993
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 33.391264,
+          "total_ms": 56.038268000008884
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 35.093699,
+          "total_ms": 56.34251000003587
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 50.591246999999996,
+          "total_ms": 73.05546800000684
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 30.063211,
+          "total_ms": 54.103917000020374
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 78.425031,
+          "total_ms": 102.44318600001634
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 29.446844,
+          "total_ms": 50.884397000004356
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 31.712388,
+          "total_ms": 53.84890000004816
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 81.35305,
+          "total_ms": 105.43308100000104
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 43.679665,
+          "total_ms": 67.79498800000283
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 87.24813900000001,
+          "total_ms": 110.26263499996958
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 33.789465,
+          "total_ms": 58.66461199997275
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 45.584501,
+          "total_ms": 67.31263699998635
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 34.543423,
+          "total_ms": 64.1325340000094
+        }
+      ]
+    },
+    {
+      "image": "miles.ppm",
+      "input_sha256": "72d011e3fc8ab8313e2568b9dce9d24405a588397c34f9821f834fba10cd3353",
+      "case": "edges",
+      "pipeline": [
+        {
+          "filter": "gaussianBlur",
+          "params": {
+            "size": 7,
+            "sigma": 1.0
+          }
+        },
+        {
+          "filter": "sobel",
+          "params": {
+            "scale": 0.25
+          }
+        }
+      ],
+      "output_sha256": "48c9f015703bbda5898858810e3cb349970d556cfbf5414fe3d1ccabc466fc71",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 59.26613,
+          "total_ms": 87.54963100000168
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 27.811692999999998,
+          "total_ms": 54.91406700002699
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 34.66809,
+          "total_ms": 61.6619319999927
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 29.365352,
+          "total_ms": 58.37741999999935
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 34.877641000000004,
+          "total_ms": 63.23823299999276
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 49.721421,
+          "total_ms": 77.7214889999982
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 33.746931000000004,
+          "total_ms": 64.57528499998944
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 39.603978,
+          "total_ms": 73.03896799999166
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 34.467799,
+          "total_ms": 65.5208279999897
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 55.362501,
+          "total_ms": 77.89913900001011
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 23.804847,
+          "total_ms": 46.42114300003186
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 28.791977,
+          "total_ms": 56.254234999983055
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 25.95929,
+          "total_ms": 47.302609999974266
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 43.287881999999996,
+          "total_ms": 65.3929520000247
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 22.047137000000003,
+          "total_ms": 43.86336599998231
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 21.514369,
+          "total_ms": 46.73336000001882
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 23.877171999999998,
+          "total_ms": 45.992693000016516
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 42.69874,
+          "total_ms": 66.32419500004971
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 31.003619999999998,
+          "total_ms": 53.746049999972456
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 21.288137,
+          "total_ms": 43.96896500003322
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 43.316207000000006,
+          "total_ms": 69.13203900001008
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 20.600269,
+          "total_ms": 44.24488200004362
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 26.674198999999998,
+          "total_ms": 48.96196199996439
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 19.712110000000003,
+          "total_ms": 41.759796999997434
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 21.312612,
+          "total_ms": 42.2140059999947
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 42.058905,
+          "total_ms": 63.96652600000152
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 20.861336,
+          "total_ms": 41.66785500001424
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 25.507649,
+          "total_ms": 49.09139500000492
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 41.429522000000006,
+          "total_ms": 65.66446899995526
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 22.620238,
+          "total_ms": 44.82238300005292
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 32.634463000000004,
+          "total_ms": 56.17219400005524
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 24.433864,
+          "total_ms": 47.75205300001062
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 24.282064,
+          "total_ms": 45.98829299999352
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 31.007837,
+          "total_ms": 52.86559099999977
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 23.508029999999998,
+          "total_ms": 47.413069000015184
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 43.380465,
+          "total_ms": 65.73331099997404
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 29.170194,
+          "total_ms": 51.68189800002665
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 23.315897,
+          "total_ms": 47.38034300004301
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 39.896945,
+          "total_ms": 63.506266999979744
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 26.989349999999998,
+          "total_ms": 49.257037999950626
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 42.128389000000006,
+          "total_ms": 66.4090779999924
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 23.618122,
+          "total_ms": 45.615300999998
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 26.894108,
+          "total_ms": 51.99228200001471
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 20.795061,
+          "total_ms": 43.95860800002538
+        }
+      ]
+    },
+    {
+      "image": "miles.ppm",
+      "input_sha256": "72d011e3fc8ab8313e2568b9dce9d24405a588397c34f9821f834fba10cd3353",
+      "case": "median3",
+      "pipeline": [
+        {
+          "filter": "median",
+          "params": {
+            "size": 3
+          }
+        }
+      ],
+      "output_sha256": "fc91ecd6a78a000e03726e59cc871bb710370114d1a46c94079a0e10654eea56",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 51.525148,
+          "total_ms": 73.21139300000823
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 18.650334,
+          "total_ms": 43.62576500000159
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 29.005927,
+          "total_ms": 50.21779700001616
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 21.04522,
+          "total_ms": 42.37726400003794
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 29.568027,
+          "total_ms": 50.856255999974564
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 49.018978999999995,
+          "total_ms": 69.32939700004681
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 21.119011,
+          "total_ms": 43.45554000002494
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 15.363439,
+          "total_ms": 35.686050000037994
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 17.088974,
+          "total_ms": 39.87723699998469
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 49.411496,
+          "total_ms": 70.87654899999052
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 21.07932,
+          "total_ms": 41.831296999987444
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 30.110053,
+          "total_ms": 50.688872000023366
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 30.370479,
+          "total_ms": 51.6662229999838
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 48.01422,
+          "total_ms": 69.26321400004554
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 18.374417,
+          "total_ms": 39.98201199999585
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 16.079172999999997,
+          "total_ms": 37.71857699996417
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 18.3064,
+          "total_ms": 39.527161000023625
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 55.901135999999994,
+          "total_ms": 79.10583999995424
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 50.167929,
+          "total_ms": 78.06056399999761
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 20.215086,
+          "total_ms": 41.30540500000279
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 53.560241000000005,
+          "total_ms": 80.05138200002193
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 20.113794000000002,
+          "total_ms": 43.861531999993986
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 33.341489,
+          "total_ms": 55.88811800004123
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 25.450082,
+          "total_ms": 47.07225199996401
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 25.100007,
+          "total_ms": 49.276286999997865
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 104.76748900000001,
+          "total_ms": 129.8828959999696
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 26.519099,
+          "total_ms": 58.80110399999694
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 45.370642000000004,
+          "total_ms": 79.00115699999333
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 54.897109,
+          "total_ms": 82.1484420000047
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 19.260468,
+          "total_ms": 45.5958680000208
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 34.872598999999994,
+          "total_ms": 62.08845700001575
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 18.845126,
+          "total_ms": 42.630723000002035
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 21.978021000000002,
+          "total_ms": 44.89764199996671
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 31.911763000000004,
+          "total_ms": 56.113251999988734
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 19.32546,
+          "total_ms": 42.92268099999319
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 54.961459,
+          "total_ms": 76.5985709999768
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 18.112158,
+          "total_ms": 41.5111059999731
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 20.75647,
+          "total_ms": 43.14478999998528
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 49.247504,
+          "total_ms": 71.56835800003591
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 31.103812,
+          "total_ms": 52.52229799998531
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 50.603347,
+          "total_ms": 73.46888400002172
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 20.488252,
+          "total_ms": 41.80553800000553
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 33.848773,
+          "total_ms": 57.20261900000878
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 23.026046,
+          "total_ms": 52.97659899997598
+        }
+      ]
+    },
+    {
+      "image": "gato.ppm",
+      "input_sha256": "e22e10147dba0ed42518acb601c95786f4c085674130b64a72619f88be35ae17",
+      "case": "gaussian31",
+      "pipeline": [
+        {
+          "filter": "gaussianBlur",
+          "params": {
+            "size": 31,
+            "sigma": 5.0
+          }
+        }
+      ],
+      "output_sha256": "7714ac7a94abd44bf8c0cde7ea57edbed569f71e58ecc494ed8b266d43389ba9",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 372.935912,
+          "total_ms": 464.00939599999447
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 139.888596,
+          "total_ms": 262.80765999996447
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 203.699839,
+          "total_ms": 294.5627650000233
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 137.565577,
+          "total_ms": 237.53073699998595
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 264.555745,
+          "total_ms": 365.8310050000182
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 390.265787,
+          "total_ms": 524.9071029999755
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 159.72088100000002,
+          "total_ms": 259.6863159999998
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 154.276793,
+          "total_ms": 281.74784399999453
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 179.489916,
+          "total_ms": 300.571428000012
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 464.210421,
+          "total_ms": 582.3725309999759
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 146.76690200000002,
+          "total_ms": 243.92980900000794
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 286.533398,
+          "total_ms": 383.56531400000904
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 243.55296800000002,
+          "total_ms": 341.9312830000081
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 446.04958799999997,
+          "total_ms": 543.9163109999754
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 160.45201500000002,
+          "total_ms": 264.0641360000018
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 126.550626,
+          "total_ms": 247.10707000002685
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 117.551884,
+          "total_ms": 209.89458600001853
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 389.632919,
+          "total_ms": 484.67410699998936
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 211.90868700000001,
+          "total_ms": 308.6569860000168
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 158.912472,
+          "total_ms": 251.24096600001167
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 391.453329,
+          "total_ms": 492.0126719999871
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 143.347917,
+          "total_ms": 238.65924599999744
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 237.05022,
+          "total_ms": 331.3193900000897
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 141.660331,
+          "total_ms": 240.6742639999493
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 154.836785,
+          "total_ms": 250.87943200003338
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 351.005192,
+          "total_ms": 440.75684199992793
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 115.001164,
+          "total_ms": 203.61403799995514
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 207.568542,
+          "total_ms": 295.6281149999995
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 351.08457500000003,
+          "total_ms": 437.92681399997946
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 107.602558,
+          "total_ms": 201.71626199999082
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 255.45644499999997,
+          "total_ms": 351.84559200001786
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 158.04869599999998,
+          "total_ms": 263.63394400004836
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 139.137203,
+          "total_ms": 232.20297299997128
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 229.78269600000002,
+          "total_ms": 326.7036030000554
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 156.353228,
+          "total_ms": 308.83967800002665
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 416.818619,
+          "total_ms": 534.6376200000122
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 140.25801399999997,
+          "total_ms": 293.81137199993645
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 171.70080900000002,
+          "total_ms": 290.3247350000129
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 379.558285,
+          "total_ms": 473.3879139999999
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 197.317449,
+          "total_ms": 289.9175520000199
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 367.079599,
+          "total_ms": 463.67178799994235
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 147.868737,
+          "total_ms": 240.83944800008794
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 227.270936,
+          "total_ms": 320.77578899998116
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 113.268205,
+          "total_ms": 204.70725600000605
+        }
+      ]
+    },
+    {
+      "image": "gato.ppm",
+      "input_sha256": "e22e10147dba0ed42518acb601c95786f4c085674130b64a72619f88be35ae17",
+      "case": "edges",
+      "pipeline": [
+        {
+          "filter": "gaussianBlur",
+          "params": {
+            "size": 7,
+            "sigma": 1.0
+          }
+        },
+        {
+          "filter": "sobel",
+          "params": {
+            "scale": 0.25
+          }
+        }
+      ],
+      "output_sha256": "bed30e416f2e40b2ac3da8fab4b6e18c5e470ed9604ea9bcfeb1bae3beaddaa9",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 181.99626899999998,
+          "total_ms": 275.0592879999658
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 79.814607,
+          "total_ms": 171.36265099998127
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 107.995809,
+          "total_ms": 198.27234199999566
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 92.584152,
+          "total_ms": 186.34081400000468
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 111.482445,
+          "total_ms": 202.50166199991781
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 194.12561300000002,
+          "total_ms": 285.1114640000105
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 96.768556,
+          "total_ms": 191.0911689999466
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 104.19117999999999,
+          "total_ms": 204.45288099995196
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 92.787286,
+          "total_ms": 200.99878599990006
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 217.357543,
+          "total_ms": 322.7789820000453
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 98.82225799999999,
+          "total_ms": 210.06572800001777
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 113.376188,
+          "total_ms": 209.84517799990954
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 128.511652,
+          "total_ms": 227.9877690000376
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 260.08524900000003,
+          "total_ms": 405.37512499997774
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 98.593092,
+          "total_ms": 222.51883899991753
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 92.13095200000001,
+          "total_ms": 206.05998200005615
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 91.844035,
+          "total_ms": 194.26613799998904
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 205.047798,
+          "total_ms": 308.47823600004176
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 151.276265,
+          "total_ms": 255.4278449999856
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 95.51153,
+          "total_ms": 195.61730600003102
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 182.624644,
+          "total_ms": 273.4859189999952
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 79.437857,
+          "total_ms": 180.23782600005234
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 110.25172699999999,
+          "total_ms": 202.87456300002304
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 99.331559,
+          "total_ms": 191.9369770000685
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 95.952264,
+          "total_ms": 187.47143200005212
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 194.519414,
+          "total_ms": 290.91946899995946
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 85.760662,
+          "total_ms": 180.32023399996433
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 123.620772,
+          "total_ms": 214.09209800003737
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 186.78842300000002,
+          "total_ms": 278.34499099992627
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 77.948822,
+          "total_ms": 177.7903229999538
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 110.906869,
+          "total_ms": 201.97797100001935
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 88.439348,
+          "total_ms": 182.37540199993418
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 88.448881,
+          "total_ms": 178.77519099999972
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 105.170823,
+          "total_ms": 196.31443100001889
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 73.70437700000001,
+          "total_ms": 164.75283599993418
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 182.30931,
+          "total_ms": 269.9517080000078
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 82.742535,
+          "total_ms": 172.67843500007984
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 87.037855,
+          "total_ms": 176.90271299989035
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 186.89934,
+          "total_ms": 275.33538900001986
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 105.847415,
+          "total_ms": 195.2508230000376
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 177.793164,
+          "total_ms": 265.98318000003474
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 87.241448,
+          "total_ms": 176.2983549999717
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 104.29485500000001,
+          "total_ms": 194.28978799999186
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 79.590665,
+          "total_ms": 169.4648730000381
+        }
+      ]
+    },
+    {
+      "image": "gato.ppm",
+      "input_sha256": "e22e10147dba0ed42518acb601c95786f4c085674130b64a72619f88be35ae17",
+      "case": "median3",
+      "pipeline": [
+        {
+          "filter": "median",
+          "params": {
+            "size": 3
+          }
+        }
+      ],
+      "output_sha256": "43f1315005331a7baca1e9171ba4b48306957861660298b1c155b97143750dd6",
+      "samples": [
+        {
+          "round": 1,
+          "threads": 1,
+          "filter_ms": 296.56834100000003,
+          "total_ms": 382.751221000035
+        },
+        {
+          "round": 1,
+          "threads": 8,
+          "filter_ms": 72.72904199999999,
+          "total_ms": 161.6143500000362
+        },
+        {
+          "round": 1,
+          "threads": 2,
+          "filter_ms": 158.261821,
+          "total_ms": 247.92052099996909
+        },
+        {
+          "round": 1,
+          "threads": 4,
+          "filter_ms": 101.702152,
+          "total_ms": 189.40935900002387
+        },
+        {
+          "round": 2,
+          "threads": 2,
+          "filter_ms": 180.57387599999998,
+          "total_ms": 270.1861920000965
+        },
+        {
+          "round": 2,
+          "threads": 1,
+          "filter_ms": 299.857619,
+          "total_ms": 388.8435769999887
+        },
+        {
+          "round": 2,
+          "threads": 4,
+          "filter_ms": 106.02158200000001,
+          "total_ms": 195.79468200004158
+        },
+        {
+          "round": 2,
+          "threads": 8,
+          "filter_ms": 80.623108,
+          "total_ms": 170.97205799996118
+        },
+        {
+          "round": 3,
+          "threads": 8,
+          "filter_ms": 78.326856,
+          "total_ms": 167.51310600000124
+        },
+        {
+          "round": 3,
+          "threads": 1,
+          "filter_ms": 297.33265800000004,
+          "total_ms": 386.2504159999389
+        },
+        {
+          "round": 3,
+          "threads": 4,
+          "filter_ms": 106.219582,
+          "total_ms": 194.45671400001174
+        },
+        {
+          "round": 3,
+          "threads": 2,
+          "filter_ms": 169.332323,
+          "total_ms": 257.8024719999803
+        },
+        {
+          "round": 4,
+          "threads": 2,
+          "filter_ms": 174.73186199999998,
+          "total_ms": 263.63889399999607
+        },
+        {
+          "round": 4,
+          "threads": 1,
+          "filter_ms": 298.062601,
+          "total_ms": 384.58015599997
+        },
+        {
+          "round": 4,
+          "threads": 4,
+          "filter_ms": 111.08067000000001,
+          "total_ms": 200.1787350000086
+        },
+        {
+          "round": 4,
+          "threads": 8,
+          "filter_ms": 83.031011,
+          "total_ms": 170.20764900007634
+        },
+        {
+          "round": 5,
+          "threads": 8,
+          "filter_ms": 69.86464000000001,
+          "total_ms": 156.78855399994518
+        },
+        {
+          "round": 5,
+          "threads": 1,
+          "filter_ms": 301.40752100000003,
+          "total_ms": 388.7278009999591
+        },
+        {
+          "round": 5,
+          "threads": 2,
+          "filter_ms": 161.933991,
+          "total_ms": 252.3394999999482
+        },
+        {
+          "round": 5,
+          "threads": 4,
+          "filter_ms": 108.76636,
+          "total_ms": 202.6508050000757
+        },
+        {
+          "round": 6,
+          "threads": 1,
+          "filter_ms": 299.20816099999996,
+          "total_ms": 390.9578699999656
+        },
+        {
+          "round": 6,
+          "threads": 8,
+          "filter_ms": 91.568943,
+          "total_ms": 181.3539589999209
+        },
+        {
+          "round": 6,
+          "threads": 2,
+          "filter_ms": 161.265283,
+          "total_ms": 252.800126000011
+        },
+        {
+          "round": 6,
+          "threads": 4,
+          "filter_ms": 107.75445,
+          "total_ms": 196.35210699993877
+        },
+        {
+          "round": 7,
+          "threads": 4,
+          "filter_ms": 104.05533,
+          "total_ms": 192.08859500008657
+        },
+        {
+          "round": 7,
+          "threads": 1,
+          "filter_ms": 298.103484,
+          "total_ms": 386.1036570000351
+        },
+        {
+          "round": 7,
+          "threads": 8,
+          "filter_ms": 86.273538,
+          "total_ms": 174.5483449999483
+        },
+        {
+          "round": 7,
+          "threads": 2,
+          "filter_ms": 180.2733,
+          "total_ms": 269.60841599998275
+        },
+        {
+          "round": 8,
+          "threads": 1,
+          "filter_ms": 302.25048799999996,
+          "total_ms": 390.38119500003177
+        },
+        {
+          "round": 8,
+          "threads": 8,
+          "filter_ms": 83.829978,
+          "total_ms": 191.45820200003527
+        },
+        {
+          "round": 8,
+          "threads": 2,
+          "filter_ms": 162.127042,
+          "total_ms": 256.67249599996467
+        },
+        {
+          "round": 8,
+          "threads": 4,
+          "filter_ms": 108.401801,
+          "total_ms": 198.28545000007125
+        },
+        {
+          "round": 9,
+          "threads": 4,
+          "filter_ms": 108.352301,
+          "total_ms": 197.21854099998382
+        },
+        {
+          "round": 9,
+          "threads": 2,
+          "filter_ms": 184.73243,
+          "total_ms": 278.1085819999589
+        },
+        {
+          "round": 9,
+          "threads": 8,
+          "filter_ms": 89.458316,
+          "total_ms": 180.97170999999435
+        },
+        {
+          "round": 9,
+          "threads": 1,
+          "filter_ms": 311.651922,
+          "total_ms": 403.534640000089
+        },
+        {
+          "round": 10,
+          "threads": 8,
+          "filter_ms": 82.678277,
+          "total_ms": 180.25240099996154
+        },
+        {
+          "round": 10,
+          "threads": 4,
+          "filter_ms": 102.925629,
+          "total_ms": 191.17165200009367
+        },
+        {
+          "round": 10,
+          "threads": 1,
+          "filter_ms": 299.866878,
+          "total_ms": 388.5322759999781
+        },
+        {
+          "round": 10,
+          "threads": 2,
+          "filter_ms": 172.538368,
+          "total_ms": 265.23692000000665
+        },
+        {
+          "round": 11,
+          "threads": 1,
+          "filter_ms": 306.681384,
+          "total_ms": 397.7275519999921
+        },
+        {
+          "round": 11,
+          "threads": 4,
+          "filter_ms": 106.378165,
+          "total_ms": 199.45282699995914
+        },
+        {
+          "round": 11,
+          "threads": 2,
+          "filter_ms": 183.08976099999998,
+          "total_ms": 273.3126699999957
+        },
+        {
+          "round": 11,
+          "threads": 8,
+          "filter_ms": 71.623817,
+          "total_ms": 160.18975700001192
+        }
+      ]
+    }
+  ]
+}

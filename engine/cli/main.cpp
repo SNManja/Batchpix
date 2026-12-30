@@ -1,3 +1,5 @@
+#include <charconv>
+#include "execution/parallel_for_rows.hpp"
 #include <stdio.h>
 #include <vector>
 #include <string.h>
@@ -22,10 +24,29 @@ void testFilterRegistry() {
 int main(const int argc, const char* argv[])
 {
 
-    if(argc == 1){
+    const bool configureThreads = argc > 1 && std::string(argv[1]) == "--threads";
+    if (configureThreads) {
+        const std::string value = argc == 3 ? argv[2] : "";
+        if (value != "auto") {
+            int count = 0;
+            const auto end = value.data() + value.size();
+            const auto result = std::from_chars(value.data(), end, count);
+            if (result.ec != std::errc{} || result.ptr != end ||
+                count < 1 || count > execution::defaultThreads()) {
+                fprintf(stderr, "Usage: imgengine --threads auto|1..%d\n", execution::defaultThreads());
+                return 1;
+            }
+            execution::rowThreads = count;
+        }
+    }
+    if (argc == 1 || configureThreads) {
         // Defaults to json config
         try {
-            batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
+            const double seconds = batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
+            if (configureThreads) {
+                printf("Row thread limit: %d\nFilter seconds: %.9f\n",
+                       execution::rowThreads ? execution::rowThreads : execution::defaultThreads(), seconds);
+            }
         } catch (const std::exception& error) {
             fprintf(stderr, "%s\n", error.what());
             return 1;
