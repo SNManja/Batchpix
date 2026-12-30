@@ -4,6 +4,8 @@
 
 This study asks when to suggest switching off automatic batch processing. It uses the [production scheduler](../../frontend/src/engine/BatchScheduler.ts) and separately drives the [Live preview switch](../../frontend/src/components/Pipeline/PipelinePanel.tsx) in the demo. It does not change the application.
 
+The [WASM file handle study](../wasm-file-handles/README.md) reuses the batch runner to compare memory and processing time before and after the file handle fix. The editor measurements here cover the original full-batch mode, now called **Auto Process**.
+
 ## How to read the results
 
 A practical starting point is a dismissible suggestion after two consecutive automatic batches at or above one second each. This excludes the 350 ms timer. On this machine the same single inversion already took 1.44 s on one 4K JPEG. For five 720p JPEGs, one inversion still fit within one second. Manual processing remains the user's choice.

@@ -329,6 +329,18 @@ The [benchmark suite](benchmarks/README.md) covers processing, interactive editi
 
 ### Memory management
 
+Removing a redundant file open in the WASM engine eliminated one leaked file handle per output. Across 27 runs with the fix, the open file count stayed constant. For batches of 100 images at 1280 × 720 with Invert, median peak browser memory **above the warmed-up baseline** fell by 30–41%. Median processing times changed by less than 3% in either direction.
+
+| Format | Before | After |
+|---|---:|---:|
+| JPEG | 82.3 MiB | 57.9 MiB |
+| PNG | 430.1 MiB | 255.6 MiB |
+| PPM | 600.5 MiB | 352.6 MiB |
+
+[WASM file handle study](benchmarks/wasm-file-handles/README.md) · [Raw measurements](benchmarks/wasm-file-handles/results.jsonl)
+
+### Earlier comparison of batch processing strategies
+
 For 100 copies of the same PPM image, processing one image at a time reduced median peak browser memory (PSS) from **583.3 to 430.5 MiB** (26.2%). Loading and processing took 4.433 seconds, down from 8.218 seconds. For 100 JPEGs the same operation took 9.06 seconds, up from 8.92 seconds.
 
 [Read the paper](benchmarks/memory-management-improvements/batchpix.pdf) · [Method and results](benchmarks/memory-management-improvements/README.md)

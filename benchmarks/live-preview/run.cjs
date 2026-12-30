@@ -33,6 +33,7 @@ async function pss(cdp) {
 
 async function setup() {
   const engine = await bench.initEngine(), memfs = new bench.MemfsAccessor(engine);
+  window.handles = () => engine.FS.streams.filter(Boolean).length;
   const photo = await createImageBitmap(await (await fetch('/photo')).blob());
   let metrics, previous;
   const now = () => performance.now();
@@ -165,4 +166,5 @@ async function main() {
     }
   } finally { await browser.close() }
 }
-main().catch(e => { console.error(e); process.exitCode = 1 });
+module.exports = { bundle, setup, pss };
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1 });

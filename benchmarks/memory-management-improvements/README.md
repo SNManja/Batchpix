@@ -4,6 +4,8 @@
 
 The study compares production builds of `df91d0a` (baseline) and `9db0ab2` (revised). The paper is a project technical report. The measurements describe these builds, browser and workloads.
 
+The [later WASM file handle study](../wasm-file-handles/README.md) measures the effect of closing output files on different workloads. It reports peak PSS above a warmed-up baseline. This paper reports total peak PSS.
+
 ## Typeset the paper
 
 Upload `batchpix-overleaf.zip` as a new Overleaf project and select pdfLaTeX. The only required files are `main.tex` and `results.tex`. Both diagrams use TikZ and references are inline. From this directory, a local equivalent is
