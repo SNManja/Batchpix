@@ -54,7 +54,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	const paths = Object.keys(first);
 	const session = paths[0].split("/")[0];
 	const expected = ["bridge_out.png", "bridge_out.jpg", "stats/bridge_out.png_stats.json",
-		"stats/bridge_out.jpg_stats.json", "stats/bridge_out.png_greyscale.png", "stats/bridge_out.jpg_greyscale.png"];
+		"stats/bridge_out.jpg_stats.json"];
 	assert.deepEqual(paths.sort(), expected.map(name => session + "/" + name).sort());
 	assert.ok(Object.values(first).every(size => size > 0));
 	await pipeline("invalid-filter");
@@ -143,7 +143,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		return text;
 	}), "original");
 	assert.deepEqual(await list(page), first);
-	// Exercise the same processed JPEG, PNG, histograms and JSON through both exporters.
+	// Exercise the same processed JPEG, PNG and histogram JSON through both exporters.
 	await page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
 		window.showDirectoryPicker = () => root.getDirectoryHandle("folder-export", { create: true });
@@ -167,7 +167,7 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 		assert.deepEqual(bytes, Buffer.from(exported));
 		if (name.endsWith(".json")) assert.ok(JSON.parse(bytes).greyscale);
 	}
-	await t.diagnostic("Rejected pipeline and quota failure retained the previous images, JSON and histograms");
+	await t.diagnostic("Rejected pipeline and quota failure retained the previous images and histogram JSON");
 	await page.evaluate(() => {
 		const root = navigator.storage.getDirectory;
 		navigator.storage.getDirectory = () => {
@@ -180,12 +180,12 @@ test("OPFS commits complete batches, isolates tabs and rolls back failed writes"
 	assert.deepEqual(await list(page), first);
 	await pipeline("bnw");
 	const second = await list(page);
-	assert.equal(Object.keys(second).length, 6);
+	assert.equal(Object.keys(second).length, 4);
 	assert.ok(Object.keys(second).every(path => !path.startsWith(session)));
 	await click("Remove bridge.jpg");
 	await page.locator('.thumb[title="bridge.jpg"]').waitFor({ state: "detached" });
 	const remaining = await list(page);
-	assert.equal(Object.keys(remaining).length, 3);
+	assert.equal(Object.keys(remaining).length, 2);
 	assert.ok(Object.keys(remaining).every(path => path.includes("bridge_out.png")));
 	const other = await context.newPage();
 	await other.goto(url);

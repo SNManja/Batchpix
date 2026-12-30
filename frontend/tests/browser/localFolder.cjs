@@ -93,10 +93,10 @@ test("Local folder checks destinations and applies all three conflict policies t
 	assert.equal(await page.locator(".thumb").count(), 2);
 	assert.equal(await button("Download").count(), 0);
 	await click("JSON");
-	async function edit(pipeline) {
+	async function edit(pipeline, statistics) {
 		await page.locator(".cm-content").click();
 		await page.keyboard.press("ControlOrMeta+a");
-		await page.keyboard.insertText(JSON.stringify({ pipeline, output_extension: "png" }));
+		await page.keyboard.insertText(JSON.stringify({ pipeline, output_extension: "png", statistics }));
 	}
 	const idle = () =>
 		page.waitForFunction(() => !document.querySelector(".batch-panel .panel-toolbar button").disabled);
@@ -190,12 +190,29 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await page.evaluate(() => put(input, "new.png", png));
 	await click("Refresh");
 	await button("new.png").waitFor();
+	const stats = { histograms: { greyscale: true }, descriptive: { channels: ["greyscale"] } };
+	await edit([{ filter: "invert" }], stats);
+	await click("Process");
+	await idle();
+	assert.ok((await list()).includes("new.png"));
+	await click("Remove new.png");
+	await policy("rename");
+	await edit([], stats);
 	await click("Process");
 	await idle();
 	const saved = await list();
-	assert.ok(saved.includes("new.png"));
-	await click("Remove new.png");
-	await policy("rename");
+	await click("Analysis");
+	const mean = page.locator(".analysis-metrics dd").first();
+	await mean.waitFor();
+	assert.equal(await mean.textContent(), "0");
+	const files = await page.evaluate(async () => {
+		const dir = await output.getDirectoryHandle("stats");
+		const names = [];
+		for await (const name of dir.keys()) names.push(name);
+		return names;
+	});
+	assert.equal(files.length, 5);
+	assert.ok(files.every(path => path.endsWith(".json")));
 	assert.equal(await button("new.png").count(), 0);
 	assert.equal(await page.locator(".thumb").count(), 2);
 	await click("Image source");
@@ -210,6 +227,9 @@ test("Local folder checks destinations and applies all three conflict policies t
 	assert.equal(await page.locator(".thumb").count(), 2);
 	assert.equal(await page.locator(".thumb[aria-pressed=true]").innerText(), selected);
 	await page.locator('img[alt$=" processed"]').waitFor();
+	await click("Analysis");
+	await mean.waitFor();
+	assert.equal(await mean.textContent(), "0");
 	await page.evaluate(async () => {
 		window.output = await (await navigator.storage.getDirectory()).getDirectoryHandle("Edited");
 	});
@@ -221,7 +241,7 @@ test("Local folder checks destinations and applies all three conflict policies t
 	await click("Upload files");
 	await button("Download").waitFor();
 	assert.deepEqual((await readWorkspace(page)).source, { mode: "upload", files: [], selectedImageId: null });
-	assert.match(await page.locator(".cm-content").innerText(), /invert/);
+	assert.deepEqual(JSON.parse(await page.locator(".cm-content").innerText()), { pipeline: [], output_extension: "png", statistics: stats });
 	assert.deepEqual(errors, []);
 });
 

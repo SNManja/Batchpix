@@ -11,6 +11,7 @@ export type ImageItem = {
 	original: PreviewSource;
 	processedName: string | null;
 	processed: PreviewSource | null;
+	statistics?: FileSystemFileHandle;
 };
 
 export type PipelineStep = {

@@ -15,7 +15,12 @@ export class OutputStorage {
 	}
 
 	async save(outputs: Iterable<OutputFile>) {
-		for (const output of outputs) await this.write(output);
+		let statistics: FileSystemFileHandle | undefined;
+		for (const output of outputs) {
+			const handle = await this.write(output);
+			if (output.stats && output.name.endsWith("_stats.json")) statistics = handle;
+		}
+		return statistics;
 	}
 
 	private async write({ name, stats, bytes }: OutputFile) {
@@ -31,6 +36,7 @@ export class OutputStorage {
 			throw error;
 		}
 		this.files.set(stats ? "stats/" + name : name, handle);
+		return handle;
 	}
 
 	image(name: string) {

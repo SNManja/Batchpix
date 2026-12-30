@@ -221,7 +221,7 @@ export default function ImagePanel({
 				</div>
 
 				{selectedImage ? (
-					<ImageViewer imagePresentation={selectedImage}
+					<ImageViewer mobile={mobile} imagePresentation={selectedImage}
 						preview={preview?.imageId === selectedImage.id ? preview.result : null}
 						discardPreview={discardPreview} engineStatus={engineStatus}
 						onNavigate={mobile && images.length > 1 ? navigate : undefined} />

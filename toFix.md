@@ -57,8 +57,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [x] **Config en Friendly.** Siempre queda abierta una de las dos secciones, Pipeline o Config. Config permite elegir los histogramas que se exportan junto con las estadísticas.
   - **Verificado en Chromium con WASM local.** [config.cjs](frontend/tests/browser/config.cjs) comprobó el cambio de sección en escritorio y móvil y los datos de Greyscale y Red en el JSON del ZIP.
 
-- [ ] **Visualización de histogramas y estadísticas en Friendly.** Mostrar los gráficos y las métricas de la imagen seleccionada junto al resultado. Reutilizar los archivos que ya gestiona el frontend.
-  - **Prueba.** Procesar dos imágenes con histogramas RGB y estadísticas, alternar entre ambas y comparar lo mostrado con los PNG y JSON exportados en ZIP y carpeta. Desactivar las opciones y reprocesar para comprobar que desaparezcan los datos anteriores.
+- [x] **Visualización de histogramas y estadísticas en Friendly.** Analysis lee el JSON de la imagen procesada seleccionada. La web genera los gráficos bajo demanda y exporta únicamente datos de análisis en JSON.
+  - **Verificado en Chromium con WASM local.** [analysis.cjs](frontend/tests/browser/analysis.cjs) alternó dos imágenes, contrastó sus medias y un intervalo del histograma con el ZIP, probó móvil y comprobó la limpieza al reprocesar. [opfs.cjs](frontend/tests/browser/opfs.cjs) comparó ZIP y carpeta. [localFolder.cjs](frontend/tests/browser/localFolder.cjs) recuperó los datos de una copia numerada tras recargar.
 
 - [x] **10 · Ayuda de filtros.** El botón **?** abre la referencia del registro WASM con búsqueda, categorías, tipos, valores iniciales y restricciones. **Copy JSON** copia un único paso con `filter` y `params`.
   - **Verificado en `f92c55b`.** Chromium con WASM real y portapapeles simulado. Se comprobaron 15 filtros, 52 parámetros, los cuatro bordes de `blur`, el array RGB de `alphaBlending`, la búsqueda sin resultados y el cierre con Escape conservando el JSON. Se revisó el ancho móvil.

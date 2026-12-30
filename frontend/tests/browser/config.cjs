@@ -73,7 +73,7 @@ test("Config and Pipeline share the editor and export named statistics", async t
 	for (const [name, bins] of Object.entries(counts)) {
 		assert.equal(bins.length, 256);
 		assert.equal(bins.reduce((sum, n) => sum + n, 0), 1);
-		assert.ok(all.file("stats/new_photo_final.png_" + name + ".png"));
+		assert.equal(all.file("stats/new_photo_final.png_" + name + ".png"), null);
 	}
 	await page.getByLabel("Descriptive metrics").check();
 	const metrics = page.getByRole("group", { name: "Metric channels" });

@@ -39,7 +39,10 @@ void exportAnalysis(const analysis::Result& result, const std::string& outputDir
         if (result.descriptive[i]) document["descriptive"][name] = metricsJson(*result.descriptive[i]);
         if (!result.computed.histograms[i]) continue;
         const auto& bins = result.histograms[i];
+#ifndef __EMSCRIPTEN__
+        // The browser draws only the selected result from the JSON counts.
         graphicHistogram(bins, (dir / (outputName + "_" + name + ".png")).string());
+#endif
         document[name] = bins;
     }
     saveJson(document, (dir / (outputName + "_stats.json")).string());

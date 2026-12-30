@@ -70,7 +70,10 @@ export function useEditorPersistence(initial: EditorSettings, text: string, adva
 
 export function useSourcePersistence(source: Source, images: ImageItem[], selectedImageId: string | null, showToast: ShowToast, processing: boolean) {
 	const batch = useMemo(() => source.mode === "folder"
-		? { ...strategies.folder.save(source.session), entries: images.map(item => ({ id: item.id, result: item.processed ? item.processedName : null })) }
+		? { ...strategies.folder.save(source.session), entries: images.map(item => ({
+			id: item.id, result: item.processed ? item.processedName : null,
+			...(item.statistics && { statistics: item.statistics.name }),
+		})) }
 		: strategies.upload.save(images), [source, images]);
 	const snapshot = useMemo(() => ({ ...batch, selectedImageId }), [batch, selectedImageId]);
 	// An empty viewer at startup does not mean the user cleared the saved batch.

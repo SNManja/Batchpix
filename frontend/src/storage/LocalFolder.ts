@@ -144,7 +144,7 @@ export class FolderResults {
 				}
 				return handle;
 			});
-			if (!stats) files.set(name, handle);
+			files.set(path, handle);
 		}
 		return files;
 	}

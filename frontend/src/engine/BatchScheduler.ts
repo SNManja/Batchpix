@@ -70,7 +70,7 @@ async function execute({
 			throw new StorageError(error instanceof Error ? error.message : String(error));
 		}
 		const items = images.map<ImageItem>((image, index) => ({
-			...image, processedName: outputs[index], processed: null,
+			...image, processedName: outputs[index], processed: null, statistics: undefined,
 		}));
 		onProgress?.(items.slice(), 0);
 		for (const [index, image] of items.entries()) {
@@ -91,11 +91,12 @@ async function execute({
 					items[index] = {
 						...image,
 						processedName: processed.name,
+						statistics: files.get("stats/" + outputs[index] + "_stats.json"),
 						processed: { name: processed.name, getFile: () => processed.getFile() },
 					};
 				} else if (storage) {
-					await storage.save(memfs.outputs());
-					items[index] = { ...image, processed: storage.image(outputs[index]) };
+					const statistics = await storage.save(memfs.outputs());
+					items[index] = { ...image, statistics, processed: storage.image(outputs[index]) };
 				}
 			} finally {
 				memfs.clearTemporaryFiles();

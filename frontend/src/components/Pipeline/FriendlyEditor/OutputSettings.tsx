@@ -66,7 +66,7 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				<label><input type="checkbox" checked={plots.length > 0} onChange={e =>
 					updatePlots(e.target.checked ? ["greyscale"] : [])} />
 					{schema.properties.histograms.title}</label>
-				<p>Save a PNG chart and pixel counts for each selected channel.</p>
+				<p>View charts in Analysis and save pixel counts in stats/*.json.</p>
 				{plots.length > 0 && <ChannelOptions label="Histogram channels" selected={plots} onChange={updatePlots} />}
 				<label className="metrics-toggle"><input type="checkbox" checked={metrics.length > 0} onChange={e =>
 					updateMetrics(e.target.checked ? ["greyscale"] : [])} />

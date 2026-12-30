@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import type { EngineStatus, ImageItem } from "../../types";
+import { AnalysisPanel } from "../../features/analysis/AnalysisPanel";
 import ImageSlot from "./ImageSlot";
 import "./ImageViewer.css";
 
 type ImageViewerProps = {
+	mobile: boolean;
 	imagePresentation: ImageItem;
 	preview: ImageItem["processed"];
 	discardPreview: () => void;
@@ -24,7 +26,7 @@ function PreviewTitle({ label, path, discard }: { label: string; path?: string |
 }
 
 export function ImageViewer({
-	imagePresentation, preview, discardPreview,
+	mobile, imagePresentation, preview, discardPreview,
 	onNavigate,
 	engineStatus,
 }: ImageViewerProps) {
@@ -105,6 +107,8 @@ export function ImageViewer({
 					/>
 				</div>
 			</div>
+			<AnalysisPanel source={imagePresentation.statistics} name={processedName}
+				temporary={!!preview} originalOnly={mobile && !showResult && !!processed} />
 		</div>
 	);
 }

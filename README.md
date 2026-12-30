@@ -306,7 +306,7 @@ For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and
 
 ### Reading an image summary
 
-In **Friendly → Config**, turn on **Descriptive metrics** and leave **Greyscale** selected to compare overall brightness and contrast across a batch. Process the images and open `stats/portrait_soft.png_stats.json` for the example above. **Histograms** independently adds charts and raw counts. Both options are off by default for a new document.
+In **Friendly → Config**, turn on **Descriptive metrics** and leave **Greyscale** selected to compare overall brightness and contrast across a batch. Process the images and open `stats/portrait_soft.png_stats.json` for the example above. **Histograms** saves the 256 counts per channel in the same JSON. In the web app, open **Analysis** below the viewer to draw the selected processed image’s chart and inspect metrics. Select Red, Green and Blue to enable an RGB overlay. Hover or use the arrow keys to inspect a level. Linear and Log adjust the vertical scale. The web app draws charts on demand and exports only the JSON alongside each result. The CLI still exports PNG plots. Both options are off by default for a new document.
 
 Under `descriptive.greyscale`, start with `median` for typical brightness on a scale from 0 (black) to 255 (white). A higher `stdDeviation` means the tones are more spread out. Neither number alone tells you whether the photo looks good. The summary describes the processed pixels before file compression.
 
@@ -338,7 +338,7 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 ### Additional features
 
-- **Histogram analysis.** Request grayscale, red, green, blue, intensity, value or chroma histograms. The engine exports 256-bin counts and plots for each selected histogram.
+- **Histogram analysis.** Request grayscale, red, green, blue, intensity, value or chroma histograms. The web viewer plots the 256-bin counts on demand. The CLI also writes PNG charts.
 - **Progress and timing.** The CLI reports each file as it runs and prints the total elapsed time for the batch.
 
 ## Performance

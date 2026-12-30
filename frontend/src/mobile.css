@@ -36,6 +36,16 @@
 		font: 600 13px system-ui;
 		box-shadow: 0 3px 14px #0005;
 	}
+	@media (orientation: portrait), (min-height: 501px) {
+		.workspace:has(.analysis-toggle[aria-expanded="true"]) .pipeline-launcher {
+			top: 30%;
+		}
+		.workspace:has(.analysis-panel[data-large="true"] .analysis-toggle[aria-expanded="true"]) .pipeline-launcher {
+			top: 105px;
+			writing-mode: horizontal-tb;
+			padding: 8px 10px;
+		}
+	}
 	#pipeline-panel {
 		position: fixed;
 		inset: 0;
