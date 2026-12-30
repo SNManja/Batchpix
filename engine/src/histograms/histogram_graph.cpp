@@ -3,7 +3,7 @@
 #include "histograms/histogram.hpp"
 #include <string>
 
-void graphicHistogram(histogram& hist, std::string name){
+void graphicHistogram(histogram& hist, std::string histPath){
     const int imgHeight = 768;
     const int imgWidth = 768;
 
@@ -48,7 +48,6 @@ void graphicHistogram(histogram& hist, std::string name){
             }
         }
     }
-    std::string histPath = "./output/stats/" + name + ".png";
 
     image<float> floatImg = img;
     write_image(floatImg, histPath.c_str());

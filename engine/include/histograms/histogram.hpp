@@ -29,6 +29,6 @@ histogram redChannelHistogram(const image<unsigned char>& img);
 histogram greenChannelHistogram(const image<unsigned char>& img);
 histogram blueChannelHistogram(const image<unsigned char>& img);
 
-void graphicHistogram(histogram& hist, std::string name);
+void graphicHistogram(histogram& hist, std::string histPath);
 
 double averageOpticalDensity(const histogram& h); // TODO
