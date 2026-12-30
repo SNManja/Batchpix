@@ -12,12 +12,6 @@
 #include "stb_image_write.h"
 
 void write_image(image<float>& img, std::string output_path) {
-    FILE* f = fopen(output_path.c_str(), "wb");
-    if (!f) {
-        perror("Error opening output file");
-        return;
-    }
-
     size_t dotPos = output_path.find_last_of(".");
     if (dotPos == std::string::npos) return;
     std::string ext = output_path.substr(dotPos + 1);
