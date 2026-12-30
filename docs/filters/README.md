@@ -1,6 +1,8 @@
 # Batchpix filter guide
 
-Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, then **Process**. Turn on **Live preview** to repeat processing after edits. It runs the entire batch. **Help** accepts the visible label and the case-sensitive JSON identifier. Paste any complete example below into **JSON** and switch back to Friendly to explore its controls.
+Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, then **Preview** to see a temporary result for the selected image or **Process** to process the entire batch. For automatic updates, select **Live Preview** to refresh the temporary preview after edits or when switching images, or select **Auto Process** to process the entire batch after edits. Turn on the switch to enable the selected mode. Previews are excluded from downloads; batch results are available for export. See [Preview and Process](../../README.md#preview-and-process) for details.
+
+**Help** accepts the visible label and the case-sensitive JSON identifier. Paste any complete example below into **JSON** and switch back to Friendly to explore its controls.
 
 | I want to… | Start here |
 |---|---|

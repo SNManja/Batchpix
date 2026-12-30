@@ -97,7 +97,7 @@ The first image is selected automatically. Use **←** and **→** on desktop or
 | **Process** | Click the button | Processes every image and saves the batch results. |
 | **Auto Process** | Edit the pipeline | Runs the whole batch. Switching photos alone never starts a batch. |
 
-The selector chooses the automatic action. The switch turns it on or off. New workspaces start with **Live Preview** selected and automation off. Both automatic modes wait 350 ms after the last change. Hover over a control or focus it with the keyboard for details.
+The selector chooses between **Live Preview** for a temporary result on the selected image and **Auto Process** for results across the entire batch. The switch turns the selected automatic action on or off. New workspaces start with **Live Preview** selected and automation off. Both automatic modes wait 350 ms after the last change. Hover over a control or focus it with the keyboard for details.
 
 A preview is excluded from downloads and never writes to your output folder. Choose **×**, change photos or start **Process** to discard it. If you already processed the photo, dismissing the preview reveals the previous result. Reopening a workspace does not start processing.
 

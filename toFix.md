@@ -16,7 +16,6 @@ Pendientes de exportación
   - Verificado en Chromium sobre la revisión local basada en `f86feaa`. [La prueba](frontend/tests/browser/orientation.cjs) compara dimensiones y esquinas de 16 conversiones a PNG sin filtros y verifica dos salidas verticales con Invert en directorios aislados.
 
 - [ ] Evaluar alternativas para navegadores sin `showSaveFilePicker`.
-- [ ] [Validar la exportación a carpeta con el selector nativo](docs/exportacion-a-carpeta.md). Implementada en `feature/folder-export`. En Chromium con selector simulado y destino real en OPFS pasaron las pruebas de conflictos, cancelación, cambios externos, errores y comparación byte a byte con ZIP. Queda probar el diálogo del sistema y los permisos sobre una carpeta temporal externa.
 - [x] Medir la RAM del exportador por streaming.
   - **Verificado sobre `9663751` y `bba31bf`.** El [estudio de memoria de exportación](benchmarks/export-memory/README.md) reúne 36 exportaciones ZIP y 18 a carpeta en Chromium con JPEG y PPM, de 20 a 200 archivos. Se verificó cada archivo extraído byte a byte. Para 200 JPEG (ZIP de 941 MiB) la mediana del pico adicional bajó de 4727,3 a 169,2 MiB de PSS. En 20 PPM, Blob consumió menos. Ver también [memoria del procesamiento](benchmarks/memory-management-improvements/README.md) y [velocidad de exportación](benchmarks/streaming-zip-export/README.md).
 
@@ -117,11 +116,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
   - **Verificado.** Las cuatro rutas privadas rechazaron cookies ausentes, malformadas, desconocidas, expiradas y revocadas. Con sesión válida, el perfil, el cambio de nombre y la publicación usaron el usuario autenticado. Se comprobó el aislamiento de My presets y el acceso público a Community y al pipeline.
 - [x] **26 · Validar el tipo de pipeline al publicar.** `POST /api/publishPreset` exige un array de pasos serializado como texto JSON. Los arrays directos y las pipelines inválidas devuelven HTTP 400. Se comprobó que una clave desconocida dentro de `params` no inserta filas en PostgreSQL.
 
-## Interfaz para móviles
-
-- [ ] Diseñar una interfaz táctil que permita completar todo el flujo desde el celular. Adaptar la selección de imágenes, la edición y el reordenamiento de filtros en Friendly, la comparación entre original y resultado y la descarga del lote.
-  - Probar el flujo en vertical y horizontal, con el teclado en pantalla. Verificar que las acciones principales sigan accesibles sin depender del hover, hacer zoom ni desplazar la página horizontalmente.
-
 ## Editor visual y registro de filtros
 
 - [x] **27 · Sincronizar User friendly y Advanced.** El editor visual abre por defecto cuando el registro está disponible. Permite agregar y eliminar pasos y aplicar presets. Al alternar conserva el documento con sus opciones y campos desconocidos.
@@ -142,11 +136,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 - [x] **34 · Revisar tamaños de blur en pipelines guardadas.** [Old school computer](assets/presets/old-school-pc.json) ya usa `size: 11` y `stride: 10`. Para conservar el redondeo histórico de 10 a 11, guardar 11 explícitamente. CLI, Process y Publish aceptan solo tamaños impares de 1 a 255.
   - **Pruebas.** Se compararon 9 y 11 con stride 10, con y sin separación. En CLI cada configuración mantuvo la salida anterior byte por byte. En Chromium se verificaron también el límite de 255, el cambio entre Friendly y Advanced y el rechazo de 10 y 257. En la imagen roja de prueba, alternar la separación dio 254 o 255 en el canal rojo.
-
-### Propuestas de prioridad alta
-
-- [ ] **35 · Ampliar el catálogo de filtros.** Identificar efectos que faltan y priorizarlos según utilidad, costo de implementación y rendimiento en WASM. Documentar ejemplos de uso para los candidatos.
-  - **Categorías reorganizadas.** El [catálogo](README.md#filter-catalog) agrupa los 30 filtros en siete categorías funcionales. [La prueba de Chromium](frontend/tests/browser/filterCategories.cjs) comprueba los nombres visibles en Friendly y Help, la búsqueda y los identificadores JSON originales.
 
 ## Formatos de salida y conversión por lotes
 
@@ -169,7 +158,6 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 ### Procesamiento y edición
 
 - **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
-- **Live preview para una sola imagen.** Evaluar una opción para procesar solo la imagen seleccionada al editar la pipeline. Conservar el último lote descargable hasta pulsar Process. Comparar la latencia y la fidelidad a resolución completa y reducida. Definir cómo descartar resultados atrasados y cuándo aplicar los cambios al lote.
 - **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
 
 ### Otras propuestas del editor
