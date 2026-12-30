@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 30 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, export a ZIP or write results straight to a folder you choose.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 30 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
 
 The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
@@ -20,9 +20,9 @@ All rights reserved. See [LICENSE](LICENSE) for the terms governing the source c
 <summary>Full table of contents</summary>
 
 - **[Getting started](#getting-started)**<br>
-  [Browser requirements](#browser-requirements) · [Processing your first batch](#processing-your-first-batch) · [Preview and Process](#preview-and-process) · [Local folder](#local-folder) · [Download and export](#download-and-export) · [Resume a workspace](#resume-a-workspace) · [Fine-tuning the pipeline](#fine-tuning-the-pipeline) · [JSON editor](#json-editor) · [Presets](#presets)
+  [Browser requirements](#browser-requirements) · [Processing your first batch](#processing-your-first-batch) · [Preview and Process](#preview-and-process) · [Local folder](#local-folder) · [Download and export](#download-and-export) · [Resume a workspace](#resume-a-workspace) · [Fine-tuning the pipeline](#fine-tuning-the-pipeline) · [Output settings](#output-settings) · [JSON editor](#json-editor) · [Presets](#presets)
 - **[Features](#features)**<br>
-  [Pixel Creatures](#pixel-creatures) · [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
+  [Pixel Creatures](#pixel-creatures) · [Batch format conversion](#batch-format-conversion) · [Filter catalog](#filter-catalog) · [Filter registry](#filter-registry) · [A pipeline in practice](#a-pipeline-in-practice) · [Image analysis](#image-analysis) · [Convolution and parallel processing](#convolution-and-parallel-processing) · [Color and precision](#color-and-precision) · [Additional features](#additional-features)
 - **[Performance](#performance)**<br>
   [Memory management](#memory-management) · [Automatic processing](#automatic-batch-processing-benchmarks) · [ZIP export speed](#zip-export-speed) · [Export memory](#export-memory)
 - **[Architecture](#architecture)**<br>
@@ -170,6 +170,12 @@ Click the book icon (**Help**) next to **JSON** to search the 30 filters by disp
 
 </details>
 
+### Output settings
+
+In **Friendly**, click **Config** to switch from the filter list to file naming and [image analysis](#image-analysis). Click **Pipeline** to return to the filters. **Output format** stays visible in both sections.
+
+Enter a **Prefix** and **Suffix** to name every result in the batch. For example, `web_` and `_soft` turn `photo.jpg` into `web_photo_soft.jpg` with **Auto**, or `web_photo_soft.png` with **.png**. The example updates as you type. The same values appear in JSON as `output_prefix` and `output_suffix`.
+
 ### JSON editor
 
 Both modes edit the same pipeline. Open **Config** in Friendly to set file names and select histograms. Switch to **JSON** to edit the document directly. Switching back keeps these settings when you adjust a card. If the JSON is invalid, the editor stays open so you can correct it.
@@ -185,7 +191,7 @@ For example, paste this complete document into the JSON editor to export graysca
 ```
 
 - **Edit the batch.** Click **×** beside a filename to remove that image from the batch or **Clear** to start over. Neither action deletes originals or results already written to a local folder. If two uploads have the same filename, Batchpix keeps the first and reports the duplicate.
-- **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. In Friendly, open Config to set `output_prefix` and `output_suffix`. Both are optional. For example, `web_` and `_soft` turn `photo.jpg` into `web_photo_soft.jpg`. When converting to one format, use distinct base names so the outputs have unique paths.
+- **Choose the output format.** With filters, set `output_extension` to `"auto"` to preserve each input format. When converting to one format, use distinct base names so the outputs have unique paths.
 - **Work with PPM.** The browser previews binary PPM (P6) originals and results. Invalid PPM uploads are skipped with a warning. Only PPM previews are limited to 2048 pixels on the longest side. This limit does not affect processing or ZIP downloads.
 
 ### Presets
@@ -304,23 +310,56 @@ This example for [pipeline.json](pipeline.json) softens each image while retaini
 
 For an input named `portrait.jpg`, the CLI writes `output/portrait_soft.png` and saves the grayscale histogram as JSON data and a PNG plot in `output/stats/`.
 
-### Reading an image summary
+### Image analysis
 
-In **Friendly → Config**, turn on **Descriptive metrics** and leave **Greyscale** selected to compare overall brightness and contrast across a batch. Process the images and open `stats/portrait_soft.png_stats.json` for the example above. **Histograms** saves the 256 counts per channel in the same JSON. In the web app, open **Analysis** below the viewer to draw the selected processed image’s chart and inspect metrics. Select Red, Green and Blue to enable an RGB overlay. Hover or use the arrow keys to inspect a level. Linear and Log adjust the vertical scale. The web app draws charts on demand and exports only the JSON alongside each result. The CLI still exports PNG plots. Both options are off by default for a new document.
+Open **Analysis** below the viewer to inspect the processed photo. Switch photos to compare results while keeping the same channel selected. Expand **More metrics** to scroll through the numbers while the histogram stays in view.
 
-Under `descriptive.greyscale`, start with `median` for typical brightness on a scale from 0 (black) to 255 (white). A higher `stdDeviation` means the tones are more spread out. Neither number alone tells you whether the photo looks good. The summary describes the processed pixels before file compression.
+![Batchpix showing the original bridge photo, the inverted result, an RGB histogram and grayscale metrics](docs/images/analysis.png)
 
-To customize the percentiles, edit the `statistics` field in JSON.
+**Try the example above**
+
+1. Upload [bridge.png](assets/exportedPics/bridge.png) and add **Invert** in **Friendly**.
+2. Open **Config**. Enable **Histograms** and select **Red**, **Green** and **Blue** for the RGB overlay. Enable **Descriptive metrics** and select **Greyscale**.
+3. Click **Process**, then open **Analysis**. Temporary previews skip statistics.
+
+Both options are independent and off by default in a new document. You can request a chart, a numeric summary or both.
+
+| To check | What to look for |
+| --- | --- |
+| Shadows and highlights | The horizontal axis runs from 0 on the left to 255 on the right. Taller bars mean more pixels at that level. A spike at either end can indicate lost detail. |
+| Individual colors | Toggle **R**, **G** or **B** in the overlay, or choose a single channel. Hover over a level or focus the plot and use the arrow keys to read the pixel count and percentage. |
+| A chart dominated by one peak | **Log** makes smaller bars easier to see. **Linear** shows heights proportional to pixel counts. Changing the scale leaves the data unchanged. |
+| Brightness and contrast | In **Greyscale**, the median gives the middle brightness. A higher standard deviation means the tones are more spread out. |
+
+The engine measures processed pixels before export gamma and compression. It counts all requested channels in one pass, then computes the summaries from those counts. The web app draws only the selected image’s chart when you open the panel.
+
+**Exported data**
+
+The web app saves one JSON file per analyzed image in `stats/` in the ZIP or output folder. The file includes 256 counts for each requested histogram and a `descriptive` section for any requested summaries. The native CLI also writes a PNG plot per requested histogram.
+
+With **Auto**, `photo.jpg` and `photo.png` can share a batch. Their statistics are saved as `stats/photo.jpg_stats.json` and `stats/photo.png_stats.json`.
+
+<details>
+<summary>JSON example and metric definitions</summary>
+
+Paste this document into **JSON** to request RGB histograms and a grayscale summary with custom percentiles.
 
 ```json
 {
+  "pipeline": [{ "filter": "invert" }],
+  "output_extension": "auto",
   "statistics": {
-    "descriptive": { "channels": ["greyscale", "redChannel"], "percentiles": [5, 50, 95] }
+    "histograms": { "redChannel": true, "greenChannel": true, "blueChannel": true },
+    "descriptive": { "channels": ["greyscale"], "percentiles": [5, 50, 95] }
   }
 }
 ```
 
-Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no extra percentiles. Each channel includes the mean, median, lowest mode in a tie, minimum, maximum, range, population variance and standard deviation, entropy in bits, interquartile range, skewness and excess kurtosis. Percentiles interpolate adjacent sorted values. Skewness and kurtosis are `null` for a constant channel. See the [result schema](engine/schemas/analysis-result.schema.json).
+Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no extra percentiles. Each channel includes the mean, median, lowest mode in a tie, minimum, maximum, range, population variance and standard deviation, entropy in bits, interquartile range, skewness and excess kurtosis. Percentiles interpolate adjacent sorted values. Skewness and kurtosis are `null` for a constant channel.
+
+See the [configuration schema](engine/schemas/analysis.schema.json) and [result schema](engine/schemas/analysis-result.schema.json).
+
+</details>
 
 ### Convolution and parallel processing
 
@@ -335,6 +374,8 @@ Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no e
 ### Color and precision
 
 The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 2.2 to approximate linear light. Keeping intermediate results in `image<float>` avoids rounding back to 8 bits after each filter. On export, the engine applies the inverse gamma, clamps the channels to `[0, 1]` and converts them to 8-bit values.
+
+PNG inputs currently lose transparency during processing. The **Alpha Blending** filter mixes the original and processed RGB values.
 
 ### Additional features
 
@@ -429,7 +470,7 @@ flowchart TB
 
 ### Image processing in the browser
 
-[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. When exporting statistics, use distinct base names because the JSON filenames omit the image extension. The sequence below shows **Process** in **Upload files** mode.
+[useEngineController](frontend/src/hooks/useEngineController.ts) keeps references to the original files. On **Process**, [runBatch](frontend/src/engine/BatchScheduler.ts) passes the pipeline JSON and all input names to the [wasm_bridge.cpp](engine/wasm/wasm_bridge.cpp). The C++ [Pipeline](engine/src/pipeline/pipeline.cpp) validates the steps and resolves their functions once. Invalid settings or duplicate output paths stop the batch before any image enters the engine. Statistics filenames retain the complete output name, including its extension. The sequence below shows **Process** in **Upload files** mode.
 
 ```mermaid
 sequenceDiagram
@@ -651,7 +692,7 @@ The detailed [frontend backlog](toFix.md) and [engine backlog](engine/toDoEngine
 - [x] Publish the standalone React demo from `main`.
 - [ ] Verify preset publishing end to end.
 - [ ] Deploy the full application with its API and database.
-- [x] Match previews to custom output suffixes and extensions.
+- [x] Set output prefixes, suffixes and formats in Friendly and JSON.
 - [x] Remove individual images and keep ZIP downloads limited to the current batch.
 - [x] Let authors delete their own presets.
 - [x] Preview PPM files directly and validate P6 inputs.
@@ -659,7 +700,8 @@ The detailed [frontend backlog](toFix.md) and [engine backlog](engine/toDoEngine
 - [x] Preview one image and process the whole batch on desktop and mobile.
 - [x] Select Live Preview or Auto Process and remember the choice across sessions.
 - [x] Customize pixel creatures and allow username changes every 30 days.
-- [x] Expose statistics and histogram settings in Friendly.
+- [x] Configure histograms and descriptive metrics in Friendly.
+- [x] Inspect the selected result with interactive histograms and independently scrolling metrics.
 - [ ] Preserve JSON undo history when switching editor modes.
 - [ ] Add batch size limits based on available browser memory.
 
@@ -683,7 +725,7 @@ The detailed [frontend backlog](toFix.md) and [engine backlog](engine/toDoEngine
 - [x] Validate presets on the server against the C++ registry before publishing.
 - [ ] Evaluate live validation in the editor.
 - [x] Document filter parameters, useful starting values and Sobel settings in the [filter guide](docs/filters/README.md).
-- [ ] Document histogram interpretation.
+- [x] Document [histogram interpretation](#image-analysis).
 - [ ] Add 16-bit PNG and HDR support.
 - [ ] **High priority.** Measure decoding, filter execution and encoding separately. Compare scalar WASM, automatic SIMD, vectorization-friendly loops and selected manual intrinsics with one and multiple threads.
 - [ ] Evaluate worker reuse, filter fusion and tiled processing for cache locality.
