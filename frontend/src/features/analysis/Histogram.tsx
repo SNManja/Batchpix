@@ -32,7 +32,7 @@ export function Histogram({ data, available }: { data?: Data["histograms"]; avai
 	// An isolated spike can otherwise flatten most of the distribution.
 	const log = scale ?? (peak > total * 0.15 && total > 256);
 	return (
-		<div className="analysis-hist">
+		<section className="analysis-hist" aria-label="Histogram">
 			<div className="analysis-tools">
 				<select aria-label="Histogram channel" value={selected} onChange={e => select(e.target.value)}>
 					{combined && <option value="rgb">RGB</option>}
@@ -73,6 +73,6 @@ export function Histogram({ data, available }: { data?: Data["histograms"]; avai
 				</div>}
 			</div>
 			<div className="analysis-axis">{[0, 64, 128, 192, 255].map(n => <span key={n}>{n}</span>)}</div>
-		</div>
+		</section>
 	);
 }

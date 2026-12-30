@@ -43,6 +43,19 @@ test("Analysis follows the visible processed image, reads on demand and clears s
 	const metrics = page.locator(".analysis-metrics");
 	await graph.waitFor();
 	assert.equal(await graph.inputValue(), "rgb");
+	const checkIndependentScroll = async () => {
+		const chart = page.locator(".analysis-plot");
+		const before = await chart.boundingBox();
+		await metrics.locator("summary").click();
+		await metrics.evaluate(el => { el.scrollTop = el.scrollHeight; });
+		assert.ok(await metrics.evaluate(el => el.scrollTop > 0));
+		assert.deepEqual(await chart.boundingBox(), before);
+		assert.equal(await page.locator("#analysis-body").evaluate(el => el.scrollTop), 0);
+		await metrics.evaluate(el => { el.scrollTop = 0; });
+		await metrics.locator("summary").click();
+		await metrics.evaluate(el => { el.scrollTop = 0; });
+	};
+	await checkIndependentScroll();
 	const first = await metrics.locator("dd").first().innerText();
 	assert.deepEqual(await page.evaluate(() => readStats), ["bridge.png_stats.json"]);
 	if (process.env.SCREENSHOTS) await page.screenshot({ path: process.env.SCREENSHOTS + "/analysis.png" });
@@ -75,6 +88,7 @@ test("Analysis follows the visible processed image, reads on demand and clears s
 	await graph.selectOption("rgb");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.locator("#pipeline-panel").waitFor({ state: "hidden" });
+	await checkIndependentScroll();
 	assert.ok(await page.locator("#analysis-body").evaluate(el => el.scrollWidth <= el.clientWidth));
 	if (process.env.SCREENSHOTS) await page.screenshot({ path: process.env.SCREENSHOTS + "/analysis-mobile.png" });
 	await click("Expand analysis");

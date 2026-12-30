@@ -17,7 +17,7 @@ function Metrics({ data, available }: { data?: Data["metrics"]; available: Chann
 		</div>
 	));
 	return (
-		<div className="analysis-metrics">
+		<section className="analysis-metrics" aria-label="Metrics">
 			<div className="analysis-tools">
 				<strong>Metrics</strong>
 				<select aria-label="Metrics channel" value={channel} onChange={e => select(e.target.value)}>
@@ -32,7 +32,7 @@ function Metrics({ data, available }: { data?: Data["metrics"]; available: Chann
 						<div key={key}><dt>Percentile {key}</dt><dd>{number.format(n)}</dd></div>)}
 				</dl>
 			</details>
-		</div>
+		</section>
 	);
 }
 
