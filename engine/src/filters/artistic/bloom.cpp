@@ -9,15 +9,30 @@ void bloomFilter(const image<float>& src, image<float>& dst, const filterContext
     const float amount = ctx.read(parameters::bloomAmount);
     const int size = ctx.read(parameters::bloomSize);
     const float sigma = ctx.read(parameters::bloomSigma);
+    const bool extend = ctx.read(parameters::extendAlpha) && src.hasAlpha();
     image<float> bright(src.width, src.height);
     applyPointTransform(src, bright, [threshold](const auto& input, auto& output, int x, int y) {
         const auto p = getPixelClamped(input, x, y);
         const float light = weightedGrey(p);
-        setPixel(output, x, y, light > threshold ? p * (1.f - threshold / light) : pixel<float>{});
+        setPixel(output, x, y, light > threshold ? p * ((1.f - threshold / light) * input.alphaAt(y * input.width + x)) : pixel<float>{});
     });
     applyConvolution(bright, dst, gaussianKernel(size, sigma));
-    applyPointTransform(src, dst, [amount](const auto& input, auto& output, int x, int y) {
+    if (extend) dst.allocateAlpha();
+    applyPointTransform(src, dst, [amount, extend](const auto& input, auto& output, int x, int y) {
         auto& glow = output.data[y * output.width + x];
-        glow = getPixelClamped(input, x, y) + glow * amount;
+        const int i = y * output.width + x;
+        const auto color = input.data[i];
+        glow = glow * amount;
+        if (!extend) {
+            glow = color + glow;
+            return;
+        }
+        // Use peak emitted intensity as coverage for the additive light.
+        const float a = input.alphaAt(i);
+        const float halo = clamp(std::max({glow.r, glow.g, glow.b}));
+        const float coverage = a + (1.f - a) * halo;
+        output.setAlpha(i, clamp(coverage));
+        const auto light = color * a + glow;
+        glow = coverage > 0 ? pixel<float>{light.r / coverage, light.g / coverage, light.b / coverage} : color;
     });
 }

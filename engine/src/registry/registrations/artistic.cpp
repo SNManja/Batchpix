@@ -14,6 +14,7 @@ void registerArtisticFilters(FilterRegistry& r) {
             "Replace each block with its average color while keeping the image dimensions. Combine with Posterize for a limited palette.");
         d->addCategory(FilterCategory::Artistic);
         d->addParam(parameters::pixelateSize.clone());
+        d->addParam(parameters::pixelateAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {
@@ -50,6 +51,7 @@ void registerArtisticFilters(FilterRegistry& r) {
         d->addCategory(FilterCategory::Artistic);
         d->addParam(parameters::aberrationAmount.clone());
         d->addParam(parameters::effectCenter.clone());
+        d->addParam(parameters::extendAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {
@@ -60,6 +62,7 @@ void registerArtisticFilters(FilterRegistry& r) {
         d->addParam(parameters::bloomSize.clone());
         d->addParam(parameters::bloomSigma.clone());
         d->addParam(parameters::bloomAmount.clone());
+        d->addParam(parameters::extendAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {

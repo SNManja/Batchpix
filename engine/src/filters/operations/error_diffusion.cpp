@@ -39,9 +39,14 @@ void diffuseError(const image<float>& src, image<float>& dst, const filterContex
                 const float unit = ((*generator)() >> 8) * 0x1p-24f;
                 factor += (2.f * unit - 1.f) * noise;
             }
+            const float coverage = src.alphaAt(y * src.width + x);
+            if (coverage == 0) continue;
             for (const auto& tap : taps) {
-                if (auto* target = pixel_ptr(dst, x + direction * tap.dx, y + tap.dy))
-                    *target += error * (amount * (factor * tap.weight));
+                const int tx = x + direction * tap.dx, ty = y + tap.dy;
+                if (auto* target = pixel_ptr(dst, tx, ty)) {
+                    const float visible = coverage * src.alphaAt(ty * src.width + tx);
+                    *target += error * (amount * (factor * tap.weight) * visible);
+                }
             }
         }
     }

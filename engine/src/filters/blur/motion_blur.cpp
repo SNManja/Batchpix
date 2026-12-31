@@ -25,5 +25,7 @@ void motionblurFilter(const image<float>& src, image<float>& dst, const filterCo
         add(j, 1 - fraction);
         if (fraction > 0) add(j + 1, fraction);
     }
-    applyConvolution(src, dst, Kernel(std::move(weights)), convolutionConfig(ctx));
+    convolutionConfig config(ctx);
+    config.blurAlpha = ctx.read(parameters::blurAlpha);
+    applyConvolution(src, dst, Kernel(std::move(weights)), config);
 }

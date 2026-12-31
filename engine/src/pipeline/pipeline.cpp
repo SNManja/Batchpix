@@ -111,9 +111,6 @@ void Pipeline::apply(image<float>& src) const {
     // The original is used only for RGB blending.
     const image<float> original = src.rgbCopy();
     for (std::size_t i = 0; i < filters_.size(); ++i) {
-        // Flip preserves dimensions, so a size check alone cannot protect the alpha plane.
-        if (src.hasAlpha() && steps[i].at("filter") == "mirror")
-            throw std::invalid_argument("Flip does not yet support transparent images.");
         image<float> dst;
         const filterContext ctx(steps[i], original, filterContext::Validated{});
         filters_[i](src, dst, ctx);

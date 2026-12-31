@@ -8,6 +8,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::blurSize.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {
@@ -17,6 +18,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addParam(parameters::motionSize.clone());
         d->addParam(parameters::motionAngle.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {
@@ -26,6 +28,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addParam(parameters::blurSize.clone());
         d->addParam(parameters::gaussianSigma.clone());
         for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }
     {
@@ -34,6 +37,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::medianSize.clone());
         d->addParam(parameters::border.clone());
+        d->addParam(parameters::filterAlpha.clone());
         r.addDescriptor(std::move(d));
     }
 }

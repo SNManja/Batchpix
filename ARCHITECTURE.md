@@ -186,7 +186,11 @@ La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contien
 
 La conversión usa la misma lectura RGB en coma flotante y la misma escritura que los filtros. Una recodificación puede cambiar los valores RGB. La lectura separa la opacidad de 8 bits en un plano float opcional, sin gamma y con la misma orientación que el RGB. El color se almacena sin premultiplicar. La primera muestra no opaca reserva el plano inicializado a unos.
 
-`Pipeline::apply` mueve el plano al destino si el filtro no escribió uno y las dimensiones coinciden. Flip y los cambios de tamaño con transparencia están pendientes y se rechazan. PNG escribe RGBA cuando hay plano. JPEG y PPM componen sobre `background_color` en luz lineal antes de la gamma de salida. Analysis sigue leyendo el RGB anterior a la composición.
+`Pipeline::apply` mueve el plano al destino si el filtro no escribió uno y las dimensiones coinciden. Flip mueve RGB y alpha con las mismas coordenadas. Con stride, el destino toma la opacidad del centro muestreado salvo que se active `blurAlpha`. PNG escribe RGBA cuando hay plano. JPEG y PPM componen sobre `background_color` en luz lineal antes de la gamma de salida. Analysis sigue leyendo el RGB anterior a la composición.
+
+Los [controles de transparencia](docs/filters/README.md#transparency) son booleanos del registro, todos desactivados por defecto. Los kernels positivos ponderan el color por opacidad. En la ruta separable se normaliza la cobertura de cada pasada por la suma de sus pesos y se conserva la ganancia RGB. Los kernels con signo sustituyen la fracción invisible del vecino por el color del centro. Sobel combina las magnitudes de color y opacidad por máximo. LoG conserva el signo de la respuesta más fuerte antes del offset.
+
+Pixelate y Median ponderan el color por opacidad. Halftone recurre a la media visible de la celda rotada cuando el centro es invisible. Atkinson y Floyd-Steinberg atenúan cada transferencia de error por la cobertura de origen y destino. Bloom usa la intensidad máxima del resplandor como cobertura adicional. Chromatic Aberration interpola cada canal desplazado premultiplicado y usa la cobertura máxima de los tres canales al extender la silueta.
 
 ### Prevención de colisiones
 

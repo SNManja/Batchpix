@@ -1,15 +1,27 @@
 # Pendientes del motor
 
-## [PRIORIDAD MÁXIMA] Transparencia por filtro
+## Transparencia por filtro
 
-La base conserva el plano de opacidad por movimiento. Si el filtro escribe un plano propio, la pipeline lo respeta. Un plano explícito de unos permite producir una imagen opaca. Hasta que se resuelvan los casos geométricos, Flip y los cambios de tamaño fallan con transparencia para evitar desalineaciones. Ver [pruebas de alpha](tests/io/alpha_test.cpp).
+Ver [implementación y controles](../docs/filters/README.md#transparency), [pruebas de filtros](tests/filters/alpha_test.cpp) y [lectura y escritura](tests/io/alpha_test.cpp).
 
-- [ ] **Flip (mirror)**. Aplicar el mismo mapeo de coordenadas a RGB y alpha. Probar ambos ejes, dimensiones impares, líneas centrales y doble Flip. Retirar la protección temporal de Pipeline y volver a ejecutar la prueba de identidad con las imágenes originales transparentes.
-- [ ] **Stride y cambios de tamaño**. Definir el muestreo de opacidad junto con el del color, incluyendo los bordes y kernels separables. Probar stride 2 y 3 con siluetas asimétricas.
-- [ ] **Blur y Pixelate**. Decidir por filtro si conservar la silueta o procesar también su opacidad. Revisar halos de colores ocultos sobre fondos claros y oscuros y regiones con peso efectivo cero.
-- [ ] **Sharpen, Sobel, difusión de error y efectos espaciales**. Revisar por separado los pesos negativos y la contribución de píxeles invisibles. Agregar controles específicos solo cuando tengan sentido visual.
-- [ ] **Analysis**. Decidir si excluir píxeles invisibles o ponderar por opacidad. Hoy se analiza todo el RGB antes de componer el fondo.
-- [ ] Medir el pico de memoria con entradas RGBA de 24 MP en WASM y verificar lotes mixtos en ZIP y carpeta.
+- [x] Flip en ambos ejes y doble Flip con las entradas originales transparentes.
+- [x] Stride 2 y 3, bordes y equivalencia de desenfoques separables y completos.
+- [x] Ponderación por opacidad en desenfoques, Median y Pixelate. Los nueve controles del registro se desactivan por defecto.
+- [x] Compensación de vecinos invisibles en kernels con signo, difusión de error y Halftone. Sobel, Scharr y LoG admiten bordes de transparencia.
+- [x] Extensión opcional de la silueta en Bloom y Chromatic Aberration.
+
+### Pendientes por decidir
+
+- [ ] **Alpha Blending**. Comparar Flip y Bloom seguidos de Alpha Blending. Hoy se mezcla el RGB original en sus coordenadas iniciales, incluso si era invisible, y se conserva el alpha actual. Decidir si ofrecer composición real y guardar el alpha original solo para las cadenas que la usen.
+- [ ] **Analysis**. Decidir si excluir píxeles invisibles o ponderar por opacidad. Hoy se incluye todo el RGB antes de componer el fondo.
+
+### Revisiones recomendadas
+
+- [ ] Evaluar Bloom y Chromatic Aberration sobre fondos blanco, negro y de color. Revisar la cobertura del resplandor y las franjas en bordes semitransparentes.
+- [ ] Comparar el borde constante negro opaco con una posible opción de exterior transparente, especialmente al activar blurAlpha.
+- [ ] Revisar en recortes finos la mediana ponderada, los puntos de Halftone y la atenuación de error entre píxeles de baja opacidad.
+- [ ] Medir memoria y tiempo con RGBA de 24 MP en WASM, especialmente Sobel con alpha, Median y Halftone. Verificar lotes mixtos en ZIP y carpeta.
+- [ ] Considerar Threshold y dithering sobre la opacidad como filtros independientes si se necesita transparencia binaria.
 
 ## [PRIORIDAD ALTA] Medir y facilitar la autovectorización SIMD en WASM
 

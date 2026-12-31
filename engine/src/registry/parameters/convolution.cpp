@@ -2,6 +2,22 @@
 #include "filters/operations/convolution.hpp"
 
 namespace parameters {
+const FilterParameter<bool> blurAlpha(
+    "blurAlpha", false, "Blur the silhouette as well as the color. Leave off to keep the original opacity.",
+    BoolRestriction());
+const FilterParameter<bool> filterAlpha(
+    "filterAlpha", false, "Apply the median to opacity too. This can remove small holes or thin features.",
+    BoolRestriction());
+const FilterParameter<bool> pixelateAlpha(
+    "pixelateAlpha", false, "Give the silhouette block edges by averaging opacity within each block.",
+    BoolRestriction());
+const FilterParameter<bool> extendAlpha(
+    "extendAlpha", false, "Allow this effect to spread into transparent areas beyond the original silhouette.",
+    BoolRestriction());
+const FilterParameter<bool> includeAlphaEdges(
+    "includeAlphaEdges", false, "Include edges formed by changes in opacity. The output retains its silhouette.",
+    BoolRestriction());
+
 const convolutionConfig defaults{};
 const FilterParameter<int> stride(
     "stride", defaults.stride,

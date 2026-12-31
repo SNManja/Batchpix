@@ -6,7 +6,13 @@
 
 void pixelateFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const int size = ctx.read(parameters::pixelateSize);
+    if (size == 1) {
+        dst = src.rgbCopy();
+        return;
+    }
     resizeToMatchSrc(src, dst);
+    const bool pixelateAlpha = ctx.read(parameters::pixelateAlpha) && src.hasAlpha();
+    if (pixelateAlpha) dst.allocateAlpha();
     // Partition block rows so workers never write to the same block.
     const int rows = src.height / size + (src.height % size != 0);
     parallelForRows(rows, 0, [&](int first, int last) {
@@ -15,19 +21,26 @@ void pixelateFilter(const image<float>& src, image<float>& dst, const filterCont
             const int bottom = top + std::min(size, src.height - top);
             for (int left = 0; left < src.width;) {
                 const int right = left + std::min(size, src.width - left);
-                double r = 0, g = 0, b = 0;
+                double r = 0, g = 0, b = 0, coverage = 0;
                 for (int y = top; y < bottom; ++y) {
                     for (int x = left; x < right; ++x) {
                         const auto& p = src.data[y * src.width + x];
-                        r += p.r;
-                        g += p.g;
-                        b += p.b;
+                        const double a = src.alphaAt(y * src.width + x);
+                        coverage += a;
+                        r += p.r * a;
+                        g += p.g * a;
+                        b += p.b * a;
                     }
                 }
                 const int count = (bottom - top) * (right - left);
-                const pixel<float> mean(r / count, g / count, b / count);
-                for (int y = top; y < bottom; ++y)
+                const auto mean = coverage > 0 ? pixel<float>{float(r / coverage), float(g / coverage),
+                                                             float(b / coverage)} : pixel<float>{};
+                for (int y = top; y < bottom; ++y) {
                     std::fill_n(dst.data.begin() + y * dst.width + left, right - left, mean);
+                    if (pixelateAlpha)
+                        for (int x = left; x < right; ++x)
+                            dst.setAlpha(y * dst.width + x, coverage / count);
+                }
                 left = right;
             }
         }

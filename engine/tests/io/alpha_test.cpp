@@ -77,18 +77,6 @@ TEST_CASE("Opaque exports composite in linear light and keep the source intact",
     }
 }
 
-TEST_CASE("Unsupported geometry cannot silently misalign transparency", "[alpha]") {
-    for (const auto& step : json::parse(R"([{"filter":"mirror"},{"filter":"blur","params":{"stride":2}}])")) {
-        const Pipeline pipeline(json{{"pipeline", json::array({step})}});
-        image<float> img(8, 8);
-        img.allocateAlpha();
-        img.setAlpha(0, 0.f);
-        CHECK_THROWS_AS(pipeline.apply(img), std::invalid_argument);
-        auto opaque = img.rgbCopy();
-        CHECK_NOTHROW(pipeline.apply(opaque));
-    }
-}
-
 TEST_CASE("Palette transparency follows EXIF orientation and survives a PNG conversion", "[alpha]") {
     // 3x1 indexed PNG. Red (transparent), green (127), blue (implicit opaque).
     // EXIF orientation 2 reverses the row.

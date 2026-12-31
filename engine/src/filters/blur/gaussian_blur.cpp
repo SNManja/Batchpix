@@ -5,5 +5,7 @@
 void gaussianBlurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const int size = ctx.read(parameters::blurSize);
     const double sigma = ctx.read(parameters::gaussianSigma);
-    applyConvolution(src, dst, gaussianKernel(size, sigma), convolutionConfig(ctx));
+    convolutionConfig config(ctx);
+    config.blurAlpha = ctx.read(parameters::blurAlpha);
+    applyConvolution(src, dst, gaussianKernel(size, sigma), config);
 }

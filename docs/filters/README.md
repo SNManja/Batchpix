@@ -15,6 +15,27 @@ Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, the
 | Reduce an effect separately for each color channel | [Blending](#blending) |
 | Understand image dimensions, borders, clipping or performance | [Shared controls](#shared-controls) |
 
+## Transparency
+
+PNG keeps the alpha channel. JPEG and PPM use **Config → Background color**. Flip always moves the silhouette with the colors. By default, filters preserve opacity at each sampled position, including the center of each stride window. The following switches start off and have no effect on opaque inputs.
+
+| Filters | Switch | What changes when enabled |
+|---|---|---|
+| Box Blur, Gaussian Blur, Motion Blur | `blurAlpha` | Spread opacity with the same kernel as the color. This softens the silhouette or extends a motion trail. |
+| Median | `filterAlpha` | Take the median opacity in the window, including zeros. This can fill small holes or remove fine lines. |
+| Pixelate | `pixelateAlpha` | Give every pixel in the block the mean coverage. Partial blocks use their actual area. |
+| Bloom | `extendAlpha` | Let bright highlights create visible glow outside the cutout. |
+| Chromatic Aberration | `extendAlpha` | Let the shifted red and blue channels extend the silhouette. |
+| Sobel, including Scharr, and Laplacian of Gaussian | `includeAlphaEdges` | Detect changes in opacity as well as color. The output keeps its original coverage, so only the visible side of a contour shows. |
+
+Try this with a transparent PNG. Toggle **blurAlpha** to compare a sharp silhouette with a soft one.
+
+```json
+{"pipeline":[{"filter":"gaussianBlur","params":{"size":13,"sigma":2,"blurAlpha":true}}],"output_extension":"png"}
+```
+
+Blurs, Median and Pixelate use opacity to weight color even with the switches off. The constant border mode samples opaque black outside the canvas. Use clamp, mirror or wrap to avoid adding black there. Effects stay within the existing canvas.
+
 ## Reading the examples
 
 Each step receives the previous result. The engine keeps a copy of the original for blending. It represents red, green and blue as floating-point values in approximately linear light. Input levels normally run from 0 to 1. A gray value of 128 in an 8-bit file becomes about 0.22 after the input gamma conversion. This matters when choosing a threshold.
@@ -302,7 +323,7 @@ Existing pipelines with just `{"filter":"mirror"}` still flip horizontally. For 
 
 For each channel the result is `clamp(alpha × current + (1 − alpha) × original, 0, 1)`. The original is the input to the **whole pipeline**. A blend in the first position normally has no visible effect. In a longer pipeline it can bring back color removed by earlier steps.
 
-`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. Validation rejects Alpha Blending after a convolution with `stride` above 1. Move the blend before downsampling or set all earlier strides to 1.
+`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original RGB at each coordinate while keeping the current opacity. After Flip or an effect that extends the silhouette, this can reveal colors that were hidden in the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. Validation rejects Alpha Blending after a convolution with `stride` above 1. Move the blend before downsampling or set all earlier strides to 1.
 
 ```json
 {"pipeline":[{"filter":"blur","params":{"size":9}},{"filter":"alphaBlending","params":{"alpha":[0.5,0.5,0.5]}}]}
@@ -318,7 +339,7 @@ Box Blur, Gaussian Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and
 | `scale` | 1 | Multiplies each weighted sum. Reduce it to fit strong responses into the display range. |
 | `offset` | 0 | Added after scaling. For signed responses it can shift zero to gray. Sobel applies it to each axis separately. |
 | `border` | `clamp` | Supplies missing neighbors when the kernel crosses the frame. See the examples below. |
-| `splitKernelEnabled` | true | Allows two one-dimensional passes when the kernel is rank one and wider than 5. Currently useful for Box Blur from size 7. Requires a full-size temporary image. Turn off to compare performance. |
+| `splitKernelEnabled` | true | Allows two one-dimensional passes when the kernel is rank one and wider than 5. Useful for Box Blur and Gaussian Blur from size 7. Requires a full-size temporary image. Turn off to compare performance. |
 
 A dense direct k × k kernel visits k² positions for each output pixel. With stride 1 a separable kernel visits 2k positions across both passes. At stride greater than 1 the first pass still runs at full resolution. The second pass applies stride, scale and offset. Floating-point rounding can differ between paths.
 

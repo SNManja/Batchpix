@@ -379,7 +379,7 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 PNG output preserves 8-bit transparency. **Config → Background color** sets the fill for JPEG and PPM. The optional JSON field `background_color` takes three linear RGB values from 0 to 1 and defaults to white (`[1, 1, 1]`). The engine composites in linear light before output gamma.
 
-Flip and filters that change image dimensions currently reject transparent inputs. Other filters preserve opacity at each pixel. Neighborhood filters can still sample hidden colors along edges. Analysis includes hidden RGB before compositing. The **Alpha Blending** filter mixes the original and processed RGB values.
+Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Analysis includes hidden RGB before compositing. The **Alpha Blending** filter mixes the original and processed RGB values.
 
 ### Additional features
 
