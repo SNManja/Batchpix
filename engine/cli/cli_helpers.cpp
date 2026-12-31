@@ -61,6 +61,7 @@ JSON pipeline format:
     }
   ],
   "statistics": {
+    "alpha_mode": "weighted",
     "descriptive": { "channels": ["greyscale"], "percentiles": [5, 50, 95] },
     "histograms": {
       "histogramType1": (bool),
@@ -112,6 +113,7 @@ Histogram output can be seen in ./output/stats/ directory
 
 The format is:
 {
+    "alpha_mode": "weighted",
     "histogramName1": [value0, value1, ..., value255],
     "histogramName2": [value0, value1, ..., value255],
     "histogramName3": [value0, value1, ..., value255]
@@ -121,6 +123,11 @@ The format is:
 }
 
 ---------------------------------------------------------------------------------------------------------------------------------------------
+
+statistics.alpha_mode controls color frequencies. Weighted (default) counts
+fractional pixel coverage. Use "visible" to skip zero opacity, "raw" to count
+all pixels, or "composite" to use background_color before output gamma.
+The alpha channel always counts original opacity from 0 to 255.
 
 To save a brightness and contrast summary without PNG plots, use
 "statistics": { "descriptive": { "channels": ["greyscale"] } }

@@ -4,21 +4,32 @@
   "type": "object",
   "propertyNames": {
     "anyOf": [
-      { "const": "descriptive" },
+      { "enum": ["descriptive", "alpha_mode"] },
       { "$ref": "analysis.schema.json#/properties/descriptive/properties/channels/items" }
     ]
   },
   "properties": {
+    "alpha_mode": { "$ref": "analysis.schema.json#/properties/alpha_mode" },
+    "alpha": {
+      "type": "array", "minItems": 256, "maxItems": 256,
+      "items": { "type": "integer", "minimum": 0 }
+    },
     "descriptive": {
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "$ref": "analysis.schema.json#/properties/descriptive/properties/channels/items" },
-      "additionalProperties": { "$ref": "#/$defs/metrics" }
+      "properties": {
+        "alpha": {
+          "$ref": "#/$defs/metrics",
+          "required": ["transparent", "semitransparent", "opaque", "coverage"]
+        }
+      },
+      "additionalProperties": { "anyOf": [{ "$ref": "#/$defs/metrics" }, { "type": "null" }] }
     }
   },
   "additionalProperties": {
     "type": "array", "minItems": 256, "maxItems": 256,
-    "items": { "type": "integer", "minimum": 0 }
+    "items": { "type": "number", "minimum": 0 }
   },
   "$defs": {
     "level": { "type": "number", "minimum": 0, "maximum": 255 },
@@ -27,6 +38,10 @@
       "additionalProperties": false,
       "required": ["min", "max", "range", "mode", "mean", "median", "variance", "stdDeviation", "entropy", "iqr", "skewness", "kurtosis", "percentiles"],
       "properties": {
+        "transparent": { "type": "integer", "minimum": 0 },
+        "semitransparent": { "type": "integer", "minimum": 0 },
+        "opaque": { "type": "integer", "minimum": 0 },
+        "coverage": { "type": "number", "minimum": 0, "maximum": 1 },
         "min": { "$ref": "#/$defs/level" },
         "max": { "$ref": "#/$defs/level" },
         "range": { "$ref": "#/$defs/level" },

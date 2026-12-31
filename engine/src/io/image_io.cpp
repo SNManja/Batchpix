@@ -1,4 +1,5 @@
 #include "io/image_io.hpp"
+#include "core/compositing.hpp"
 #include "orientation.hpp"
 #include <stdio.h>
 #include <vector>
@@ -46,7 +47,7 @@ void write_image(const image<float>& img, std::string output_path, pixel<float> 
         auto rgb = img.data[i];
         if (!rgba && img.hasAlpha()) {
             const float a = img.alphaAt(i);
-            rgb = rgb * a + background * (1.f - a);
+            rgb = compositing::overBackground(rgb, a, background);
         }
         applyGamma(rgb, kPerceptualGamma);
         const pixel<unsigned char> encoded = rgb;

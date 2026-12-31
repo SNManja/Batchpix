@@ -2,11 +2,11 @@ import { memo, useState } from "react";
 import { channels, rgb, type Channel, type Data } from "./data";
 
 const colors = { redChannel: "#ff797d", greenChannel: "#60dc9f", blueChannel: "#66aaff",
-	greyscale: "#d1d7e0", intensity: "#f8bc72", chroma: "#c499ff", value: "#63dfec" };
+	alpha: "#fb9aca", greyscale: "#d1d7e0", intensity: "#f8bc72", chroma: "#c499ff", value: "#63dfec" };
 
 function curve(bins: number[], peak: number, log: boolean) {
 	const scale = (n: number) => log ? Math.log1p(n) : n;
-	const factor = 98 / scale(peak);
+	const factor = 98 / scale(peak || 1);
 	return "M0 100" + bins.map((n, i) => "V" + (100 - scale(n) * factor).toFixed(3) + "H" + (i + 1)).join("") + "V100Z";
 }
 
@@ -26,7 +26,7 @@ export function Histogram({ data, available }: { data?: Data["histograms"]; avai
 	const combined = rgb.every(key => data[key]);
 	const selected = available.find(key => key === selection) ?? (combined ? "rgb" : available[0]);
 	const active = selected === "rgb" ? rgb.filter(key => !hidden.includes(key)) : [selected];
-	const peak = Math.max(1, ...active.map(key => Math.max(...data[key]!)));
+	const peak = Math.max(0, ...active.map(key => Math.max(...data[key]!)));
 	const total = data[active[0]]!.reduce((sum, n) => sum + n, 0);
 
 	// An isolated spike can otherwise flatten most of the distribution.
@@ -44,7 +44,7 @@ export function Histogram({ data, available }: { data?: Data["histograms"]; avai
 						style={{ color: colors[key] }} onClick={() => setHidden(hidden.includes(key)
 							? hidden.filter(k => k !== key) : [...hidden, key])}>{channels[key].title[0]}</button>
 				))}
-				<span className="analysis-peak">Peak {peak.toLocaleString()} px</span>
+				<span className="analysis-peak">{peak ? "Peak " + peak.toLocaleString() + " px" : "No visible pixels"}</span>
 				<select aria-label="Histogram scale" value={log ? "log" : "linear"} onChange={e => setScale(e.target.value === "log")}>
 					<option value="linear">Linear</option><option value="log">Log</option>
 				</select>

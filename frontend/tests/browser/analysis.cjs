@@ -110,3 +110,65 @@ test("Analysis follows the visible processed image, reads on demand and clears s
 	assert.ok(await graph.isHidden());
 	assert.deepEqual(errors, []);
 });
+
+test("Color weighting changes exported frequencies while Alpha measures original coverage", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage({ locale: "en-US" });
+	page.setDefaultTimeout(10000);
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await page.locator(".empty-batch").waitFor();
+	await page.evaluate(async () => {
+		const files = new DataTransfer();
+		const canvas = document.createElement("canvas");
+		canvas.width = 3;
+		canvas.height = 1;
+		const ctx = canvas.getContext("2d");
+		for (const name of ["empty.png", "color.png"]) {
+			if (name === "color.png") ctx.putImageData(new ImageData(new Uint8ClampedArray([
+				0, 0, 0, 0, 255, 0, 0, 128, 255, 0, 0, 255,
+			]), 3), 0, 0);
+			const blob = await new Promise(resolve => canvas.toBlob(resolve));
+			files.items.add(new File([blob], name, { type: "image/png" }));
+		}
+		const input = document.querySelector('input[type="file"]');
+		input.files = files.files;
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	await click("color.png");
+	await page.getByLabel("Output format").selectOption("png");
+	await click("Config");
+	await page.getByLabel("Histograms", { exact: true }).check();
+	await page.getByLabel("Descriptive metrics", { exact: true }).check();
+	for (const group of ["Histogram channels", "Metric channels"]) {
+		const scope = page.getByRole("group", { name: group });
+		await scope.getByLabel("Red", { exact: true }).check();
+		await scope.getByLabel("Alpha", { exact: true }).check();
+	}
+	const mode = page.getByLabel("Transparency", { exact: true });
+	assert.equal(await mode.inputValue(), "weighted");
+	for (const [key, expected] of [["weighted", 1 + 128 / 255], ["visible", 2], ["raw", 2], ["composite", 3]]) {
+		await mode.selectOption(key);
+		await click("Process");
+		await page.getByRole("button", { name: "Process", exact: true, disabled: false }).waitFor();
+		const zip = await saveZip(page);
+		const stats = JSON.parse(await zip.file("stats/color.png_stats.json").async("string"));
+		assert.equal(stats.alpha_mode, key);
+		assert.ok(Math.abs(stats.redChannel[255] - expected) < 1e-6);
+		assert.equal(stats.redChannel[0], key === "raw" ? 1 : 0);
+		assert.deepEqual([stats.alpha[0], stats.alpha[128], stats.alpha[255]], [1, 1, 1]);
+		assert.ok(Math.abs(stats.descriptive.alpha.coverage - (1 + 128 / 255) / 3) < 1e-6);
+		if (key === "weighted") {
+			await click("Analysis");
+			await page.getByLabel("Metrics channel", { exact: true }).selectOption("alpha");
+			await page.getByText("50.07%", { exact: true }).waitFor();
+			await page.getByLabel("Histogram channel", { exact: true }).selectOption("alpha");
+			await page.getByLabel("Metrics channel", { exact: true }).selectOption("redChannel");
+			await click("empty.png");
+			await page.getByText("No visible pixels to measure.").waitFor();
+			await click("color.png");
+			await click("Analysis");
+		}
+	}
+});

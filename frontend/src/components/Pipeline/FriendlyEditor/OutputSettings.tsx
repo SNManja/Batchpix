@@ -1,3 +1,4 @@
+import { modes } from "../../../features/analysis/data";
 import { ColorControl } from "./controls/ColorControl";
 import schema from "../../../../../engine/schemas/analysis.schema.json";
 import type { HistogramName, OutputConfig } from "../../../hooks/usePipelineEditor";
@@ -82,13 +83,22 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				<label><input type="checkbox" checked={plots.length > 0} onChange={e =>
 					updatePlots(e.target.checked ? ["greyscale"] : [])} />
 					{schema.properties.histograms.title}</label>
-				<p>View charts in Analysis and save pixel counts in stats/*.json.</p>
+				<p>View charts in Analysis and save frequencies in stats/*.json.</p>
 				{plots.length > 0 && <ChannelOptions label="Histogram channels" selected={plots} onChange={updatePlots} />}
 				<label className="metrics-toggle"><input type="checkbox" checked={metrics.length > 0} onChange={e =>
 					updateMetrics(e.target.checked ? ["greyscale"] : [])} />
 					{schema.properties.descriptive.title}</label>
 				<p>{schema.properties.descriptive.description}</p>
 				{metrics.length > 0 && <ChannelOptions label="Metric channels" selected={metrics} onChange={updateMetrics} />}
+				{(plots.length > 0 || metrics.length > 0) && <>
+					<label className="analysis-mode">{schema.properties.alpha_mode.title}
+						<select aria-label={schema.properties.alpha_mode.title} value={stats?.alpha_mode ?? schema.properties.alpha_mode.default}
+							onChange={e => onConfigChange({ statistics: { ...stats, alpha_mode: e.target.value } })}>
+							{schema.properties.alpha_mode.enum.map(key => <option key={key} value={key}>{modes[key]}</option>)}
+						</select>
+					</label>
+					<p>Applies to color channels. Alpha always measures opacity before compositing.</p>
+				</>}
 			</fieldset>
 		</>
 	);

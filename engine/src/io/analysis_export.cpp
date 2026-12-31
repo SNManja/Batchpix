@@ -36,14 +36,29 @@ void exportAnalysis(const analysis::Result& result, const std::string& outputDir
     auto document = nlohmann::json::object();
     for (std::size_t i = 0; i < analysis::channelCount; ++i) {
         const auto name = analysis::channels[i].name;
-        if (result.descriptive[i]) document["descriptive"][name] = metricsJson(*result.descriptive[i]);
+        if (result.computed.descriptive[i]) {
+            auto& summary = document["descriptive"][name];
+            if (result.descriptive[i]) summary = metricsJson(*result.descriptive[i]);
+            if (i == analysis::alpha && result.descriptive[i]) {
+                summary["transparent"] = result.transparent;
+                summary["semitransparent"] = result.partial;
+                summary["opaque"] = result.opaque;
+                summary["coverage"] = result.coverage;
+            }
+        }
         if (!result.computed.histograms[i]) continue;
         const auto& bins = result.histograms[i];
 #ifndef __EMSCRIPTEN__
         // The browser draws only the selected result from the JSON counts.
         graphicHistogram(bins, (dir / (outputName + "_" + name + ".png")).string());
 #endif
-        document[name] = bins;
+        auto& counts = document[name] = nlohmann::json::array();
+        for (double n : bins) {
+            if (n == std::floor(n)) counts.push_back(static_cast<std::uint64_t>(n));
+            else counts.push_back(n);
+        }
     }
+    if (!document.empty())
+        document["alpha_mode"] = analysis::modeNames[static_cast<size_t>(result.computed.mode)];
     saveJson(document, (dir / (outputName + "_stats.json")).string());
 }

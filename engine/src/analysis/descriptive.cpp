@@ -4,10 +4,10 @@
 #include <stdexcept>
 
 namespace analysis {
-DescriptiveMetrics describe(const Histogram& bins, const std::vector<int>& percentiles) {
+DescriptiveMetrics describe(const Histogram& bins, const std::vector<int>& percentiles, bool weighted) {
     DescriptiveMetrics out{};
     Histogram cumulative{};
-    std::uint64_t count = 0;
+    double count = 0;
     double sum = 0;
     for (int i = 0; i < 256; ++i) {
         if (bins[i]) {
@@ -45,7 +45,19 @@ DescriptiveMetrics describe(const Histogram& bins, const std::vector<int>& perce
     };
     const auto percentile = [&](int percent) {
         if (percent < 0 || percent > 100) throw std::invalid_argument("Percentile outside 0 to 100.");
-        const auto last = count - 1;
+        if (weighted) {
+            // Inverse weighted CDF. At an exact boundary use the midpoint
+            // between the adjacent occupied bins, regardless of total mass.
+            if (percent == 0) return double(out.min);
+            if (percent == 100) return double(out.max);
+            const double target = count * (percent / 100.0);
+            const auto it = std::lower_bound(cumulative.begin(), cumulative.end(), target);
+            const double low = it - cumulative.begin();
+            if (*it != target) return low;
+            const auto next = std::upper_bound(it, cumulative.end(), target);
+            return next == cumulative.end() ? low : (low + (next - cumulative.begin())) / 2;
+        }
+        const auto last = static_cast<std::uint64_t>(count) - 1;
         const auto remainder = (last % 100) * percent;
         const auto rank = (last / 100) * percent + remainder / 100;
         const double fraction = (remainder % 100) / 100.0;

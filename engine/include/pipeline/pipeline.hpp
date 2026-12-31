@@ -20,6 +20,7 @@ private:
     const json config_;
     pixel<float> background_{1.f, 1.f, 1.f};
     std::optional<analysis::Config> statistics_;
+    bool needsOriginal_ = false;
     std::vector<BasicFilter> filters_;
     std::string warnings_;
 };

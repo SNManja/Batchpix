@@ -69,8 +69,9 @@ each channel as `current * alpha + original * (1 - alpha)`.
 | Blue | 0.9 | 0.1 | 1.0 | 0.1 |
 
 After each call, the executor swaps the source and destination. The
-result becomes the input to the next step. The original stays available
-through `ctx.base` for the whole pipeline.
+result becomes the input to the next step. The executor saves the original RGB in `ctx.base` only for pipelines
+containing a descriptor marked with `requireOriginalSize()`. Other pipelines
+receive an empty base and avoid the full image copy.
 
 ## What lives inside the registry?
 

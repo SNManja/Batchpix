@@ -4,6 +4,10 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "alpha_mode": {
+      "type": "string", "title": "Transparency", "default": "weighted",
+      "enum": ["weighted", "visible", "raw", "composite"]
+    },
     "histograms": {
       "title": "Histograms",
       "type": "object",
@@ -15,7 +19,8 @@
         "value": { "type": "boolean", "default": false, "title": "Value", "description": "Highest RGB channel value (HSV brightness)." },
         "redChannel": { "type": "boolean", "default": false, "title": "Red", "description": "Red channel intensity." },
         "greenChannel": { "type": "boolean", "default": false, "title": "Green", "description": "Green channel intensity." },
-        "blueChannel": { "type": "boolean", "default": false, "title": "Blue", "description": "Blue channel intensity." }
+        "blueChannel": { "type": "boolean", "default": false, "title": "Blue", "description": "Blue channel intensity." },
+        "alpha": { "type": "boolean", "default": false, "title": "Alpha", "description": "Opacity before compositing, from 0 (transparent) to 255 (opaque)." }
       }
     },
     "descriptive": {
@@ -27,7 +32,7 @@
       "properties": {
         "channels": {
           "type": "array", "uniqueItems": true, "minItems": 1,
-          "items": { "enum": ["greyscale", "intensity", "chroma", "value", "redChannel", "greenChannel", "blueChannel"] }
+          "items": { "enum": ["greyscale", "intensity", "chroma", "value", "redChannel", "greenChannel", "blueChannel", "alpha"] }
         },
         "percentiles": {
           "type": "array", "uniqueItems": true,

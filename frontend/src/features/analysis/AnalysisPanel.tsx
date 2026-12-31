@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
-import { channels, labels, names, readAnalysis, type Data, type Channel } from "./data";
+import { channels, labels, modes, names, readAnalysis, type Data, type Channel } from "./data";
 import { Histogram } from "./Histogram";
 import "./analysis.css";
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
-function Metrics({ data, available }: { data?: Data["metrics"]; available: Channel[] }) {
+function Metrics({ data, available }: { data?: Data; available: Channel[] }) {
 	const [selection, select] = useState("");
 	if (!data || !available.length) return null;
 	const channel = available.find(key => key === selection) ?? available[0];
-	const values = data[channel]!;
-	const rows = (Object.keys(labels) as (keyof typeof labels)[]).map(key => (
+	const values = data.metrics[channel];
+	const opacity = channel === "alpha" && data.opacity;
+	const rows = values && (Object.keys(labels) as (keyof typeof labels)[]).map(key => (
 		<div key={key} title={labels[key][1]}>
 			<dt>{labels[key][0]}</dt>
 			<dd>{values[key] === null ? "—" : number.format(values[key])}{key === "entropy" && " bits"}</dd>
@@ -24,14 +25,22 @@ function Metrics({ data, available }: { data?: Data["metrics"]; available: Chann
 					{available.map(key => <option key={key} value={key}>{channels[key].title}</option>)}
 				</select>
 			</div>
-			<dl>{rows.slice(0, 6)}</dl>
-			<details>
-				<summary>More metrics</summary>
-				<dl>{rows.slice(6)}
-					{Object.entries(values.percentiles).map(([key, n]) =>
-						<div key={key}><dt>Percentile {key}</dt><dd>{number.format(n)}</dd></div>)}
-				</dl>
-			</details>
+			{!values || !rows ? <p>No visible pixels to measure.</p> : <>
+				{opacity && <dl>
+					<div><dt>Effective coverage</dt><dd>{number.format(100 * opacity.coverage)}%</dd></div>
+					<div><dt>Transparent</dt><dd>{number.format(opacity.transparent)} px</dd></div>
+					<div><dt>Semitransparent</dt><dd>{number.format(opacity.semitransparent)} px</dd></div>
+					<div><dt>Opaque</dt><dd>{number.format(opacity.opaque)} px</dd></div>
+				</dl>}
+				<dl>{rows.slice(0, 6)}</dl>
+				<details>
+					<summary>More metrics</summary>
+					<dl>{rows.slice(6)}
+						{Object.entries(values.percentiles).map(([key, n]) =>
+							<div key={key}><dt>Percentile {key}</dt><dd>{number.format(n)}</dd></div>)}
+					</dl>
+				</details>
+			</>}
 		</section>
 	);
 }
@@ -62,7 +71,8 @@ export function AnalysisPanel({ source, name, temporary, originalOnly }: Props) 
 
 	const data = visible && loaded?.source === visible ? loaded.data : undefined;
 	const plots = names.filter(key => data?.histograms[key]);
-	const metrics = names.filter(key => data?.metrics[key]);
+	const metrics = names.filter(key => data?.metrics[key] !== undefined);
+	const hasColor = [...plots, ...metrics].some(key => key !== "alpha");
 	const message = temporary ? "Process the batch to see analysis for this preview."
 		: originalOnly ? "Switch to Processed to see analysis for this image."
 		: !source ? "Select Histograms or Descriptive metrics in Config, then click Process."
@@ -79,7 +89,7 @@ export function AnalysisPanel({ source, name, temporary, originalOnly }: Props) 
 						<path d="m6 4 4 4-4 4" />
 					</svg>Analysis
 				</button>
-				{source && !temporary && !originalOnly && <span title={name ?? ""}>Processed · {name}</span>}
+				{source && !temporary && !originalOnly && <span title={name ?? ""}>Processed · {data && hasColor ? modes[data.mode] + " · " : ""}{name}</span>}
 				{open && data && <button className="analysis-expand" aria-label={expanded ? "Shrink analysis" : "Expand analysis"}
 					onClick={() => expand(!expanded)}>
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -90,7 +100,7 @@ export function AnalysisPanel({ source, name, temporary, originalOnly }: Props) 
 			<div id="analysis-body" hidden={!open}>
 				<div className="analysis-content">
 					<Histogram data={data?.histograms} available={plots} />
-					<Metrics data={data?.metrics} available={metrics} />
+					<Metrics data={data} available={metrics} />
 				</div>
 				{!plots.length && !metrics.length && <p role="status">{message}</p>}
 			</div>

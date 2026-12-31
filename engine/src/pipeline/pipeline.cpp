@@ -54,6 +54,13 @@ static analysis::Config parseStatistics(const json& stats) {
     if (!stats.is_object()) throw std::invalid_argument("statistics must be an object.");
     analysis::Config config;
     for (const auto& [key, switches] : stats.items()) {
+        if (key == "alpha_mode") {
+            const auto end = std::end(analysis::modeNames);
+            const auto mode = std::find(std::begin(analysis::modeNames), end, switches);
+            if (mode == end) throw std::invalid_argument("Invalid statistics.alpha_mode.");
+            config.mode = static_cast<analysis::AlphaMode>(mode - std::begin(analysis::modeNames));
+            continue;
+        }
         if (key == "descriptive") {
             parseDescriptive(switches, config);
             continue;
@@ -93,7 +100,10 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
         background_ = {color[0].get<float>(), color[1].get<float>(), color[2].get<float>()};
     }
 
-    if (config_.contains("statistics")) statistics_ = parseStatistics(config_.at("statistics"));
+    if (config_.contains("statistics")) {
+        statistics_ = parseStatistics(config_.at("statistics"));
+        statistics_->background = background_;
+    }
 
     const auto& registry = getFilterRegistry();
     const PipelineValidator validator(registry, PipelineValidator::UnknownParameter::Warn);
@@ -101,15 +111,18 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
     if (!result.isValid()) throw std::invalid_argument(result.formatIssues());
     warnings_ = result.formatIssues();
     filters_.reserve(steps.size());
-    for (const auto& step : steps)
-        filters_.push_back(registry.getFilterFunction(step.at("filter").get_ref<const std::string&>()));
+    for (const auto& step : steps) {
+        const auto descriptor = registry.getDescriptor(step.at("filter").get_ref<const std::string&>());
+        filters_.push_back(descriptor->filterFunction());
+        needsOriginal_ |= descriptor->requiresOriginalSize();
+    }
 }
 
 void Pipeline::apply(image<float>& src) const {
     if (filters_.empty()) return;
     const auto& steps = config_.at("pipeline");
     // The original is used only for RGB blending.
-    const image<float> original = src.rgbCopy();
+    const image<float> original = needsOriginal_ ? src.rgbCopy() : image<float>{};
     for (std::size_t i = 0; i < filters_.size(); ++i) {
         image<float> dst;
         const filterContext ctx(steps[i], original, filterContext::Validated{});

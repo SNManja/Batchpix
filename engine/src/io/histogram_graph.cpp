@@ -23,7 +23,8 @@ void graphicHistogram(const analysis::Histogram& hist, const std::string& histPa
     const int graphLowerRightHeight = (imgHeight/2)+(histHeight/2);
     const int graphLowerRightWidth = (imgWidth/2)-(histWidth/2);
 
-    const auto maxValue = std::max<std::uint64_t>(1, *std::max_element(hist.begin(), hist.end()));
+    const auto peak = *std::max_element(hist.begin(), hist.end());
+    const double maxValue = peak > 0 ? peak : 1;
 
 
     for (int i = graphLowerRightWidth-4; i < graphLowerRightWidth+histWidth; i+=1) {

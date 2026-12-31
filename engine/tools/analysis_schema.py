@@ -6,11 +6,15 @@ import sys
 
 schema = json.loads((Path(__file__).resolve().parents[1] / "schemas/analysis.schema.json").read_text())
 group = schema["properties"]["histograms"]
-if set(schema["properties"]) != {"histograms", "descriptive"} or any(
+if set(schema["properties"]) != {"histograms", "descriptive", "alpha_mode"} or any(
     node["type"] != "object" or node["additionalProperties"] or node.get("required")
     for node in (schema, group)
 ):
     raise ValueError("Update the statistics parser for the new schema structure")
+
+modes = schema["properties"]["alpha_mode"]
+if modes["enum"] != ["weighted", "visible", "raw", "composite"] or modes["default"] != "weighted":
+    raise ValueError("Update the alpha modes in analysis.hpp")
 
 channels = group["properties"]
 metrics = schema["properties"]["descriptive"]["properties"]

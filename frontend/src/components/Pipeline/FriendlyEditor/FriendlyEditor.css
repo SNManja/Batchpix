@@ -401,4 +401,6 @@
 	}
 	#pipeline-panel h2 .section-toggle { width: 100%; padding-inline: 17px; min-height: 42px; }
 }
+#output-settings .analysis-mode { margin-top: 12px; flex-wrap: wrap; }
+#output-settings .analysis-mode select { max-width: 100%; min-width: 0; flex: 1 1 160px; }
 #output-settings .metrics-toggle { margin-top: 14px; }

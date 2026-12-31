@@ -59,7 +59,7 @@ test("Config and Pipeline share the editor and export named statistics", async t
 	const zip = await saveZip(page);
 	assert.ok(zip.file("new_photo_final.png"));
 	const stats = JSON.parse(await zip.file("stats/new_photo_final.png_stats.json").async("string"));
-	assert.deepEqual(Object.keys(stats).sort(), ["greyscale", "redChannel"]);
+	assert.deepEqual(Object.keys(stats).sort(), ["alpha_mode", "greyscale", "redChannel"]);
 
 	await button("Config").click();
 	const channels = schema.properties.histograms.properties;
@@ -69,6 +69,8 @@ test("Config and Pipeline share the editor and export named statistics", async t
 	await button("Process").click();
 	const all = await saveZip(page);
 	const counts = JSON.parse(await all.file("stats/new_photo_final.png_stats.json").async("string"));
+	assert.equal(counts.alpha_mode, "weighted");
+	delete counts.alpha_mode;
 	assert.deepEqual(Object.keys(counts).sort(), Object.keys(channels).sort());
 	for (const [name, bins] of Object.entries(counts)) {
 		assert.equal(bins.length, 256);
@@ -89,7 +91,7 @@ test("Config and Pipeline share the editor and export named statistics", async t
 	await page.getByLabel("Histograms", { exact: true }).uncheck();
 	await button("Process").click();
 	const only = await saveZip(page);
-	assert.deepEqual(JSON.parse(await only.file(path).async("string")), { descriptive: both.descriptive });
+	assert.deepEqual(JSON.parse(await only.file(path).async("string")), { alpha_mode: "weighted", descriptive: both.descriptive });
 	assert.equal(only.file(/^stats\/.*\.png$/).length, 0);
 	await page.getByLabel("Descriptive metrics").uncheck();
 	await button("Process").click();

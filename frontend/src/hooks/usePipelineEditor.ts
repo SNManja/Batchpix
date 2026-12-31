@@ -18,6 +18,7 @@ export type OutputConfig = {
 	output_suffix?: string;
 	background_color?: number[];
 	statistics?: {
+		alpha_mode?: string;
 		histograms?: Partial<Record<HistogramName, boolean>>;
 		descriptive?: { channels: HistogramName[]; percentiles?: number[] };
 	};

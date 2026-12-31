@@ -1,5 +1,11 @@
 # Pendientes del motor
 
+## [PRIORIDAD MÁXIMA] Decidir el futuro de Alpha Blending
+
+- [ ] Comparar la mezcla RGB actual con una interpolación premultiplicada y con la composición de la procesada sobre la original. Probar Flip y Bloom sobre recortes con siluetas distintas, en particular los extremos de opacidad 0 y 1.
+- [ ] Decidir si conservar los pesos RGB independientes, separarlos en otro filtro o reemplazar el filtro antes de v1. Hoy se conserva el alpha procesado y el RGB invisible de la original puede reaparecer.
+- [ ] Si se agrega composición, guardar también la opacidad original solo en las pipelines que la usen.
+
 ## Transparencia por filtro
 
 Ver [implementación y controles](../docs/filters/README.md#transparency), [pruebas de filtros](tests/filters/alpha_test.cpp) y [lectura y escritura](tests/io/alpha_test.cpp).
@@ -9,11 +15,8 @@ Ver [implementación y controles](../docs/filters/README.md#transparency), [prue
 - [x] Ponderación por opacidad en desenfoques, Median y Pixelate. Los nueve controles del registro se desactivan por defecto.
 - [x] Compensación de vecinos invisibles en kernels con signo, difusión de error y Halftone. Sobel, Scharr y LoG admiten bordes de transparencia.
 - [x] Extensión opcional de la silueta en Bloom y Chromatic Aberration.
-
-### Pendientes por decidir
-
-- [ ] **Alpha Blending**. Comparar Flip y Bloom seguidos de Alpha Blending. Hoy se mezcla el RGB original en sus coordenadas iniciales, incluso si era invisible, y se conserva el alpha actual. Decidir si ofrecer composición real y guardar el alpha original solo para las cadenas que la usen.
-- [ ] **Analysis**. Decidir si excluir píxeles invisibles o ponderar por opacidad. Hoy se incluye todo el RGB antes de componer el fondo.
+- [x] Analysis incluye cuatro modos de color y un canal Alpha independiente con métricas de cobertura. El modo predeterminado es `weighted`, incluso si el JSON omite `alpha_mode`.
+- [x] La pipeline solo copia el RGB original cuando lo necesita un descriptor que requiere las dimensiones originales.
 
 ### Revisiones recomendadas
 

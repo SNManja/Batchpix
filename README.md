@@ -333,9 +333,22 @@ Both options are independent and off by default in a new document. You can reque
 
 The engine measures processed pixels before export gamma and compression. It counts all requested channels in one pass, then computes the summaries from those counts. The web app draws only the selected image’s chart when you open the panel.
 
+**Transparency in Analysis**
+
+After enabling either statistics option, choose **Config → Statistics → Transparency** and process again. The choice applies to all color channels, including Greyscale. Results record the mode in `alpha_mode`.
+
+| `statistics.alpha_mode` | Contribution of a pixel with 25% opacity |
+|---|---|
+| `weighted` (default) | 0.25 at its own color level |
+| `visible` | 1 at its own color level. Fully transparent pixels contribute zero. |
+| `raw` | 1 at its own color level, even for hidden RGB at zero opacity |
+| `composite` | 1 at the color obtained over **Background color** in linear light |
+
+Select **Alpha** for the unweighted opacity distribution before compositing. Its 256 levels run from transparent (0) to opaque (255). Alpha metrics also report counts of transparent, semitransparent and opaque pixels and the mean coverage as a percentage. The JSON stores coverage from 0 to 1. These four values use the original float opacity before rounding to histogram levels. When no color has positive weight, color histograms are empty distributions and requested color summaries are `null`.
+
 **Exported data**
 
-The web app saves one JSON file per analyzed image in `stats/` in the ZIP or output folder. The file includes 256 counts for each requested histogram and a `descriptive` section for any requested summaries. The native CLI also writes a PNG plot per requested histogram.
+The web app saves one JSON file per analyzed image in `stats/` in the ZIP or output folder. The file includes 256 frequencies for each requested histogram and a `descriptive` section for any requested summaries. The native CLI also writes a PNG plot per requested histogram.
 
 With **Auto**, `photo.jpg` and `photo.png` can share a batch. Their statistics are saved as `stats/photo.jpg_stats.json` and `stats/photo.png_stats.json`.
 
@@ -355,7 +368,7 @@ Paste this document into **JSON** to request RGB histograms and a grayscale summ
 }
 ```
 
-Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no extra percentiles. Each channel includes the mean, median, lowest mode in a tie, minimum, maximum, range, population variance and standard deviation, entropy in bits, interquartile range, skewness and excess kurtosis. Percentiles interpolate adjacent sorted values. Skewness and kurtosis are `null` for a constant channel.
+Omitting `percentiles` uses 1, 5, 25, 75, 95 and 99. Use an empty array for no extra percentiles. Each channel includes the mean, median, lowest mode in a tie, minimum, maximum, range, population variance and standard deviation, entropy in bits, interquartile range, skewness and excess kurtosis. Percentiles interpolate adjacent ranks for unit counts. When a weighted color distribution contains partial coverage, percentiles use the first level reaching the requested cumulative weight and average adjacent occupied levels at an exact boundary. Skewness and kurtosis are `null` for a constant channel.
 
 See the [configuration schema](engine/schemas/analysis.schema.json) and [result schema](engine/schemas/analysis-result.schema.json).
 
@@ -379,7 +392,7 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 PNG output preserves 8-bit transparency. **Config → Background color** sets the fill for JPEG and PPM. The optional JSON field `background_color` takes three linear RGB values from 0 to 1 and defaults to white (`[1, 1, 1]`). The engine composites in linear light before output gamma.
 
-Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Analysis includes hidden RGB before compositing. The **Alpha Blending** filter mixes the original and processed RGB values.
+Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Select the raw mode in Analysis to include hidden RGB. The **Alpha Blending** filter mixes the original and processed RGB values.
 
 ### Additional features
 
