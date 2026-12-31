@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batchpix · Thread scaling</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f4;color:#162832;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:35px 4%}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;color:#3b585f;font-size:13px}
+b.brand{font-size:21px;letter-spacing:-.8px;color:#0e6156}
+h1{margin:30px 0 4px;font-size:clamp(30px,4vw,48px);line-height:1.1;letter-spacing:-.04em}
+p{margin:10px 0;color:#48616b}
+nav,.numbers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin:25px 0}
+label,small{display:block;font-size:13px;color:#47616b;font-weight:600}
+select{appearance:auto;width:100%;background:white;border:1px solid #afbec5;font:inherit;font-size:16px;color:#142930;padding:11px;margin-top:6px;border-radius:6px}
+article{padding:23px 28px;background:white;border:1px solid #d7e1e4;border-radius:12px}
+.numbers{margin:0 0 14px}
+strong{font-size:clamp(22px,3.1vw,36px);letter-spacing:-.04em;font-weight:650;font-variant-numeric:tabular-nums}
+#bars{display:block;width:100%;min-width:610px}
+#bars text{fill:#28464e;font-family:system-ui,sans-serif;font-size:14px}
+.overflow{overflow-x:auto}
+.key{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:13px;color:#40575e;padding:16px 0 2px;border-top:1px solid #e3e8ea}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+table{width:100%;font-size:14px;margin:12px 0;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;border-bottom:1px solid #e1e8ea;padding:10px 8px}
+th{font-size:12px;color:#43616a}
+th:first-child,td:first-child{text-align:left}
+tr.best{background:#e1f6ed;color:#074c3e;font-weight:600}
+footer{font-size:14px;margin:20px 0}
+@media(max-width:650px){nav{grid-template-columns:1fr;gap:10px}article{padding:15px}.numbers{gap:10px}.numbers small{font-size:11px}header{font-size:11px}}
+</style>
+<main>
+<header><b class="brand">Batchpix / Research</b><span>Thread scaling &nbsp;·&nbsp; 9,900 measurements</span></header>
+<h1>How many threads help?</h1>
+<p>Compare median time across 15 runs per configuration. Shorter bars indicate faster results.</p>
+<nav>
+<label>Workload<select id="work"></select></label>
+<label>Image size<select id="size"></select></label>
+<label>Time measured<select id="metric">
+<option value="callback">Web · call to callback</option>
+<option value="total">Web vs native · processing</option>
+<option value="filter">Web vs native · filters only</option>
+</select></label>
+</nav>
+<article>
+<div aria-live="polite" class="numbers">
+<div><small>Fastest web median</small><strong id="fast"></strong></div>
+<div><small>Speedup vs one thread</small><strong id="gain"></strong></div>
+<div><small>Fewest within 5% of best</small><strong id="few"></strong></div>
+</div>
+<div class="key"><span><i style="background:#148373"></i>Chromium</span><span id="native"><i style="background:#7275be"></i>Native C++</span><span>Whiskers show the middle 50% of runs</span></div>
+<div class="overflow">
+<svg id="bars" viewBox="0 0 920 349" role="img" aria-label="Median elapsed milliseconds by number of row threads"></svg>
+</div>
+<p id="definition"></p>
+<div class="overflow">
+<table><thead id="head"></thead><tbody id="rows"></tbody></table>
+</div>
+</article>
+<footer>
+<p>Highlighted row = lowest web median. Efficiency = speedup divided by row threads. P90 estimates the time below which 90% of observations fell. Small differences between medians may reflect timing variation.</p>
+<p>Chromium 158 · WebAssembly · GCC 13.3 native reference · Intel Core i7-4790K · 8 logical processors · WSL2. The test pool has nine workers including one coordinator. The shipped build supports up to four row threads. Results describe this machine and image family.</p>
+</footer>
+</main>
+<script>
+const {data,sizes,labels,cases} = __STUDY__;
+const byId = id => document.getElementById(id);
+const work=byId('work'), size=byId('size'), metric=byId('metric');
+cases.forEach((c,i)=>work.add(new Option(labels[i],c)));
+sizes.forEach(s=>size.add(new Option(s.replace('x',' × '),s)));
+work.value='gauss31';
+size.value='1920x1080';
+function render(){
+  const k=metric.value;
+  const compare=k!=='callback';
+  const pick=p=>data.filter(r=>r.platform===p && r.size===size.value && r.workload===work.value);
+  const web=pick('web'),native=pick('native');
+  const time=r=>r[k+'_ms'];
+  const min=Math.min(...web.map(time));
+  const best=web.find(r=>time(r)===min);
+  byId('fast').textContent=min.toFixed(2)+' ms';
+  byId('gain').textContent=best[k+'_speedup'].toFixed(2)+'×';
+  byId('few').textContent=web.find(r=>time(r)<=min*1.05).threads;
+  byId('native').hidden=!compare;
+  byId('definition').textContent={
+    callback:'Web only. Includes worker dispatch, processing and callback delivery. The input is already in memory. The editor and image display are excluded.',
+    total:'The same C++ timer on both platforms. Includes image read, pixel conversions, filters and write. Web uses MEMFS and native uses a temporary directory.',
+    filter:'Pipeline execution, including allocations, image copies and thread coordination. Excludes reading and writing the image.'
+  }[k];
+  const max=Math.max(...web.concat(compare?native:[]).map(r=>r[k+'_q3']));
+  const pos=v=>107+v/max*683;
+  let bars='',html='';
+  web.forEach((r,i)=>{
+    const y=30+57*i;
+    bars+='<text x="2" y="'+(y+5)+'">'+r.threads+(i?' threads':' thread')+'</text>';
+    for(const [j,d] of (compare?[r,native[i]]:[r]).entries()){
+      const mid=pos(time(d)), lo=pos(d[k+'_q1']), hi=pos(d[k+'_q3']);
+      const cy=y+(compare?(j?11:-11):0),h=compare?17:26;
+      bars+='<rect x="107" y="'+(cy-h/2)+'" width="'+(mid-107)+'" height="'+h+'" rx="3" fill="'+(j?'#7275be':'#148373')+'"/>';
+      bars+='<path d="M'+lo+' '+cy+' H'+hi+' m0 -5v10 M'+lo+' '+(cy-5)+'v10" stroke="#102833" stroke-width="1.7"/>';
+      bars+='<text x="'+(hi+10)+'" y="'+(cy+4.5)+'">'+time(d).toFixed(2)+' ms</text>';
+    }
+    const cells=[r.threads,time(r).toFixed(2),r[k+'_p90'].toFixed(2),r[k+'_speedup'].toFixed(2)+'×',
+      (100*r[k+'_efficiency']).toFixed(1)+'%',compare?time(native[i]).toFixed(2):r.gap_ms.toFixed(2)];
+    html+='<tr class="'+(best===r?'best':'')+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+  });
+  byId('bars').innerHTML=bars;
+  byId('head').innerHTML='<tr>'+['Threads','Web ms','Web P90 ms','Web speedup','Efficiency',compare?'Native ms':'Max timer gap¹ ms'].map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  byId('rows').innerHTML=html;
+  if(!compare) byId('definition').textContent+=' ¹ Median of each call’s longest gap in an 8 ms main-thread timer.';
+}
+[work,size,metric].forEach(el=>el.onchange=render);
+render();
+</script>
+</html>

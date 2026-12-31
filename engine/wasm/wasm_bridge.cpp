@@ -5,6 +5,10 @@
 #include "registry/filter_registry.hpp"
 #include "pipeline/pipeline.hpp"
 #include <thread>
+#ifdef BATCHPIX_THREAD_BENCHMARK
+#include "execution/parallel_for_rows.hpp"
+#include <chrono>
+#endif
 
 namespace {
 using emscripten::val;
@@ -25,24 +29,48 @@ val createPipeline(const std::string& document, const val& names) {
     return result;
 }
 
+#ifdef BATCHPIX_THREAD_BENCHMARK
+void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val done, int threads) {
+    if (threads < 1 || threads >= BATCHPIX_WASM_POOL_SIZE)
+        throw std::invalid_argument("Thread count exceeds available row workers");
+#else
 void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val done) {
+#endif
     static emscripten::ProxyingQueue callbacks;
     const auto mainThread = pthread_self();
     // JS values belong to their creating thread. Only invoke and release the
     // callback there, and keep the C++ pipeline alive throughout the work.
     auto callback = std::make_unique<val>(std::move(done));
     std::thread([pipeline = std::move(pipeline), filename = std::move(filename), mainThread,
+#ifdef BATCHPIX_THREAD_BENCHMARK
+                 threads,
+#endif
                  callback = std::move(callback)]() mutable {
         std::string error;
+#ifdef BATCHPIX_THREAD_BENCHMARK
+        execution::rowThreads = threads;
+        const auto start = std::chrono::steady_clock::now();
+        double filters = 0;
+#endif
         try {
+#ifdef BATCHPIX_THREAD_BENCHMARK
+            filters =
+#endif
             processSingleImage(filename, "/pics", "/output", *pipeline);
         } catch (const std::exception& e) {
             error = e.what();
         } catch (...) {
             error = "Unknown engine error";
         }
+#ifdef BATCHPIX_THREAD_BENCHMARK
+        const std::chrono::duration<double> total = std::chrono::steady_clock::now() - start;
+#endif
         callbacks.proxySync(mainThread, [&] {
+#ifdef BATCHPIX_THREAD_BENCHMARK
+            (*callback)(error, filters * 1000, total.count() * 1000);
+#else
             (*callback)(error);
+#endif
             callback.reset();
         });
     }).detach();

@@ -371,6 +371,8 @@ See the [configuration schema](engine/schemas/analysis.schema.json) and [result 
 
 **Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/execution/parallel_for_rows.hpp) caps parallel work at four workers to avoid exhausting the pool.
 
+The [thread scaling study](benchmarks/threads/README.md) compares one through eight row threads in Chromium and native C++ across five image sizes. It also measures the startup and memory cost of a larger WebAssembly worker pool.
+
 ### Color and precision
 
 The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 2.2 to approximate linear light. Keeping intermediate results in `image<float>` avoids rounding back to 8 bits after each filter. On export, the engine applies the inverse gamma, clamps the channels to `[0, 1]` and converts them to 8-bit values.
