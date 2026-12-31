@@ -16,6 +16,14 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
   - Ejecutar en CLI y WASM. Comparar dimensiones, alfa y hash de los píxeles decodificados en un formato sin pérdida. Ante diferencias, mostrar referencia, resultado y mapa de diferencias con el porcentaje de píxeles afectados y el error máximo por canal.
   - Verificar que un cambio deliberado de un parámetro haga fallar la prueba y que restaurarlo la haga pasar. Revisar visualmente cualquier actualización de referencias antes de aceptarla. Conservar pruebas específicas de capacidades aunque ningún preset las use.
 
+## Threshold automático y adaptativo
+
+- [ ] **Separar la señal evaluada del cálculo del umbral.** Mantener luminosidad y magnitud respecto de un centro configurable. Conservar el umbral fijo y evaluar tres estrategias adicionales en el mismo filtro.
+  - **Otsu** calcula un umbral global por imagen a partir del histograma. Definir el comportamiento con imágenes uniformes y píxeles transparentes.
+  - **Adaptive Mean** usa la media de una ventana local menos un desplazamiento ajustable. **Adaptive Gaussian** pondera esa ventana con una gaussiana y permite elegir sigma. Evaluar tamaños en píxeles y relativos a la resolución.
+  - Comparar Document scan sobre texto tenue y papel con iluminación desigual, además de lotes con distintas exposiciones. Probar magnitud con respuestas de LoG, rango invertido, transparencia y cada estrategia de dithering. Verificar que el modo fijo conserve los resultados actuales.
+  - Medir tiempo y memoria en CLI y WASM. Evaluar sumas deslizantes para la media y reutilizar la convolución separable para la gaussiana.
+
 ## Intensidad por capa
 
 - [ ] **Evaluar la intensidad por capa como reemplazo de Alpha Blending.** Probar un control de 0 a 100 % que mezcle la entrada de cada paso con su salida en RGB lineal con alfa premultiplicado. A 0 % omitir el filtro y a 100 % mantener la ejecución actual sin copias ni pasadas adicionales. Definir qué hacer si cambia el tamaño, por ejemplo con `stride > 1`, y cómo convivir con los controles `amount` existentes.
