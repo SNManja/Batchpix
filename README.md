@@ -369,9 +369,9 @@ See the [configuration schema](engine/schemas/analysis.schema.json) and [result 
 
 **Sampling and borders.** Convolutions use centered padding to preserve image dimensions at stride 1. Increase `stride` to sample fewer positions, use `scale` and `offset` to adjust the response, and choose a border mode to control how the kernel samples beyond the image.
 
-**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides five workers. One runs `processImage`, so [row scheduling](engine/include/execution/parallel_for_rows.hpp) caps parallel work at four workers to avoid exhausting the pool.
+**Parallel execution.** The engine processes the batch one image at a time. Within an image, convolution and point filters divide rows among worker threads. The default worker count follows the hardware concurrency reported by the runtime. The [WASM build](engine/wasm/build.mk) provides seven workers. One runs `processImage`, so [row scheduling](engine/include/execution/parallel_for_rows.hpp) caps parallel work at six workers to avoid exhausting the pool.
 
-The [thread scaling study](benchmarks/threads/README.md) compares one through eight row threads in Chromium and native C++ across five image sizes. It also measures the startup and memory cost of a larger WebAssembly worker pool.
+The [thread scaling paper](benchmarks/threads/batchpix-thread-scaling.pdf) compares 1, 2, 3, 4, 6 and 8 row threads in Chromium and native C++ across five image sizes. It also measures the startup and memory cost of a larger WebAssembly worker pool. [Data and reproduction steps](benchmarks/threads/README.md).
 
 ### Color and precision
 

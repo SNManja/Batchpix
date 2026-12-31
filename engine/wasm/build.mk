@@ -6,7 +6,8 @@ WASM_BRIDGE = engine/wasm/wasm_bridge.cpp
 
 CORE_SRCS = $(filter-out engine/src/pipeline/batch.cpp engine/src/io/histogram_graph.cpp,$(shell find engine/src -name "*.cpp"))
 
-WASM_POOL_SIZE = 5
+# One processImage coordinator plus up to six row workers.
+WASM_POOL_SIZE = 7
 WASM_FLAGS = -I$(WASM_OUT_DIR)/generated -std=c++17 -O3 -Iengine/include -Iengine/third_party \
             -pthread \
             -s USE_PTHREADS=1 \

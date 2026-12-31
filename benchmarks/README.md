@@ -7,4 +7,4 @@ Esta carpeta reúne benchmarks automatizados de Batchpix y los informes que se g
 - [Live preview y latencia de edición](live-preview/README.md) · [Informe](live-preview/batchpix-live-preview.pdf)
 - [Velocidad de exportación ZIP](streaming-zip-export/README.md)
 - [Memoria de exportación con ZIP y carpeta](export-memory/README.md) · [Informe de cinco páginas](export-memory/batchpix-export-memory.pdf)
-- [Thread scaling in Batchpix Web and native C++](threads/README.md) (English)
+- [Thread scaling in Batchpix Web and native C++](threads/README.md) · [Paper in English](threads/batchpix-thread-scaling.pdf)
