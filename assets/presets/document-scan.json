@@ -1,6 +1,6 @@
 {
 	"name": "Document scan",
-	"description": "Turn dark text on light paper into black and white. Raise the threshold for faint text or lower it to clear shadows.",
+	"description": "Turn dark text on light paper into black and white. Start with even lighting. Raise the threshold for faint ink or lower it to clear shadows.",
 	"pipeline": [
 		{
 			"filter": "unsharpMask",
@@ -14,7 +14,7 @@
 		{
 			"filter": "threshold",
 			"params": {
-				"threshold": 0.36
+				"threshold": 0.23
 			}
 		}
 	],

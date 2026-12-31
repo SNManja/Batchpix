@@ -223,7 +223,7 @@ Add or remove colors and select a swatch to edit its HEX value. **Load palette**
 | Virtual Red | 4 | Glowing reds on black |
 | Pocket Color | 12 | Pastel handheld sprites |
 | Cartridge 8 | 16 | Strong primary colors and dark outlines |
-| Arcade 16 | 32 | Violet shadows, cyan and warm highlights |
+| Arcade 32 | 32 | Violet shadows, cyan and warm highlights |
 
 ```json
 {"pipeline":[{"filter":"paletteMapping","params":{"palette":[[0.01,0.02,0.12],[0.9,0.18,0.04],[1,0.92,0.8]],"dithering":{"type":"atkinson"}}}]}
@@ -243,7 +243,7 @@ Brightness is the weighted gray of gamma-encoded RGB. Set `interpolation.type` t
 {"pipeline":[{"filter":"gradientMap","params":{"gradient":[{"position":0,"color":[0,0,0.04]},{"position":0.35,"color":[0.88,0.26,0.12]},{"position":1,"color":[1,0.92,0.58]}],"interpolation":{"type":"linear"}}}]}
 ```
 
-Search **Retro Console** in **Presets → Built-in**. Game Boy Original and Virtual Red use Pixelate and a stepped Gradient Map. Arcade 16 uses Pixelate and Palette Mapping. For an older `retroConsole` recipe, start with the corresponding preset. Try a Pixelate size near the image width divided by 160.
+Search **Retro Console** in **Presets → Built-in**. Game Boy Original and Virtual Red use Pixelate and a stepped Gradient Map. Arcade CRT uses Pixelate and Palette Mapping. For an older `retroConsole` recipe, start with the corresponding preset. Try a Pixelate size near the image width divided by 160.
 
 ### CRT Screen · `crt`
 
@@ -253,7 +253,7 @@ Place after either mapping filter for a tube display effect. Inspect at 100% zoo
 {"pipeline":[{"filter":"pixelate","params":{"size":4}},{"filter":"paletteMapping","params":{"palette":[[0.02,0.01,0.08],[0.18,0.03,0.45],[0.05,0.85,1],[1,0.5,0.03]],"dithering":{"type":"bayer","params":{"amount":0.15,"size":4}},"contrast":1.1}},{"filter":"crt","params":{"pitch":4,"scanlines":0.35,"mask":0.15}}]}
 ```
 
-The Virtual Red and Arcade 16 presets include CRT Screen. Remove that step to keep the exact palette without display shading.
+The Virtual Red and Arcade CRT presets include CRT Screen. Remove that step to keep the exact palette without display shading.
 
 ### Emboss · `emboss`
 

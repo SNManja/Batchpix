@@ -1,6 +1,6 @@
 {
 	"name": "Pencil sketch",
-	"description": "Classic pencil sketch effect. Common in old photo editing tools.",
+	"description": "Trace fine edges in gray on white with lightly softened pencil strokes.",
 	"pipeline": [
 		{
 			"filter": "sobel",
@@ -21,7 +21,7 @@
 		{
 			"filter": "blur",
 			"params": {
-				"size": 5
+				"size": 3
 			}
 		}
 	],

@@ -6,7 +6,7 @@
 			"filter": "linearAdjustment",
 			"params": {
 				"scale": 1.12,
-				"offset": -0.012
+				"offset": 0
 			}
 		},
 		{
@@ -22,7 +22,7 @@
 					0.54,
 					0.18
 				],
-				"amount": 0.34
+				"amount": 0.2
 			}
 		},
 		{

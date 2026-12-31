@@ -1,6 +1,6 @@
 {
 	"name": "Analog lens",
-	"description": "Vintage lens distortion with visible red-blue fringing, dark corners, a cool cast and pronounced film grain.",
+	"description": "A cool vintage look with red-blue fringing near the edges, dark corners and visible film grain.",
 	"pipeline": [
 		{
 			"filter": "whiteBalance",
@@ -12,7 +12,7 @@
 		{
 			"filter": "chromaticAberration",
 			"params": {
-				"amount": 20,
+				"amount": 5,
 				"center": [
 					0.5,
 					0.5
@@ -30,7 +30,7 @@
 		{
 			"filter": "filmGrain",
 			"params": {
-				"amount": 0.075,
+				"amount": 0.045,
 				"seed": 42,
 				"monochrome": true
 			}
@@ -46,7 +46,7 @@
 			"filter": "linearAdjustment",
 			"params": {
 				"scale": 1.12,
-				"offset": -0.012
+				"offset": 0
 			}
 		},
 		{
@@ -62,7 +62,7 @@
 					0.54,
 					0.18
 				],
-				"amount": 0.34
+				"amount": 0.2
 			}
 		},
 		{
@@ -83,8 +83,8 @@
 	"output_extension": "auto"
 }
 {
-	"name": "Clean detail",
-	"description": "Reduces isolated specks and restores detail with controlled sharpening.",
+	"name": "Remove specks",
+	"description": "Remove isolated specks from photos, then sharpen edges. Fine lines only one pixel wide may disappear.",
 	"pipeline": [
 		{
 			"filter": "median",
@@ -139,7 +139,7 @@
 }
 {
 	"name": "Document scan",
-	"description": "Turn dark text on light paper into black and white. Raise the threshold for faint text or lower it to clear shadows.",
+	"description": "Turn dark text on light paper into black and white. Start with even lighting. Raise the threshold for faint ink or lower it to clear shadows.",
 	"pipeline": [
 		{
 			"filter": "unsharpMask",
@@ -153,7 +153,7 @@
 		{
 			"filter": "threshold",
 			"params": {
-				"threshold": 0.36
+				"threshold": 0.23
 			}
 		}
 	],
@@ -250,14 +250,14 @@
 		{
 			"filter": "linearAdjustment",
 			"params": {
-				"scale": 0.75,
-				"offset": 0.25
+				"scale": 0.65,
+				"offset": 0.35
 			}
 		},
 		{
 			"filter": "halftone",
 			"params": {
-				"size": 9,
+				"size": 5,
 				"angle": 45
 			}
 		},
@@ -331,7 +331,7 @@
 }
 {
 	"name": "Pencil sketch",
-	"description": "Classic pencil sketch effect. Common in old photo editing tools.",
+	"description": "Trace fine edges in gray on white with lightly softened pencil strokes.",
 	"pipeline": [
 		{
 			"filter": "sobel",
@@ -352,15 +352,15 @@
 		{
 			"filter": "blur",
 			"params": {
-				"size": 5
+				"size": 3
 			}
 		}
 	],
 	"output_extension": "auto"
 }
 {
-  "name": "Arcade 16",
-  "description": "Retro Console · A 32-color arcade palette with deep violets, cyan and amber.",
+  "name": "Arcade CRT",
+  "description": "Retro Console · A 32-color arcade palette with deep violets, cyan and amber. CRT shading adds extra tones.",
   "pipeline": [
     {
       "filter": "pixelate",
@@ -561,7 +561,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 8
+        "size": 4
       }
     },
     {
@@ -610,7 +610,7 @@
               "params": {
                 "amount": 0.74,
                 "levels": 2,
-                "size": 8
+                "size": 4
               }
             }
           }
@@ -621,7 +621,7 @@
 }
 {
   "name": "Virtual Red",
-  "description": "Retro Console · Four luminous reds over black with fine scanlines.",
+  "description": "Retro Console · Four base tones from near-black to bright red. Fine CRT scanlines add darker shades.",
   "pipeline": [
     {
       "filter": "pixelate",
@@ -702,8 +702,8 @@
 		{
 			"filter": "linearAdjustment",
 			"params": {
-				"scale": 1.25,
-				"offset": -0.045
+				"scale": 1.15,
+				"offset": -0.006
 			}
 		},
 		{

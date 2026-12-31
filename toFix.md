@@ -4,6 +4,18 @@ Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `
 
 Marcar cada casilla solo después de implementar el cambio y pasar la prueba indicada. Al cerrarla, anotar debajo qué se probó, el resultado y la revisión o commit si existe. Revisar el código o compilar sin probar el comportamiento no alcanza. Los casos pendientes se basan en la lectura del código.
 
+## [PRIORIDAD ALTA] Parámetros relativos al tamaño de la imagen
+
+- [ ] **Permitir elegir entre píxeles y porcentaje del lado menor.** Empezar por Pixelate, tamaño de celda de Bayer, Halftone, Blur y aberración cromática. Evaluar también el paso de las líneas del CRT. Mantener los píxeles como opción predeterminada para las recetas existentes.
+  - Resolver el porcentaje por imagen con las dimensiones de entrada del paso, incluso después de un cambio de resolución. Documentar redondeo, límites y tamaños impares. Mantener alineados Pixelate y Bayer cuando se elija el mismo porcentaje.
+  - Probar la misma escena a distintas resoluciones, en vertical y horizontal y en un lote mixto. Verificar que se conserve la escala visual y que Friendly, JSON, CLI y WASM respeten las unidades elegidas.
+
+## [PRIORIDAD ALTA] Regresión visual del motor y los presets
+
+- [ ] **Automatizar la comparación con imágenes de referencia (golden images).** Cubrir todos los presets integrados y casos aislados de los filtros con fotos, degradados, bordes finos, texto, ruido y transparencia. Fijar las semillas y versionar las recetas, las entradas y las salidas aprobadas junto con la revisión del motor.
+  - Ejecutar en CLI y WASM. Comparar dimensiones, alfa y hash de los píxeles decodificados en un formato sin pérdida. Ante diferencias, mostrar referencia, resultado y mapa de diferencias con el porcentaje de píxeles afectados y el error máximo por canal.
+  - Verificar que un cambio deliberado de un parámetro haga fallar la prueba y que restaurarlo la haga pasar. Revisar visualmente cualquier actualización de referencias antes de aceptarla. Conservar pruebas específicas de capacidades aunque ningún preset las use.
+
 ## Intensidad por capa
 
 - [ ] **Evaluar la intensidad por capa como reemplazo de Alpha Blending.** Probar un control de 0 a 100 % que mezcle la entrada de cada paso con su salida en RGB lineal con alfa premultiplicado. A 0 % omitir el filtro y a 100 % mantener la ejecución actual sin copias ni pasadas adicionales. Definir qué hacer si cambia el tamaño, por ejemplo con `stride > 1`, y cómo convivir con los controles `amount` existentes.

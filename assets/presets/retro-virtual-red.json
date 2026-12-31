@@ -1,6 +1,6 @@
 {
   "name": "Virtual Red",
-  "description": "Retro Console · Four luminous reds over black with fine scanlines.",
+  "description": "Retro Console · Four base tones from near-black to bright red. Fine CRT scanlines add darker shades.",
   "pipeline": [
     {
       "filter": "pixelate",

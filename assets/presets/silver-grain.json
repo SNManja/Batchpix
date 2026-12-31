@@ -8,8 +8,8 @@
 		{
 			"filter": "linearAdjustment",
 			"params": {
-				"scale": 1.25,
-				"offset": -0.045
+				"scale": 1.15,
+				"offset": -0.006
 			}
 		},
 		{

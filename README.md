@@ -198,7 +198,7 @@ For example, paste this complete document into the JSON editor to export graysca
 
 ### Presets
 
-Search **Retro Console** in **Presets → Built-in** to try Game Boy Original (Pocket Green), Virtual Red or Arcade 16. Edit each step in Friendly. Pixelate sets the block size, [Gradient Map](docs/filters/README.md#gradient-map--gradientmap) maps brightness to movable color stops, and [Palette Mapping](docs/filters/README.md#palette-mapping--palettemapping) matches pixels to your own colors or an editable starter palette. Virtual Red and Arcade 16 finish with CRT Screen.
+Search **Retro Console** in **Presets → Built-in** to try Game Boy Original (Pocket Green), Virtual Red or Arcade CRT. Edit each step in Friendly. Pixelate sets the block size, [Gradient Map](docs/filters/README.md#gradient-map--gradientmap) maps brightness to movable color stops, and [Palette Mapping](docs/filters/README.md#palette-mapping--palettemapping) matches pixels to your own colors or an editable starter palette. Virtual Red and Arcade CRT finish with CRT Screen.
 
 Open **Presets → Built-in** to browse the 16 examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
 

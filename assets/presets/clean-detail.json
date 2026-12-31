@@ -1,6 +1,6 @@
 {
-	"name": "Clean detail",
-	"description": "Reduces isolated specks and restores detail with controlled sharpening.",
+	"name": "Remove specks",
+	"description": "Remove isolated specks from photos, then sharpen edges. Fine lines only one pixel wide may disappear.",
 	"pipeline": [
 		{
 			"filter": "median",

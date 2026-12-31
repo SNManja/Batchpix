@@ -15,7 +15,7 @@ test("The three Retro Console presets render distinct images through WASM", asyn
 	await page.locator(".thumb").first().waitFor();
 	const images = new Set();
 	let previous = "";
-	for (const name of ["Game Boy Original", "Virtual Red", "Arcade 16"]) {
+	for (const name of ["Game Boy Original", "Virtual Red", "Arcade CRT"]) {
 		await click("Presets");
 		await page.getByLabel("Search presets").fill("Retro Console");
 		assert.equal(await page.locator(".preset-card").count(), 3);
@@ -23,9 +23,9 @@ test("The three Retro Console presets render distinct images through WASM", asyn
 		await card.getByRole("button", { name: "Apply" }).click();
 		await click("Close presets modal");
 		const steps = await page.locator(".friendly-title strong").allTextContents();
-		const mapping = name === "Arcade 16" ? "Palette Mapping" : "Gradient Map";
+		const mapping = name === "Arcade CRT" ? "Palette Mapping" : "Gradient Map";
 		assert.deepEqual(steps, ["Pixelate", mapping, ...(name === "Game Boy Original" ? [] : ["CRT Screen"])]);
-		if (name === "Arcade 16") assert.equal(await page.locator(".palette-grid button").count(), 32);
+		if (name === "Arcade CRT") assert.equal(await page.locator(".palette-grid button").count(), 32);
 		if (name === "Game Boy Original") {
 			const colors = [];
 			for (let i = 0; i < 4; i++) {
