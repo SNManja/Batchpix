@@ -69,4 +69,10 @@ extern const FilterParameter<float> bloomAmount;
 extern const FilterParameter<float> bloomThreshold;
 extern const FilterParameter<int> dotSize;
 extern const FilterParameter<float> dotAngle;
+extern const FilterParameter<std::string> consolePalette;
+extern const FilterParameter<float> consoleDither;
+extern const FilterParameter<float> consoleContrast;
+extern const FilterParameter<int> crtPitch;
+extern const FilterParameter<float> crtLines;
+extern const FilterParameter<float> crtMask;
 } // namespace parameters

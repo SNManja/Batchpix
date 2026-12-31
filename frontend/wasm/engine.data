@@ -427,6 +427,120 @@
 	"output_extension": "auto"
 }
 {
+  "name": "Arcade 16",
+  "description": "Retro Console · A 32-color arcade palette with deep violets, cyan and amber.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Arcade 16",
+        "size": 4,
+        "dither": 0.45,
+        "contrast": 1.1
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 4,
+        "scanlines": 0.35,
+        "mask": 0.15
+      }
+    }
+  ]
+}
+{
+  "name": "Cartridge 8",
+  "description": "Retro Console · Bold 8-bit colors, big pixel blocks and a striped TV mask.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Cartridge 8",
+        "size": 8,
+        "dither": 0.32,
+        "contrast": 1.25
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 4,
+        "scanlines": 0.35,
+        "mask": 0.15
+      }
+    }
+  ]
+}
+{
+  "name": "Pocket Color",
+  "description": "Retro Console · A bright 12-color handheld palette with pastel highlights.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Pocket Color",
+        "size": 6,
+        "dither": 0.55,
+        "contrast": 1.05
+      }
+    }
+  ]
+}
+{
+  "name": "Pocket Green",
+  "description": "Retro Console · Four olive tones inspired by the original Game Boy LCD.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Pocket Green",
+        "size": 8,
+        "dither": 0.74,
+        "contrast": 1.15
+      }
+    }
+  ]
+}
+{
+  "name": "Pocket Silver",
+  "description": "Retro Console · A pale monochrome handheld with crisp graphite shadows.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Pocket Silver",
+        "size": 6,
+        "dither": 0.45,
+        "contrast": 1.2
+      }
+    }
+  ]
+}
+{
+  "name": "Virtual Red",
+  "description": "Retro Console · Four luminous reds over black with fine scanlines.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Virtual Red",
+        "size": 6,
+        "dither": 0.75,
+        "contrast": 1.15
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 3,
+        "scanlines": 0.35,
+        "mask": 0
+      }
+    }
+  ]
+}
+{
 	"name": "Silver grain",
 	"description": "Monochrome film with stronger midtone contrast, fine grain and a soft vignette.",
 	"pipeline": [

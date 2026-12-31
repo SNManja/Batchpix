@@ -1,0 +1,23 @@
+{
+  "name": "Cartridge 8",
+  "description": "Retro Console · Bold 8-bit colors, big pixel blocks and a striped TV mask.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Cartridge 8",
+        "size": 8,
+        "dither": 0.32,
+        "contrast": 1.25
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 4,
+        "scanlines": 0.35,
+        "mask": 0.15
+      }
+    }
+  ]
+}

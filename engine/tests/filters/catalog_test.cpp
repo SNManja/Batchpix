@@ -117,3 +117,55 @@ TEST_CASE("Presentation metadata survives cloning without changing parameter val
     REQUIRE_THROWS_AS(FilterParameter<float>("bad", 0, "", rule,
         {UIHint::GradientSlider, {"#000000", "red"}}), std::invalid_argument);
 }
+
+TEST_CASE("Retro Console maps full and partial blocks while respecting PNG coverage", "[filters][retro]") {
+    image<float> src(5, 1, {{1,0,0}, {0,0,1}, {1,1,1}, {1,1,1}, {0,0,0}});
+    src.allocateAlpha();
+    src.setAlpha(1, 0);
+    for (const auto palette : {"Pocket Green", "Pocket Silver", "Virtual Red", "Pocket Color", "Cartridge 8", "Arcade 16"}) {
+        CAPTURE(palette);
+        json params = {{"palette",palette}, {"size",2}, {"dither",0}};
+        auto out = filtered(src, "retroConsole", params);
+        CHECK(out.alpha() == src.alpha());
+        CHECK(out.data[0] == out.data[1]);
+        CHECK(out.data[2] != out.data[4]);
+        auto changed = src;
+        changed.data[1] = {1,1,1};
+        CHECK(filtered(changed, "retroConsole", params) == out);
+        params["pixelateAlpha"] = true;
+        out = filtered(src, "retroConsole", params);
+        CHECK(out.alphaAt(0) == .5f);
+        CHECK(out.alphaAt(4) == 1.f);
+    }
+    CHECK_THROWS_AS(filtered(src, "retroConsole", {{"palette","missing"}}), std::invalid_argument);
+}
+
+TEST_CASE("Pocket Green has four levels and ordered dithering follows the block grid", "[filters][retro]") {
+    image<float> ramp(256, 1);
+    for (int i = 0; i < 256; ++i) ramp.data[i] = pixel<float>{1,1,1} * (i / 255.f);
+    const auto out = filtered(ramp, "retroConsole", {{"size",1},{"dither",0}});
+    int transitions = 0;
+    for (int i = 1; i < 256; ++i) transitions += out.data[i] != out.data[i - 1];
+    CHECK(transitions == 3);
+    image<float> flat(10, 2);
+    std::fill(flat.data.begin(), flat.data.end(), pixel<float>{.22f,.22f,.22f});
+    const auto pattern = filtered(flat, "retroConsole", {{"size",2},{"dither",1}});
+    CHECK(pattern.data[0] == pattern.data[1]);
+    CHECK(pattern.data[0] != pattern.data[2]);
+    CHECK(pattern.data[0] == pattern.data[8]);
+}
+
+TEST_CASE("CRT stripes and scanlines preserve opacity and can be disabled", "[filters][retro]") {
+    image<float> src(4, 5);
+    std::fill(src.data.begin(), src.data.end(), pixel<float>{1,1,1});
+    src.allocateAlpha();
+    src.setAlpha(0, .25f);
+    CHECK(filtered(src, "crt", {{"scanlines",0},{"mask",0}}) == src);
+    const auto out = filtered(src, "crt");
+    CHECK(out.alpha() == src.alpha());
+    CHECK(out.data[0].r > out.data[0].g);
+    CHECK(out.data[1].g > out.data[1].b);
+    CHECK(out.data[0] == out.data[3]);
+    CHECK(out.data[0] == out.data[16]);
+    CHECK(out.data[8].r < out.data[0].r);
+}

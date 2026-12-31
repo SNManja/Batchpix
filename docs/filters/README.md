@@ -232,6 +232,37 @@ Round each RGB channel to the nearest of `depth` levels (integer, minimum and de
 
 ## Artistic Effects
 
+### Retro Console · `retroConsole`
+
+![Six Retro Console presets applied to the same Perito Moreno photograph](../images/retro-console.png)
+
+Open **Presets → Built-in** and search **Retro Console**. Each preset combines a palette with a block size, contrast and ordered dithering. These are original interpretations of vintage displays. The output retains the input dimensions.
+
+| Palette | Colors | Look |
+|---|---:|---|
+| Pocket Green | 4 | Dark green shadows and yellow-green LCD highlights |
+| Pocket Silver | 4 | Graphite and pale gray handheld display |
+| Virtual Red | 4 | Glowing reds on black |
+| Pocket Color | 12 | Pastel handheld sprites |
+| Cartridge 8 | 16 | Strong primary colors and dark outlines |
+| Arcade 16 | 32 | Violet shadows, cyan and warm highlights |
+
+```json
+{"pipeline":[{"filter":"retroConsole","params":{"palette":"Pocket Green","size":8,"dither":0.74,"contrast":1.15}}]}
+```
+
+Try `size` equal to the image width divided by 160, rounded to a positive integer. Use 1 for existing pixel art. Set `dither` to zero for flat bands or raise it to break up transitions. Lower `contrast` to recover detail. Each block averages linear color weighted by opacity. Enable `pixelateAlpha` to give the silhouette square edges too.
+
+### CRT Screen · `crt`
+
+Place after Retro Console for a tube display effect. Inspect at 100% zoom. `pitch` controls the line spacing in output pixels, `scanlines` controls the dark bands and `mask` dims two of the three RGB channels in each column. Set both strengths to zero for an unchanged image.
+
+```json
+{"pipeline":[{"filter":"retroConsole","params":{"palette":"Arcade 16","size":4}},{"filter":"crt","params":{"pitch":4,"scanlines":0.35,"mask":0.15}}]}
+```
+
+The Virtual Red, Cartridge 8 and Arcade 16 presets include CRT Screen. Remove that step to keep the exact palette without display shading.
+
 ### Emboss · `emboss`
 
 A fixed 3 × 3 kernel emphasizes one diagonal with highlights and shadows. Its weights sum to 1, so a uniform input stays uniform away from borders. Try lowering the scale to tame strong edges and adding an offset to lighten the result. Apply Black & White first to remove colored fringes.

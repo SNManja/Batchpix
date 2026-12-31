@@ -1,0 +1,23 @@
+{
+  "name": "Arcade 16",
+  "description": "Retro Console · A 32-color arcade palette with deep violets, cyan and amber.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Arcade 16",
+        "size": 4,
+        "dither": 0.45,
+        "contrast": 1.1
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 4,
+        "scanlines": 0.35,
+        "mask": 0.15
+      }
+    }
+  ]
+}

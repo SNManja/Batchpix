@@ -73,4 +73,24 @@ void registerArtisticFilters(FilterRegistry& r) {
         d->addParam(parameters::dotAngle.clone());
         r.addDescriptor(std::move(d));
     }
+    {
+        auto d = makeDescriptor<retroConsoleFilter>("retroConsole", "Retro Console",
+            "Map square blocks to a limited palette. Try Pocket Green for a four-tone Game Boy look. Start with size 1 for pixel art or 8 for photos.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::consolePalette.clone());
+        d->addParam(parameters::pixelateSize.clone());
+        d->addParam(parameters::consoleDither.clone());
+        d->addParam(parameters::consoleContrast.clone());
+        d->addParam(parameters::pixelateAlpha.clone());
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<crtFilter>("crt", "CRT Screen",
+            "Add scanlines and RGB phosphor stripes. Apply after Retro Console and inspect at full size.");
+        d->addCategory(FilterCategory::Artistic);
+        d->addParam(parameters::crtPitch.clone());
+        d->addParam(parameters::crtLines.clone());
+        d->addParam(parameters::crtMask.clone());
+        r.addDescriptor(std::move(d));
+    }
 }

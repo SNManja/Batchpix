@@ -1,0 +1,15 @@
+{
+  "name": "Pocket Green",
+  "description": "Retro Console · Four olive tones inspired by the original Game Boy LCD.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Pocket Green",
+        "size": 8,
+        "dither": 0.74,
+        "contrast": 1.15
+      }
+    }
+  ]
+}

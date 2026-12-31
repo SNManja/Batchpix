@@ -1,0 +1,23 @@
+{
+  "name": "Virtual Red",
+  "description": "Retro Console · Four luminous reds over black with fine scanlines.",
+  "pipeline": [
+    {
+      "filter": "retroConsole",
+      "params": {
+        "palette": "Virtual Red",
+        "size": 6,
+        "dither": 0.75,
+        "contrast": 1.15
+      }
+    },
+    {
+      "filter": "crt",
+      "params": {
+        "pitch": 3,
+        "scanlines": 0.35,
+        "mask": 0
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 30 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 32 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
 
 The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
@@ -161,7 +161,7 @@ The previous tab keeps its work and becomes temporary. Closing the saving tab do
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 30 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 102 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 32 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 119 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for Box Blur</summary>
@@ -196,7 +196,9 @@ For example, paste this complete document into the JSON editor to export graysca
 
 ### Presets
 
-Open **Presets → Built-in** to browse the eight examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+Search **Retro Console** in **Presets → Built-in** to try Pocket Green, Pocket Silver, Virtual Red, Cartridge 8, Arcade 16 or Pocket Color. [Adjust the palette and CRT controls](docs/filters/README.md#retro-console--retroconsole) in Friendly.
+
+Open **Presets → Built-in** to browse the 23 examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
 
 <details>
 <summary>See the built-in preset library</summary>
@@ -251,9 +253,9 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
-[Open the practical filter guide](docs/filters/README.md) for 30 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
+[Open the practical filter guide](docs/filters/README.md) for 32 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
 
-Friendly and Help group the 30 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
+Friendly and Help group the 32 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
 |---|---|---|
@@ -261,7 +263,7 @@ Friendly and Help group the 30 filters by visual effect. Use the case-sensitive 
 | Blur & Sharpen | Box Blur, Gaussian Blur, Median, Motion Blur, Sharpen, Unsharp Mask | `blur`, `gaussianBlur`, `median`, `motionblur`, `sharpen`, `unsharpMask` |
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
 | Dithering & Quantization | Atkinson Dithering, Bayer Dithering, Floyd-Steinberg Dithering, Posterize, Threshold | `atkinson`, `bayerDithering`, `FSDithering`, `posterize`, `threshold` |
-| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Halftone, Pixelate, Vignette | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `halftone`, `pixelate`, `vignette` |
+| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Halftone, Pixelate, Vignette, Retro Console, CRT Screen | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `halftone`, `pixelate`, `vignette`, `retroConsole`, `crt` |
 | Transform | Flip (horizontal or vertical) | `mirror` |
 | Blending | Alpha Blending | `alphaBlending` |
 
