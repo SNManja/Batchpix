@@ -78,7 +78,7 @@ El build web excluye el recorrido de directorios de `batch.cpp`. El validador de
 
 La [guía de filtros](docs/filters/README.md) describe el comportamiento visible. Para modificar el motor conviene distinguir tres decisiones.
 
-1. **Contrato de ejecución.** [BasicFilter](engine/include/filters/basic_filter.hpp) recibe una imagen fuente de solo lectura, un destino y un contexto. [Pipeline](engine/src/pipeline/pipeline.cpp) valida el documento y resuelve los identificadores a funciones al construirse. Al ejecutar un archivo, conserva una copia del original en `ctx.base`, crea un destino vacío por paso y lo intercambia con la imagen actual al terminar. El filtro debe dimensionar y escribir todo el destino. Alpha Blending requiere las dimensiones originales.
+1. **Contrato de ejecución.** [BasicFilter](engine/include/filters/basic_filter.hpp) recibe una imagen fuente de solo lectura, un destino y un contexto. [Pipeline](engine/src/pipeline/pipeline.cpp) valida el documento y resuelve los identificadores a funciones al construirse. Al ejecutar un archivo, conserva una copia del RGB original en `ctx.base`, crea un destino vacío por paso y lo intercambia con la imagen actual al terminar. El filtro debe dimensionar y escribir todo el destino. Alpha Blending requiere las dimensiones originales.
 2. **Parámetros y registro.** [FilterParameter<T>](engine/include/registry/filter_parameter.hpp) define entradas tipadas. [parameters/](engine/src/registry/parameters/) reúne descripciones, valores iniciales y restricciones. [makeDescriptor<Function>](engine/src/registry/registrations/registration.hpp) vincula la función con el ID JSON, nombre visible, descripción, categoría y parámetros. La implementación consulta los valores mediante `ctx.read`. El validador de Node emplea los mismos descriptores con una función de ejecución deshabilitada.
 3. **Algoritmo.** La categoría organiza Friendly y Help. El autor elige cómo recorrer los píxeles dentro de la función.
 
@@ -184,7 +184,9 @@ La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contien
 | `pipeline: []` con `auto`, sin formato o con un valor desconocido | Se solicita un filtro o un formato válido. |
 | Uno o más filtros | Se usa el formato indicado si está admitido. En otro caso, cada imagen conserva su extensión. |
 
-La conversión usa la misma lectura RGB en coma flotante y la misma escritura que los filtros. Una recodificación puede cambiar los píxeles y el motor descarta el canal alfa.
+La conversión usa la misma lectura RGB en coma flotante y la misma escritura que los filtros. Una recodificación puede cambiar los valores RGB. La lectura separa la opacidad de 8 bits en un plano float opcional, sin gamma y con la misma orientación que el RGB. El color se almacena sin premultiplicar. La primera muestra no opaca reserva el plano inicializado a unos.
+
+`Pipeline::apply` mueve el plano al destino si el filtro no escribió uno y las dimensiones coinciden. Flip y los cambios de tamaño con transparencia están pendientes y se rechazan. PNG escribe RGBA cuando hay plano. JPEG y PPM componen sobre `background_color` en luz lineal antes de la gamma de salida. Analysis sigue leyendo el RGB anterior a la composición.
 
 ### Prevención de colisiones
 

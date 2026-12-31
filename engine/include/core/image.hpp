@@ -1,6 +1,13 @@
 #pragma once
 #include "core/pixel.hpp"
-template <typename T> struct image {
+#include <stdexcept>
+#include <utility>
+
+template <typename T> class image {
+    // Straight alpha in linear coverage units. Empty means fully opaque.
+    std::vector<float> alpha_;
+
+public:
     int width = 0;
     int height = 0;
     std::vector<pixel<T>> data = {};
@@ -12,18 +19,40 @@ template <typename T> struct image {
         : width(w), height(h), data(w * h) {}
 
     template <typename U>
-    image(const image<U>& other) : width(other.width), height(other.height) {
+    image(const image<U>& other) : alpha_(other.alpha()), width(other.width), height(other.height) {
         data.reserve(other.data.size());
         for (const auto& p : other.data) {
             data.push_back(p);
         }
     }
 
+    image rgbCopy() const { return {width, height, data}; }
+
+    bool hasAlpha() const { return !alpha_.empty(); }
+    const std::vector<float>& alpha() const { return alpha_; }
+    float alphaAt(size_t i) const { return hasAlpha() ? alpha_.at(i) : 1.f; }
+
+    void allocateAlpha() {
+        if (!hasAlpha()) alpha_.assign(static_cast<size_t>(width) * height, 1.f);
+    }
+
+    void setAlpha(size_t i, float value) {
+        if (!(value >= 0.f && value <= 1.f))
+            throw std::invalid_argument("Alpha must be between 0 and 1");
+        alpha_.at(i) = value;
+    }
+
+    void takeAlphaFrom(image& other) {
+        if (width != other.width || height != other.height)
+            throw std::invalid_argument("Cannot preserve transparency across a size change");
+        alpha_ = std::move(other.alpha_);
+    }
+
     bool operator==(const image& other) const {
         if (width != other.width || height != other.height) {
             return false;
         }
-        return data == other.data;
+        return data == other.data && alpha_ == other.alpha_;
     }
 
     bool operator!=(const image& other) const {

@@ -83,6 +83,16 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
             throw std::invalid_argument(std::string("Output ") + partName + " must be part of a filename.");
     }
 
+    if (config_.contains("background_color")) {
+        const auto& color = config_.at("background_color");
+        if (!color.is_array() || color.size() != 3 ||
+            !std::all_of(color.begin(), color.end(), [](const json& v) {
+                return v.is_number() && v >= 0 && v <= 1;
+            }))
+            throw std::invalid_argument("background_color requires three linear RGB values in [0, 1].");
+        background_ = {color[0].get<float>(), color[1].get<float>(), color[2].get<float>()};
+    }
+
     if (config_.contains("statistics")) statistics_ = parseStatistics(config_.at("statistics"));
 
     const auto& registry = getFilterRegistry();
@@ -98,11 +108,16 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
 void Pipeline::apply(image<float>& src) const {
     if (filters_.empty()) return;
     const auto& steps = config_.at("pipeline");
-    const image<float> original = src;
+    // The original is used only for RGB blending.
+    const image<float> original = src.rgbCopy();
     for (std::size_t i = 0; i < filters_.size(); ++i) {
+        // Flip preserves dimensions, so a size check alone cannot protect the alpha plane.
+        if (src.hasAlpha() && steps[i].at("filter") == "mirror")
+            throw std::invalid_argument("Flip does not yet support transparent images.");
         image<float> dst;
         const filterContext ctx(steps[i], original, filterContext::Validated{});
         filters_[i](src, dst, ctx);
+        if (src.hasAlpha() && !dst.hasAlpha()) dst.takeAlphaFrom(src);
         std::swap(src, dst);
     }
 }

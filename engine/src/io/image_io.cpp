@@ -26,7 +26,7 @@ struct Output {
 };
 }
 
-void write_image(image<float>& img, std::string output_path) {
+void write_image(const image<float>& img, std::string output_path, pixel<float> background) {
     const auto dot = output_path.find_last_of('.');
     const auto ext = dot == std::string::npos ? "" : output_path.substr(dot + 1);
     if (ext != "ppm" && ext != "jpg" && ext != "jpeg" && ext != "png")
@@ -36,9 +36,26 @@ void write_image(image<float>& img, std::string output_path) {
     if (width <= 0 || height <= 0 || img.data.size() != static_cast<size_t>(width) * height)
         throw std::runtime_error("Invalid image dimensions: " + output_path);
 
-    perceptualGamma(img);
-    clampImage(img);
-    image<unsigned char> pixels = img;
+    if (img.hasAlpha() && img.alpha().size() != img.data.size())
+        throw std::runtime_error("Invalid alpha dimensions: " + output_path);
+
+    const bool rgba = img.hasAlpha() && ext == "png";
+    const int channels = rgba ? 4 : 3;
+    std::vector<unsigned char> pixels(img.data.size() * channels);
+    for (size_t i = 0; i < img.data.size(); ++i) {
+        auto rgb = img.data[i];
+        if (!rgba && img.hasAlpha()) {
+            const float a = img.alphaAt(i);
+            rgb = rgb * a + background * (1.f - a);
+        }
+        applyGamma(rgb, kPerceptualGamma);
+        const pixel<unsigned char> encoded = rgb;
+        auto* out = pixels.data() + i * channels;
+        out[0] = encoded.r;
+        out[1] = encoded.g;
+        out[2] = encoded.b;
+        if (rgba) out[3] = static_cast<unsigned char>(std::lround(img.alphaAt(i) * 255.f));
+    }
     std::unique_ptr<FILE, int (*)(FILE*)> file(fopen(output_path.c_str(), "wb"), fclose);
     if (!file) throw std::runtime_error("Could not open output file: " + output_path);
 
@@ -46,11 +63,11 @@ void write_image(image<float>& img, std::string output_path) {
     bool encoded = true;
     if (ext == "ppm") {
         output.ok = fprintf(file.get(), "P6\n%d %d\n255\n", width, height) > 0 &&
-            fwrite(pixels.data.data(), sizeof(pixel<unsigned char>), pixels.data.size(), file.get()) == pixels.data.size();
+            fwrite(pixels.data(), 1, pixels.size(), file.get()) == pixels.size();
     } else if (ext == "png") {
-        encoded = stbi_write_png_to_func(Output::write, &output, width, height, 3, pixels.data.data(), 0);
+        encoded = stbi_write_png_to_func(Output::write, &output, width, height, channels, pixels.data(), 0);
     } else {
-        encoded = stbi_write_jpg_to_func(Output::write, &output, width, height, 3, pixels.data.data(), 90);
+        encoded = stbi_write_jpg_to_func(Output::write, &output, width, height, 3, pixels.data(), 90);
     }
     if (!encoded || !output.ok || ferror(file.get()))
         throw std::runtime_error("Could not write image: " + output_path);
@@ -61,7 +78,7 @@ void write_image(image<float>& img, std::string output_path) {
 image<float> read_image(std::string input_path) {
     int w, h, c;
     std::unique_ptr<float, decltype(&stbi_image_free)> data(
-        stbi_loadf(input_path.c_str(), &w, &h, &c, 3), stbi_image_free);
+        stbi_loadf(input_path.c_str(), &w, &h, &c, 0), stbi_image_free);
     if (!data) {
         const char* reason = stbi_failure_reason();
         throw std::runtime_error("Could not read image: " + input_path + (reason ? std::string(" - ") + reason : ""));
@@ -82,8 +99,13 @@ image<float> read_image(std::string input_path) {
             const int u = flipX ? img.width - 1 - x : x;
             const size_t row = transpose ? u : v;
             const size_t col = transpose ? v : u;
-            const float* rgb = data.get() + 3 * (row * w + col);
-            img.data.emplace_back(rgb[0], rgb[1], rgb[2]);
+            const float* p = data.get() + c * (row * w + col);
+            if (c <= 2) img.data.emplace_back(p[0], p[0], p[0]);
+            else img.data.emplace_back(p[0], p[1], p[2]);
+            if ((c == 2 || c == 4) && p[c - 1] < 1.f) {
+                img.allocateAlpha();
+                img.setAlpha(img.data.size() - 1, p[c - 1]);
+            }
         }
     }
 

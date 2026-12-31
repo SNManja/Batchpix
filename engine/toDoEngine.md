@@ -1,5 +1,16 @@
 # Pendientes del motor
 
+## [PRIORIDAD MÁXIMA] Transparencia por filtro
+
+La base conserva el plano de opacidad por movimiento. Si el filtro escribe un plano propio, la pipeline lo respeta. Un plano explícito de unos permite producir una imagen opaca. Hasta que se resuelvan los casos geométricos, Flip y los cambios de tamaño fallan con transparencia para evitar desalineaciones. Ver [pruebas de alpha](tests/io/alpha_test.cpp).
+
+- [ ] **Flip (mirror)**. Aplicar el mismo mapeo de coordenadas a RGB y alpha. Probar ambos ejes, dimensiones impares, líneas centrales y doble Flip. Retirar la protección temporal de Pipeline y volver a ejecutar la prueba de identidad con las imágenes originales transparentes.
+- [ ] **Stride y cambios de tamaño**. Definir el muestreo de opacidad junto con el del color, incluyendo los bordes y kernels separables. Probar stride 2 y 3 con siluetas asimétricas.
+- [ ] **Blur y Pixelate**. Decidir por filtro si conservar la silueta o procesar también su opacidad. Revisar halos de colores ocultos sobre fondos claros y oscuros y regiones con peso efectivo cero.
+- [ ] **Sharpen, Sobel, difusión de error y efectos espaciales**. Revisar por separado los pesos negativos y la contribución de píxeles invisibles. Agregar controles específicos solo cuando tengan sentido visual.
+- [ ] **Analysis**. Decidir si excluir píxeles invisibles o ponderar por opacidad. Hoy se analiza todo el RGB antes de componer el fondo.
+- [ ] Medir el pico de memoria con entradas RGBA de 24 MP en WASM y verificar lotes mixtos en ZIP y carpeta.
+
 ## [PRIORIDAD ALTA] Medir y facilitar la autovectorización SIMD en WASM
 
 Objetivo: mantener una sola implementación C++ legible por filtro. Medir cuánto puede vectorizar LLVM automáticamente y qué cambios de código se justifican por su impacto en Batchpix.

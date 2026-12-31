@@ -22,7 +22,7 @@ void filmGrainFilter(const image<float>& src, image<float>& dst, const filterCon
     const bool mono = ctx.read(parameters::monochrome);
     const int requested = ctx.read(parameters::grainSeed);
     if (amount == 0) {
-        dst = src;
+        dst = src.rgbCopy();
         return;
     }
     const std::uint32_t seed = requested ? requested : std::random_device{}();

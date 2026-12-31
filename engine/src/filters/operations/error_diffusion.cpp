@@ -17,7 +17,7 @@ void diffuseError(const image<float>& src, image<float>& dst, const filterContex
     if (noise > 0.f && amount > 0.f)
         generator.emplace(seed == 0 ? std::random_device{}() : static_cast<unsigned>(seed));
 
-    dst = src;
+    dst = src.rgbCopy();
     if (limited) clampImage(dst);
     if (perceptual) perceptualGamma(dst);
 

@@ -18,6 +18,13 @@
 	display: block;
 }
 
+.preview-trigger, .preview-canvas { container-type: size; }
+
+.image-slot-img[data-checkerboard], .preview-canvas img[data-checkerboard] {
+	margin: auto;
+	background: repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 0 0 / 18px 18px;
+}
+
 /* placeholder / loading */
 .image-slot-placeholder {
 	display: flex;

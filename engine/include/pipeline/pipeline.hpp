@@ -13,10 +13,12 @@ public:
     std::string outputName(const std::string& input) const;
     std::vector<std::string> validateOutputNames(const std::vector<std::string>& inputs) const;
     const std::optional<analysis::Config>& statistics() const { return statistics_; }
+    pixel<float> backgroundColor() const { return background_; }
     void apply(image<float>& src) const;
 
 private:
     const json config_;
+    pixel<float> background_{1.f, 1.f, 1.f};
     std::optional<analysis::Config> statistics_;
     std::vector<BasicFilter> filters_;
     std::string warnings_;

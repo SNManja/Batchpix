@@ -22,8 +22,12 @@ export default function ImageSlot({
 	temporary,
 }: ImageSlotProps) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const [size, setSize] = useState({ url: "", dimensions: "" });
+	const [size, setSize] = useState({ url: "", dimensions: "", ratio: 1 });
 	const dimensions = src === size.url ? size.dimensions : "";
+	// Limit the checkerboard to the image, excluding the letterbox margins.
+	const imageStyle = dimensions && /\.png$/i.test(filename)
+		? { width: `min(100%, ${size.ratio * 100}cqh)`, height: "auto" }
+		: undefined;
 	const label = isOriginal ? "Original" : temporary ? "Preview" : "Processed";
 	const pending = loading || (engineStatus === "processing" && !isOriginal && !src);
 	const error = engineStatus === "error" && !isOriginal;
@@ -35,8 +39,8 @@ export default function ImageSlot({
 			{src && !error && !pending ? (
 				<button type="button" className="image-slot preview-trigger" aria-label={`Enlarge ${alt}`}
 					aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-					<img className="image-slot-img" src={src} alt={alt} onLoad={({ currentTarget: img }) =>
-						setSize({ url: src, dimensions: `${img.naturalWidth} × ${img.naturalHeight}` })} />
+					<img className="image-slot-img" data-checkerboard={imageStyle ? "" : undefined} style={imageStyle} src={src} alt={alt} onLoad={({ currentTarget: img }) =>
+						setSize({ url: src, ratio: img.naturalWidth / img.naturalHeight, dimensions: `${img.naturalWidth} × ${img.naturalHeight}` })} />
 					<svg className="preview-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 						strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
@@ -62,7 +66,7 @@ export default function ImageSlot({
 						</button>
 					</div>
 					<button type="submit" className="preview-canvas" aria-label="Return to comparison" tabIndex={-1}>
-						{src && !error && !pending ? <img src={src} alt="" /> : placeholder}
+						{src && !error && !pending ? <img data-checkerboard={imageStyle ? "" : undefined} style={imageStyle} src={src} alt="" /> : placeholder}
 					</button>
 				</form>
 			</dialog>

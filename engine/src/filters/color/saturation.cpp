@@ -6,7 +6,7 @@
 void saturationFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const float amount = ctx.read(parameters::saturationAmount);
     if (amount == 1.f) {
-        dst = src;
+        dst = src.rgbCopy();
         return;
     }
     resizeToMatchSrc(src, dst);

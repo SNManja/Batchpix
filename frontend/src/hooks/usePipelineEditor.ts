@@ -16,6 +16,7 @@ export type HistogramName = keyof typeof schema.properties.histograms.properties
 export type OutputConfig = {
 	output_prefix?: string;
 	output_suffix?: string;
+	background_color?: number[];
 	statistics?: {
 		histograms?: Partial<Record<HistogramName, boolean>>;
 		descriptive?: { channels: HistogramName[]; percentiles?: number[] };

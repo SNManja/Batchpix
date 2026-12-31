@@ -1,3 +1,4 @@
+import { ColorControl } from "./controls/ColorControl";
 import schema from "../../../../../engine/schemas/analysis.schema.json";
 import type { HistogramName, OutputConfig } from "../../../hooks/usePipelineEditor";
 
@@ -31,6 +32,9 @@ function ChannelOptions({ label, selected, onChange }: {
 export function OutputSettings({ config, onConfigChange, format }: SettingsProps) {
 	const prefix = typeof config.output_prefix === "string" ? config.output_prefix : "";
 	const suffix = typeof config.output_suffix === "string" ? config.output_suffix : "";
+	const background = config.background_color;
+	const validColor = Array.isArray(background) && background.length === 3 &&
+		background.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
 	const stats = config.statistics;
 	const plots = names.filter(key => stats?.histograms?.[key] === true);
 	const summary = stats?.descriptive;
@@ -60,6 +64,18 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				</div>
 				{invalid ? <p role="alert">Remove slashes from the file name.</p> :
 					<p>Example <code>{prefix}photo{suffix}.{format === "auto" ? "jpg" : format}</code></p>}
+			</fieldset>
+			<fieldset>
+				<legend>Background color</legend>
+				<div className="output-background">
+					<ColorControl name="Background" value={validColor ? background : [1, 1, 1]}
+						onChange={background_color => onConfigChange({ background_color })} />
+					<button type="button" disabled={background === undefined}
+						onClick={() => onConfigChange({ background_color: undefined })}>Reset</button>
+				</div>
+				{background !== undefined && !validColor &&
+					<p role="alert">Use three linear RGB values from 0 to 1, or reset to white.</p>}
+				<p>JPEG and PPM fill transparent areas with this color. PNG keeps transparency.</p>
 			</fieldset>
 			<fieldset>
 				<legend>{schema.title}</legend>
