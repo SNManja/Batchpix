@@ -1,6 +1,6 @@
 #pragma once
 
-#include "registry/filter_parameter.hpp"
+#include "registry/parameter_group.hpp"
 
 // Typed definitions shared by descriptors and the filters that read each step.
 namespace parameters {
@@ -16,18 +16,17 @@ extern const FilterParameter<float> offset;
 extern const FilterParameter<std::string> border;
 extern const FilterParameter<bool> splitKernelEnabled;
 
-using RGB = std::array<float, 3>;
 extern const FilterParameter<int> blurSize;
 extern const FilterParameter<float> maxVal;
 extern const FilterParameter<float> minVal;
 extern const FilterParameter<float> thresholdValue;
-extern const FilterParameter<std::string> mode;
+extern const SelectorParameter mode;
+extern const GroupParameter outputRange;
 extern const FilterParameter<std::string> flipDirection;
 extern const FilterParameter<float> center;
 extern const FilterParameter<float> sharpenAmount;
 extern const FilterParameter<float> linearScale;
 extern const FilterParameter<float> linearOffset;
-extern const FilterParameter<RGB> alpha;
 extern const FilterParameter<bool> greyscale;
 extern const FilterParameter<bool> scharr;
 extern const FilterParameter<int> depth;
@@ -69,9 +68,16 @@ extern const FilterParameter<float> bloomAmount;
 extern const FilterParameter<float> bloomThreshold;
 extern const FilterParameter<int> dotSize;
 extern const FilterParameter<float> dotAngle;
-extern const FilterParameter<std::string> consolePalette;
-extern const FilterParameter<float> consoleDither;
-extern const FilterParameter<float> consoleContrast;
+extern const FilterParameter<Palette> mappingPalette;
+extern const FilterParameter<float> bayerAmount;
+extern const FilterParameter<std::vector<float>> customLevels;
+extern const GroupParameter noiseSettings;
+extern const SelectorParameter dithering;
+extern const SelectorParameter quantization;
+extern const FilterParameter<float> mappingContrast;
+extern const FilterParameter<int> ditherSize;
+extern const SelectorParameter interpolation;
+extern const FilterParameter<Gradient> gradientStops;
 extern const FilterParameter<int> crtPitch;
 extern const FilterParameter<float> crtLines;
 extern const FilterParameter<float> crtMask;

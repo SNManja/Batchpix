@@ -2,7 +2,18 @@ import type { EngineModule } from "./wasm";
 
 type Scalar = string | number | boolean;
 
-type ScalarRule = {
+type Value = Scalar | Value[] | { [field: string]: Value };
+
+export type Rule = {
+	type?: string;
+	length?: number;
+	minLength?: number;
+	maxLength?: number;
+	strictlyIncreasing?: boolean | string;
+	elementType?: string;
+	elementRestriction?: Rule;
+	fields?: Record<string, Rule>;
+	labels?: string[];
 	mode: "strict" | "flex" | "none";
 	min?: number;
 	max?: number;
@@ -12,19 +23,17 @@ type ScalarRule = {
 };
 
 export type Parameter = {
-	uiHint?: "auto" | "color" | "seed" | "gradientSlider" | "point2D";
+	uiHint?: "auto" | "color" | "seed" | "gradientSlider" | "point2D" | "gradientEditor" | "palette" | "collapsible" | "segmented" | "toggle";
+	params?: Record<string, Parameter>;
+	options?: { id: string; displayName: string; description: string; params: Record<string, Parameter> }[];
+	flat?: boolean;
 	gradient?: string[];
 	pairWith?: string;
 	name: string;
 	description: string;
 	type: string;
-	defaultValue: Scalar | Scalar[];
-	restriction: ScalarRule & {
-		length?: number;
-		elementType?: string;
-		elementRestriction?: ScalarRule;
-		labels?: string[];
-	};
+	defaultValue: Value;
+	restriction: Rule;
 };
 
 export type Filter = {
@@ -34,6 +43,7 @@ export type Filter = {
 	categoryOrder: number;
 	description: string;
 	params: Parameter[];
+	sections?: { name: string; description: string; uiHint: Parameter["uiHint"]; fields: string[] }[];
 };
 
 const cache = new WeakMap<EngineModule, Filter[]>();
@@ -55,6 +65,7 @@ export function getFilterRegistry(engine: EngineModule): Filter[] | null {
 			categoryOrder: info.categoryOrder ?? 0,
 			description: info.description,
 			params: Object.values(info.params),
+			sections: info.sections,
 		}));
 		if (!filters.length) return null;
 		filters.sort((a, b) => a.displayName.localeCompare(b.displayName));
@@ -73,7 +84,23 @@ export function getFilterCategories(filters: Filter[]) {
 
 export function createFilterStep(filter: Filter) {
 	const params = Object.fromEntries(filter.params.map(({ name, defaultValue }) => {
-		return [name, Array.isArray(defaultValue) ? [...defaultValue] : defaultValue];
+		return [name, structuredClone(defaultValue)];
 	}));
 	return { filter: filter.name, params };
+}
+
+
+// Visual sections share rendering with groups while keeping the original step keys.
+export function displayParams(filter: Filter): Parameter[] {
+	if (!filter.sections?.length) return filter.params;
+	const grouped = new Set(filter.sections.flatMap(section => section.fields));
+	const fields = new Map(filter.params.map(param => [param.name, param]));
+	return [
+		...filter.params.filter(p => !grouped.has(p.name)),
+		...filter.sections.map(section => ({
+			...section, type: "group", flat: true, restriction: { mode: "none" as const },
+			params: Object.fromEntries(section.fields.map(key => [key, fields.get(key)!])),
+			defaultValue: Object.fromEntries(section.fields.map(key => [key, fields.get(key)!.defaultValue])),
+		})),
+	];
 }

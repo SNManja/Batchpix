@@ -11,7 +11,7 @@
 #include "filter_restrictions.hpp"
 #include "restriction_traits.hpp"
 
-enum class UIHint { Auto, Color, Seed, GradientSlider, Point2D };
+enum class UIHint { Auto, Color, Seed, GradientSlider, Point2D, GradientEditor, Palette, Collapsible, Segmented, Toggle };
 
 struct ParameterUI {
     UIHint hint = UIHint::Auto;
@@ -23,7 +23,7 @@ struct ParameterUI {
 enum class ParameterValidation {
     Valid,
     InvalidType,
-    InvalidLength,
+    InvalidLength, InvalidOrder, UnknownField,
     OutOfRange,
     RestrictionViolation,
     OutsideSuggestedRange
@@ -32,7 +32,7 @@ enum class ParameterValidation {
 struct ParameterIssue {
     ParameterValidation status;
     ParamType expected;
-    std::optional<std::size_t> index;
+    std::string path;
 };
 
 class FilterParameterBase {
@@ -76,19 +76,21 @@ public:
 
     ParamType type() const noexcept override;
     const T& defaultValue() const noexcept;
-    T read(const nlohmann::json& step) const { return read(step, false); }
+    T read(const nlohmann::json& step) const {
+        return readFrom(step.contains("params") ? &step.at("params") : nullptr, false);
+    }
 
 private:
     friend struct filterContext;
-    T read(const nlohmann::json& step, bool validated) const {
-        const auto params = step.find("params");
-        if (params == step.end() || !params->contains(name_)) return defaultValue_;
+    friend class ParameterValues;
+    T readFrom(const nlohmann::json* params, bool validated) const {
+        if (!params || !params->contains(name_)) return defaultValue_;
         const nlohmann::json& value = params->at(name_);
         // Raw C++ calls have no batch validator. Use the same rule before conversion.
         if (!validated) {
             for (const auto& issue : validateJson(value)) {
                 if (issue.status == ParameterValidation::OutsideSuggestedRange) continue;
-                const auto path = issue.index ? name_ + "[" + std::to_string(*issue.index) + "]" : name_;
+                const auto path = name_ + issue.path;
                 throw std::invalid_argument("Invalid value for " + path + ". " + description_);
             }
         }

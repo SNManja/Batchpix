@@ -1,6 +1,8 @@
 #pragma once
 
-#include "filters/filter_context.hpp"
+#include "filters/basic_filter.hpp"
+
+BasicFilter prepareThreshold(const filterContext& ctx);
 
 inline const float kDefaultThresholdCenter = std::pow(0.5f, 1.0f / 2.2f);
 void invertFilter(const image<float>& src, image<float>& dst, const filterContext& ctx);

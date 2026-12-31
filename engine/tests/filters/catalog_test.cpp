@@ -57,10 +57,10 @@ TEST_CASE("Posterize matches Floyd-Steinberg without diffusion", "[filters]") {
     image<float> src(17, 1);
     for (int i = 0; i < 17; ++i) src.data[i] = {i / 16.f, -0.1f, 1.2f};
     for (bool perceptual : {false, true}) {
-        json params = {{"depth", 4}, {"perceptual", perceptual}};
+        json params = {{"quantization",{{"type","uniform"},{"params",{{"depth",4}}}}}, {"perceptual", perceptual}};
         const auto out = filtered(src, "posterize", params);
-        params["amount"] = 0;
-        REQUIRE(out == filtered(src, "FSDithering", params));
+        params["dithering"] = {{"type","floydSteinberg"},{"params",{{"amount",0}}}};
+        REQUIRE(out == filtered(src, "posterize", params));
     }
 }
 
@@ -89,7 +89,7 @@ TEST_CASE("Catalog filters reject invalid controls during pipeline construction"
     reject("gamma", "gamma", 0);
     reject("whiteBalance", "temperature", 2);
     reject("whiteBalance", "tint", -2);
-    reject("posterize", "depth", 1);
+    reject("posterize", "quantization", {{"type","uniform"},{"params",{{"depth",1}}}});
     reject("pixelate", "size", 0);
 }
 
@@ -98,7 +98,7 @@ TEST_CASE("Presentation metadata survives cloning without changing parameter val
     REQUIRE(effectCenter.clone()->toJson().at("uiHint") == "point2D");
     REQUIRE_THROWS_AS(FilterParameter<RGB>("bad", shadows.defaultValue(), "", shadows.restriction(),
         {UIHint::Point2D}), std::invalid_argument);
-    REQUIRE(alpha.toJson().at("uiHint") == "auto");
+    REQUIRE(FilterParameter<RGB>("rgb", shadows.defaultValue(), "", shadows.restriction()).toJson().at("uiHint") == "auto");
     REQUIRE(shadows.clone()->toJson().at("pairWith") == "highlights");
     REQUIRE(highlights.toJson().at("uiHint") == "color");
     REQUIRE_FALSE(highlights.toJson().contains("pairWith"));
@@ -118,41 +118,71 @@ TEST_CASE("Presentation metadata survives cloning without changing parameter val
         {UIHint::GradientSlider, {"#000000", "red"}}), std::invalid_argument);
 }
 
-TEST_CASE("Retro Console maps full and partial blocks while respecting PNG coverage", "[filters][retro]") {
+TEST_CASE("Pixelate followed by Palette Mapping maps full and partial blocks while respecting PNG coverage", "[filters][retro]") {
     image<float> src(5, 1, {{1,0,0}, {0,0,1}, {1,1,1}, {1,1,1}, {0,0,0}});
     src.allocateAlpha();
     src.setAlpha(1, 0);
-    for (const auto palette : {"Pocket Green", "Pocket Silver", "Virtual Red", "Pocket Color", "Cartridge 8", "Arcade 16"}) {
+    for (const auto& palette : {json::array({{0,0,0},{1,1,1}}), json::array({{0,0,0},{1,0,0},{1,1,1}})}) {
         CAPTURE(palette);
-        json params = {{"palette",palette}, {"size",2}, {"dither",0}};
-        auto out = filtered(src, "retroConsole", params);
+        auto render = [&](const image<float>& input, bool alpha = false) {
+            auto blocks = filtered(input, "pixelate", {{"size",2}, {"pixelateAlpha",alpha}});
+            return filtered(blocks, "paletteMapping", {{"palette",palette}});
+        };
+        auto out = render(src);
         CHECK(out.alpha() == src.alpha());
         CHECK(out.data[0] == out.data[1]);
         CHECK(out.data[2] != out.data[4]);
         auto changed = src;
         changed.data[1] = {1,1,1};
-        CHECK(filtered(changed, "retroConsole", params) == out);
-        params["pixelateAlpha"] = true;
-        out = filtered(src, "retroConsole", params);
+        CHECK(render(changed) == out);
+        out = render(src, true);
         CHECK(out.alphaAt(0) == .5f);
         CHECK(out.alphaAt(4) == 1.f);
     }
-    CHECK_THROWS_AS(filtered(src, "retroConsole", {{"palette","missing"}}), std::invalid_argument);
+    CHECK_THROWS_AS(filtered(src, "paletteMapping", {{"palette","missing"}}), std::invalid_argument);
 }
 
-TEST_CASE("Pocket Green has four levels and ordered dithering follows the block grid", "[filters][retro]") {
+TEST_CASE("Stepped Gradient Map has four levels and ordered dithering follows the block grid", "[filters][retro]") {
     image<float> ramp(256, 1);
     for (int i = 0; i < 256; ++i) ramp.data[i] = pixel<float>{1,1,1} * (i / 255.f);
-    const auto out = filtered(ramp, "retroConsole", {{"size",1},{"dither",0}});
+    const auto out = filtered(ramp, "gradientMap", {{"interpolation",{{"type","nearest"}}}});
     int transitions = 0;
     for (int i = 1; i < 256; ++i) transitions += out.data[i] != out.data[i - 1];
     CHECK(transitions == 3);
     image<float> flat(10, 2);
     std::fill(flat.data.begin(), flat.data.end(), pixel<float>{.22f,.22f,.22f});
-    const auto pattern = filtered(flat, "retroConsole", {{"size",2},{"dither",1}});
+    const auto pattern = filtered(flat, "gradientMap", {{"interpolation",{{"type","nearest"},{"params",{{"dithering",{{"type","bayer"},{"params",{{"size",2}}}}}}}}}});
     CHECK(pattern.data[0] == pattern.data[1]);
     CHECK(pattern.data[0] != pattern.data[2]);
     CHECK(pattern.data[0] == pattern.data[8]);
+}
+
+TEST_CASE("Mapping keeps detail within dither cells and preserves coverage", "[filters][mapping]") {
+    image<float> src(3, 1, {{0,0,0}, {1,1,1}, {.22f,.22f,.22f}});
+    src.allocateAlpha();
+    src.setAlpha(0, .25f);
+    for (const std::string name : {"gradientMap", "paletteMapping"}) {
+        json params;
+        if (name == "gradientMap") params["interpolation"]["type"] = "nearest";
+        auto& bayer = (name == "gradientMap" ? params["interpolation"]["params"] : params)["dithering"];
+        bayer = {{"type","bayer"},{"params",{{"size",8},{"amount",.2}}}};
+        auto out = filtered(src, name.c_str(), params);
+        CHECK(out.data[0] != out.data[1]);
+        CHECK(out.alpha() == src.alpha());
+        bayer["params"]["size"] = 0;
+        CHECK_THROWS_AS(filtered(src, name.c_str(), params), std::invalid_argument);
+    }
+    const json colors = {{"gradient",json::array({
+        {{"position",0},{"color",{1,0,0}}}, {{"position",.33},{"color",{0,1,0}}},
+        {{"position",.67},{"color",{0,0,1}}}, {{"position",1},{"color",{1,1,0}}}
+    })}};
+    auto smooth = filtered(src, "gradientMap", colors);
+    CHECK(smooth.data[0] == pixel<float>(1,0,0));
+    CHECK(smooth.data[1] == pixel<float>(1,1,0));
+    CHECK(smooth.data[2].r == 0);
+    CHECK(smooth.data[2].g > 0);
+    CHECK(smooth.data[2].b > 0);
+    CHECK_THROWS_AS(filtered(src, "gradientMap", {{"gradient",json::array()}}), std::invalid_argument);
 }
 
 TEST_CASE("CRT stripes and scanlines preserve opacity and can be disabled", "[filters][retro]") {
@@ -168,4 +198,92 @@ TEST_CASE("CRT stripes and scanlines preserve opacity and can be disabled", "[fi
     CHECK(out.data[0] == out.data[3]);
     CHECK(out.data[0] == out.data[16]);
     CHECK(out.data[8].r < out.data[0].r);
+}
+
+TEST_CASE("Movable stops clamp endpoints and interpolate by position", "[mapping]") {
+    const json a = {{"position",.25},{"color",{1,0,0}}};
+    const json b = {{"position",.75},{"color",{0,0,1}}};
+    const json params = {{"gradient",json::array({a,b})}};
+    const float grey = std::pow(.375f, 2.2f);
+    image<float> src(3, 1, {{0,0,0},{grey,grey,grey},{1,1,1}});
+    const auto out = filtered(src, "gradientMap", params);
+    CHECK(out.data[0] == pixel<float>(1,0,0));
+    CHECK(std::abs(out.data[1].r - .75f) < 1e-5f);
+    CHECK(out.data[2] == pixel<float>(0,0,1));
+    auto nearest = params;
+    nearest["interpolation"] = {{"type","nearest"}};
+    CHECK(filtered(src,"gradientMap",nearest).data[1] == out.data[0]);
+    const auto one = filtered(src, "paletteMapping", {{"palette",json::array({{.2,.4,.6}})}});
+    CHECK(one.data[0] == one.data[2]);
+    CHECK(one.data[0] == pixel<float>(.2f,.4f,.6f));
+}
+
+TEST_CASE("Prepared gradients retain sub-bin transitions across images", "[mapping]") {
+    json stops = json::array();
+    for (int i = -5; i <= 5; ++i)
+        stops.push_back({{"position", .5 + i*.00001}, {"color", {i == 0 ? 1 : 0,0,0}}});
+    Pipeline pipeline({{"pipeline",json::array({{{"filter","gradientMap"},{"params",{{"gradient",stops}}}}})}});
+    for (int i = 0; i < 2; ++i) {
+        const float half = std::pow(.5f,2.2f);
+        image<float> src(3,1,{{0,0,0},{half,half,half},{1,1,1}});
+        pipeline.apply(src);
+        CHECK(src.data[0].r == 0);
+        CHECK(src.data[1].r > .99f);
+        CHECK(src.data[2].r == 0);
+    }
+}
+
+TEST_CASE("Custom posterization selects only declared values with every strategy", "[dithering]") {
+    image<float> src(17,7);
+    for (int i = 0; i < 119; ++i) src.data[i] = {i / 118.f, .14f, .8f};
+    json params = {{"perceptual",false}};
+    params["quantization"] = {{"type","custom"},{"params",{{"levels",{0,.25,1}}}}};
+    const auto plain = filtered(src, "posterize", params);
+    CHECK(plain.data[0].g == .25f);
+    CHECK(plain.data[0].b == 1.f);
+    for (const auto type : {"bayer","atkinson","floydSteinberg"}) {
+        params["dithering"] = {{"type",type}};
+        const auto out = filtered(src, "posterize", params);
+        CHECK(out != plain);
+        for (auto p : out.data) CHECK((p.r == 0 || p.r == .25f || p.r == 1));
+        params["dithering"]["params"]["amount"] = 0;
+        CHECK(filtered(src, "posterize", params) == plain);
+    }
+}
+
+TEST_CASE("Diffusion uses gradient positions independently of stop colors", "[dithering]") {
+    image<float> src(12,5, std::vector<pixel<float>>(60,{.15f,.15f,.15f}));
+    json params;
+    params["interpolation"]["type"] = "nearest";
+    params["interpolation"]["params"]["dithering"]["type"] = "floydSteinberg";
+    params["gradient"] = json::array({
+        {{"position",0},{"color",{1,0,0}}}, {{"position",1},{"color",{0,0,1}}}
+    });
+    auto a = filtered(src, "gradientMap", params);
+    std::swap(params["gradient"][0]["color"], params["gradient"][1]["color"]);
+    auto b = filtered(src, "gradientMap", params);
+    CHECK(a.data.front() != a.data[1]);
+    for (size_t i = 0; i < a.data.size(); ++i) CHECK(a.data[i].r == b.data[i].b);
+}
+
+TEST_CASE("Threshold and Palette Mapping dither within the chosen output set", "[dithering]") {
+    const pixel<float> black{0,0,0}, white{1,1,1};
+    for (const std::string name : {"threshold", "paletteMapping"}) {
+        const bool binary = name == "threshold";
+        const float v = binary ? .43f : std::pow(.43f, 2.2f);
+        image<float> src(13, 9, std::vector<pixel<float>>(117, {v,v,v}));
+        json params;
+        if (binary) params["outputRange"] = {{"minVal",1},{"maxVal",0}};
+        else params["palette"] = json::array({{0,0,0},{1,1,1}});
+        const auto plain = filtered(src, name.c_str(), params);
+        for (const auto type : {"bayer", "floydSteinberg", "atkinson"}) {
+            CAPTURE(name, type);
+            params["dithering"] = {{"type",type}};
+            const auto out = filtered(src, name.c_str(), params);
+            CHECK(out != plain);
+            for (auto p : out.data) CHECK((p == black || p == white));
+            params["dithering"]["params"]["amount"] = 0;
+            CHECK(filtered(src, name.c_str(), params) == plain);
+        }
+    }
 }

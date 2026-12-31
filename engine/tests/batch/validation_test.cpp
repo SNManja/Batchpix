@@ -33,7 +33,7 @@ TEST_CASE("Batch validation precedes output cleanup and reports warnings once", 
     // The input directory deliberately does not exist yet.
     std::ofstream(config) << R"({"pipeline":[
         {"filter":"blur","params":{"size":4}},
-        {"filter":"alphaBlending","params":{"alpha":[3,0.18,1]}}
+        {"filter":"duotone","params":{"shadows":[3,0.18,1]}}
     ]})";
     try {
         run();
@@ -41,7 +41,7 @@ TEST_CASE("Batch validation precedes output cleanup and reports warnings once", 
     } catch (const std::invalid_argument& error) {
         const std::string message = error.what();
         REQUIRE(message.find("step 1 (blur) size") != std::string::npos);
-        REQUIRE(message.find("step 2 (alphaBlending) alpha[0]") != std::string::npos);
+        REQUIRE(message.find("step 2 (duotone) shadows[0]") != std::string::npos);
     }
     REQUIRE(calls == 0);
     REQUIRE(fs::exists(previous));

@@ -1,11 +1,5 @@
 # Pendientes del motor
 
-## [PRIORIDAD MÁXIMA] Decidir el futuro de Alpha Blending
-
-- [ ] Comparar la mezcla RGB actual con una interpolación premultiplicada y con la composición de la procesada sobre la original. Probar Flip y Bloom sobre recortes con siluetas distintas, en particular los extremos de opacidad 0 y 1.
-- [ ] Decidir si conservar los pesos RGB independientes, separarlos en otro filtro o reemplazar el filtro antes de v1. Hoy se conserva el alpha procesado y el RGB invisible de la original puede reaparecer.
-- [ ] Si se agrega composición, guardar también la opacidad original solo en las pipelines que la usen.
-
 ## Transparencia por filtro
 
 Ver [implementación y controles](../docs/filters/README.md#transparency), [pruebas de filtros](tests/filters/alpha_test.cpp) y [lectura y escritura](tests/io/alpha_test.cpp).
@@ -16,7 +10,7 @@ Ver [implementación y controles](../docs/filters/README.md#transparency), [prue
 - [x] Compensación de vecinos invisibles en kernels con signo, difusión de error y Halftone. Sobel, Scharr y LoG admiten bordes de transparencia.
 - [x] Extensión opcional de la silueta en Bloom y Chromatic Aberration.
 - [x] Analysis incluye cuatro modos de color y un canal Alpha independiente con métricas de cobertura. El modo predeterminado es `weighted`, incluso si el JSON omite `alpha_mode`.
-- [x] La pipeline solo copia el RGB original cuando lo necesita un descriptor que requiere las dimensiones originales.
+- [x] Retirar la copia del RGB original y la validación de dimensiones que requería Alpha Blending. Ver [intensidad por capa](../toFix.md#intensidad-por-capa).
 
 ### Revisiones recomendadas
 
@@ -68,14 +62,13 @@ Las definiciones tipadas de [parameters/](src/registry/parameters/) y la estruct
 ## [HECHO] Soportar arrays de tamaño fijo en el registro
 
 - [x] Incorporar `std::array<T, N>` a `RestrictionTraits` y `FilterParameter`. Validar la longitud y reutilizar la validación escalar de cada elemento. Informar el índice que falla.
-- [x] Migrar `alphaBlending.alpha` de texto a un array RGB de tres números entre 0 y 1. Compartir el valor predeterminado `[1, 1, 1]` con `alphaBlending()`.
 - [x] Exportar el array nativo, su longitud y las restricciones por elemento para que Friendly genere los controles sin depender del nombre `alpha`.
-- [x] Verificar que `PipelineValidator::validatePipeline()` acepte los ocho presets incluidos y rechace cadenas, longitudes incorrectas y componentes fuera de rango.
+- [x] Verificar que `PipelineValidator::validatePipeline()` acepte los presets incluidos y rechace cadenas, longitudes incorrectas y componentes fuera de rango.
 
 ## Integración del validador
 
 - [x] Validar una vez por lote en CLI y Process antes de limpiar resultados. Los tamaños pares de blur se rechazan según la restricción del registro.
-- [x] Usar las reglas del registro en Pipeline para validar filtros una vez por lote. Las llamadas directas a filtros usan las mismas reglas al leer parámetros. Los controles de dimensiones siguen en ejecución.
+- [x] Usar las reglas del registro en Pipeline para validar filtros una vez por lote. Las llamadas directas a filtros usan las mismas reglas al leer parámetros.
 - [x] Conectar Publish al [validador WASM de Node](wasm/validator_bridge.cpp) desde Fastify. Rechazar parámetros desconocidos antes de guardar. Comprobar que un error no inserta filas en PostgreSQL.
 - [ ] Evaluar la validación anticipada de Publish en el cliente. La validación del servidor sigue siendo obligatoria.
 
@@ -88,14 +81,13 @@ Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa
 - [x] [Kernel::size()](include/filters/operations/kernel.hpp) devuelve la dimensión real de la matriz. El [constructor](src/filters/operations/kernel.cpp) exige una matriz cuadrada, no vacía y de lado impar. Se eliminó el tamaño duplicado en Kernel y SplitKernel.
 - [x] [blurSize](src/registry/parameters/) limita el lado a impares de 1 a 255 antes de reservar memoria. El límite controla el coste del filtro y es independiente de la representación interna. [Pruebas](tests/convolution/kernel_test.cpp) cubren el caso de 257, matrices inválidas y bordes reflejados en imágenes de un píxel.
 
-### Tres responsabilidades para evaluar
+### Responsabilidades para evaluar
 
 1. **PipelineValidator (pasos, actual).** Reutilizar las reglas del registro para CLI, Process y Publish. Falta comprobar claves del paso fuera de `params`. Por ejemplo, `{"filter":"blur","param":{"size":4}}` pasa incluso en modo estricto y usa el default de 3. Considerar advertencia en Process y error en Publish, preservando metadatos admitidos. Dentro de `params`, una clave desconocida ya es aviso en Process y error en Publish.
 2. **DocumentValidator (documento completo, pendiente).** Incorporar las comprobaciones de estructura y opciones de salida en una API compartida que delegue los pasos al validador actual. Reutilizar `outputFormats` y el [esquema de estadísticas](schemas/analysis.schema.json). Casos comprobados:
    - Un array vacío pasa la validación de pasos. El motor rechaza el documento sin conversión explícita y acepta `output_extension: "png"`. Publish recibe solo pasos y necesita al menos uno.
    - Con filtros, `output_extension: "webp"` conserva la extensión original silenciosamente. Definir el diagnóstico para extensiones desconocidas y validar tipo y contenido de `output_suffix`.
    - La construcción de Pipeline ya valida la estructura, los nombres y los booleanos de estadísticas antes de procesar. Ver las [pruebas de análisis](tests/analysis/analysis_test.cpp).
-3. **Compatibilidad de dimensiones entre pasos (implementada).** El validador rechaza Alpha Blending después de un stride mayor que 1 antes de conocer las imágenes. Las llamadas directas siguen verificando las dimensiones reales. Al incorporar transformaciones que restauren el tamaño original, revisar el seguimiento de dimensiones.
 
 ### Editor (pendiente)
 

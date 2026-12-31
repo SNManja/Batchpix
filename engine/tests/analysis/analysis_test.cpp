@@ -126,13 +126,3 @@ TEST_CASE("Weighted percentiles handle subpixel totals, gaps and ties", "[analys
     CHECK(m.percentiles.at(25) == 127.5);
     CHECK(m.percentiles.at(100) == 255);
 }
-
-TEST_CASE("An RGB blend still reads the original after a previous filter", "[analysis][alpha]") {
-    image<float> img(1, 1, {{1, 0, .5f}});
-    img.allocateAlpha();
-    img.setAlpha(0, .4f);
-    const auto original = img;
-    Pipeline(json::parse(R"({"pipeline":[{"filter":"invert"},
-        {"filter":"alphaBlending","params":{"alpha":[0,0,0]}}]})")).apply(img);
-    CHECK(img == original);
-}

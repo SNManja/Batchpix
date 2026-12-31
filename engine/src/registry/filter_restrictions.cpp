@@ -19,6 +19,9 @@ std::string toString(ParamType type) {
         case ParamType::Float:  return "float";
         case ParamType::Bool:   return "bool";
         case ParamType::Array:  return "array";
+        case ParamType::Group: return "group";
+        case ParamType::Selector: return "selector";
+        case ParamType::Object: return "object";
     }
     return "unknown";
 }

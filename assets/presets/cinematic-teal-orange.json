@@ -1,0 +1,44 @@
+{
+	"name": "Cinematic teal & orange",
+	"description": "Tint shadows teal and highlights amber while retaining the underlying colors. A soft vignette darkens the corners.",
+	"pipeline": [
+		{
+			"filter": "linearAdjustment",
+			"params": {
+				"scale": 1.12,
+				"offset": -0.012
+			}
+		},
+		{
+			"filter": "duotone",
+			"params": {
+				"shadows": [
+					0.002,
+					0.065,
+					0.084
+				],
+				"highlights": [
+					1,
+					0.54,
+					0.18
+				],
+				"amount": 0.34
+			}
+		},
+		{
+			"filter": "saturation",
+			"params": {
+				"amount": 1.16
+			}
+		},
+		{
+			"filter": "vignette",
+			"params": {
+				"amount": 0.28,
+				"radius": 0.46,
+				"softness": 0.58
+			}
+		}
+	],
+	"output_extension": "auto"
+}

@@ -9,5 +9,5 @@
 // Forward declaration — implementación en engine/src/registry/init_filter_registry.cpp
 class FilterRegistry;
 
-std::vector<std::shared_ptr<FilterParameterBase>> makeConvolutionalParams();
+GroupParameter makeConvolutionalParams();
 void initFilterRegistry(FilterRegistry& r);

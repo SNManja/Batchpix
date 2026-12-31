@@ -113,19 +113,16 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
     filters_.reserve(steps.size());
     for (const auto& step : steps) {
         const auto descriptor = registry.getDescriptor(step.at("filter").get_ref<const std::string&>());
-        filters_.push_back(descriptor->filterFunction());
-        needsOriginal_ |= descriptor->requiresOriginalSize();
+        filters_.push_back(descriptor->prepare({step, filterContext::Validated{}}));
     }
 }
 
 void Pipeline::apply(image<float>& src) const {
     if (filters_.empty()) return;
     const auto& steps = config_.at("pipeline");
-    // The original is used only for RGB blending.
-    const image<float> original = needsOriginal_ ? src.rgbCopy() : image<float>{};
     for (std::size_t i = 0; i < filters_.size(); ++i) {
         image<float> dst;
-        const filterContext ctx(steps[i], original, filterContext::Validated{});
+        const filterContext ctx(steps[i], filterContext::Validated{});
         filters_[i](src, dst, ctx);
         if (src.hasAlpha() && !dst.hasAlpha()) dst.takeAlphaFrom(src);
         std::swap(src, dst);

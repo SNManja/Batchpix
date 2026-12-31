@@ -1,20 +1,62 @@
 #include "filters/dithering.hpp"
-#include "filters/operations/point_transform.hpp"
+#include "filters/operations/dithering.hpp"
 #include "registry/parameters.hpp"
-#include <cmath>
+
+namespace {
+struct Posterize {
+    bool perceptual, limited = true;
+    int steps = 1;
+    std::vector<float> levels;
+
+    pixel<float> encode(pixel<float> p) const {
+        if (limited) clampPixel(p);
+        if (perceptual) perceptualGamma(p);
+        return p;
+    }
+
+    pixel<float> limit(pixel<float> p) const {
+        if (!levels.empty()) clampPixel(p);
+        return p;
+    }
+
+    float channel(float v, float bias) const {
+        if (levels.empty()) {
+            const float scaled = v * steps;
+            if (!bias) return std::round(scaled) / steps;
+            const float base = std::floor(scaled);
+            return (base + (scaled - base > .5f + bias)) / steps;
+        }
+        const auto right = std::upper_bound(levels.begin(), levels.end(), v);
+        if (right == levels.begin()) return levels.front();
+        if (right == levels.end()) return levels.back();
+        const float left = *(right - 1);
+        const float t = (v - left) / (*right - left);
+        return (bias ? t > .5f + bias : t >= .5f) ? *right : left;
+    }
+
+    dithering::Sample<pixel<float>> quantize(pixel<float> p, float bias) const {
+        pixel<float> value{channel(p.r, bias), channel(p.g, bias), channel(p.b, bias)};
+        auto color = value;
+        if (perceptual) linearizeGamma(color);
+        if (limited) clampPixel(color);
+        return {color, value};
+    }
+};
+}
+
+BasicFilter preparePosterize(const filterContext& ctx) {
+    const auto choice = ctx.read(parameters::quantization);
+    Posterize q{};
+    q.perceptual = ctx.read(parameters::perceptual);
+    if (choice.type == "uniform") {
+        q.steps = choice.params.read(parameters::depth) - 1;
+        q.limited = choice.params.read(parameters::domain) == "clamp";
+    } else {
+        q.levels = choice.params.read(parameters::customLevels);
+    }
+    return dithering::compose(std::move(q), dithering::prepare(ctx.read(parameters::dithering)));
+}
 
 void posterizeFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const float steps = ctx.read(parameters::depth) - 1;
-    const bool perceptual = ctx.read(parameters::perceptual);
-    resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [steps, perceptual](const auto& input, auto& output, int x, int y) {
-        auto p = getPixelClamped(input, x, y);
-        clampPixel(p);
-        if (perceptual) perceptualGamma(p);
-        p.r = std::round(p.r * steps) / steps;
-        p.g = std::round(p.g * steps) / steps;
-        p.b = std::round(p.b * steps) / steps;
-        if (perceptual) linearizeGamma(p);
-        setPixel(output, x, y, p);
-    });
+    preparePosterize(ctx)(src, dst, ctx);
 }

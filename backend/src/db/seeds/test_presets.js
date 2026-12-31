@@ -40,8 +40,8 @@ async function defaultSeed(knex) {
 				},
 				{ filter: "blur", params: { stride: 1, size: 1 } },
 				{
-					filter: "bayerDithering",
-					params: { depth: 2, levels: 10, perceptual: true },
+					filter: "posterize",
+					params: { dithering: { type: "bayer", params: { levels: 8 } } },
 				},
 				{
 					filter: "linearAdjustment",
@@ -55,10 +55,10 @@ async function defaultSeed(knex) {
 		{
 			name: "Cool green-ish look",
 			pipeline: [
-				{ filter: "bnw", params: { offset: 0, scale: 1 } },
-				{ filter: "alphaBlending", params: { alpha: [0.5, 0.5, 1] } },
+				{ filter: "saturation", params: { amount: 0.65 } },
+				{ filter: "whiteBalance", params: { temperature: -0.14, tint: -0.17 } },
 			],
-			description: "Green artistic grayscale blend.",
+			description: "Muted colors with a cool green cast.",
 		},
 	];
 

@@ -7,10 +7,10 @@ TEST_CASE("Bayer repeats the 2x2 pattern and rounds ties down without changing t
     image<float> src(3, 2), dst;
     for (auto& p : src.data) p = {0.125f, 0.5f, 0.875f};
     const auto before = src;
-    const json step = {{"filter", "bayerDithering"}, {"params", {
-        {"levels", 1}, {"depth", 2}, {"perceptual", false}
+    const json step = {{"filter", "posterize"}, {"params", {
+        {"dithering",{{"type","bayer"},{"params",{{"levels",1}}}}}, {"perceptual", false}
     }}};
-    bayerDitheringFilter(src, dst, {step, src});
+    posterizeFilter(src, dst, {step});
 
     const image<float> expected(3, 2, {
         {0, 1, 1}, {0, 0, 1}, {0, 1, 1},
@@ -24,10 +24,11 @@ TEST_CASE("Bayer applies gamma before quantization and reverses it afterwards", 
     image<float> src(1, 1), dst;
     src.data.front() = {-1.f, 0.25f, 2.f};
     const auto before = src;
-    const json step = {{"filter", "bayerDithering"}, {"params", {
-        {"levels", 1}, {"depth", 3}, {"perceptual", true}, {"domain", "clamp"}
+    const json step = {{"filter", "posterize"}, {"params", {
+        {"dithering",{{"type","bayer"},{"params",{{"levels",1}}}}},
+        {"quantization",{{"type","uniform"},{"params",{{"depth",3},{"domain","clamp"}}}}}, {"perceptual", true}
     }}};
-    bayerDitheringFilter(src, dst, {step, src});
+    posterizeFilter(src, dst, {step});
 
     REQUIRE(src == before);
     REQUIRE(dst.data.front().r == 0.f);

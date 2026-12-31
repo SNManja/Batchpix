@@ -5,7 +5,7 @@
 #include <vector>
 #include "json.hpp"
 
-#include "filter_parameter.hpp"
+#include "parameter_group.hpp"
 #include "filters/basic_filter.hpp"
 
 // Declaration order determines the category order in Friendly and Help.
@@ -16,7 +16,6 @@ enum class FilterCategory {
     Dithering,
     Artistic,
     Transform,
-    Blending
 };
 
 class FilterDescriptor {
@@ -25,8 +24,9 @@ private:
     std::string displayName_;
     std::string description_;
     BasicFilter filterFn_;
-    bool requiresOriginalSize_ = false;
-    std::vector<std::shared_ptr<FilterParameterBase>> parameters_;
+    std::function<BasicFilter(const filterContext&)> prepare_;
+    ParameterGroup parameters_;
+    std::vector<GroupParameter> sections_;
     std::vector<FilterCategory> categories_;
 
 public:
@@ -36,6 +36,11 @@ public:
     const std::string& description() const noexcept;
     BasicFilter filterFunction() const noexcept;
 
+    void setPreparation(std::function<BasicFilter(const filterContext&)> prepare) {
+        prepare_ = std::move(prepare);
+    }
+    BasicFilter prepare(const filterContext& ctx) const { return prepare_ ? prepare_(ctx) : filterFn_; }
+
     nlohmann::json toJson() const;
 
     const std::vector<std::shared_ptr<FilterParameterBase>>& parameters() const noexcept;
@@ -43,9 +48,8 @@ public:
 
     void addParam(std::shared_ptr<FilterParameterBase> param);
     void addParams(std::vector<std::shared_ptr<FilterParameterBase>>&& params);
+    void addSection(GroupParameter section);
     void addCategory(FilterCategory category);
-    void requireOriginalSize() noexcept { requiresOriginalSize_ = true; }
-    bool requiresOriginalSize() const noexcept { return requiresOriginalSize_; }
 
     const FilterParameterBase* findParam(const std::string& paramName) const noexcept;
     bool hasParam(const std::string& paramName) const noexcept;

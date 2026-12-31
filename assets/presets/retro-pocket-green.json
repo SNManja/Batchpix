@@ -1,14 +1,64 @@
 {
-  "name": "Pocket Green",
-  "description": "Retro Console · Four olive tones inspired by the original Game Boy LCD.",
+  "name": "Game Boy Original",
+  "description": "Retro Console · Gameboy style with four olive tones inspired by the original Game Boy LCD.",
   "pipeline": [
     {
-      "filter": "retroConsole",
+      "filter": "pixelate",
       "params": {
-        "palette": "Pocket Green",
-        "size": 8,
-        "dither": 0.74,
-        "contrast": 1.15
+        "size": 8
+      }
+    },
+    {
+      "filter": "gradientMap",
+      "params": {
+        "contrast": 1.15,
+        "gradient": [
+          {
+            "position": 0.0,
+            "color": [
+              0.0022629532,
+              0.0220129937,
+              0.0134733971
+            ]
+          },
+          {
+            "position": 0.3333333333333333,
+            "color": [
+              0.0315513909,
+              0.124740943,
+              0.0619074777
+            ]
+          },
+          {
+            "position": 0.6666666666666666,
+            "color": [
+              0.288816005,
+              0.48195225,
+              0.063814871
+            ]
+          },
+          {
+            "position": 1.0,
+            "color": [
+              0.694080532,
+              0.819963694,
+              0.219519734
+            ]
+          }
+        ],
+        "interpolation": {
+          "type": "nearest",
+          "params": {
+            "dithering": {
+              "type": "bayer",
+              "params": {
+                "amount": 0.74,
+                "levels": 2,
+                "size": 8
+              }
+            }
+          }
+        }
       }
     }
   ]

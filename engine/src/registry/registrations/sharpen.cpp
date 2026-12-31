@@ -7,7 +7,7 @@ void registerSharpenFilters(FilterRegistry& r) {
             "Boost differences from the four nearest neighbors. Use a low amount on noisy photographs to avoid harsh outlines.");
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::sharpenAmount.clone());
-        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addSection(makeConvolutionalParams());
         r.addDescriptor(std::move(d));
     }
     {

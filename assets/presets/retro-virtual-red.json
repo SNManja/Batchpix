@@ -3,12 +3,62 @@
   "description": "Retro Console · Four luminous reds over black with fine scanlines.",
   "pipeline": [
     {
-      "filter": "retroConsole",
+      "filter": "pixelate",
       "params": {
-        "palette": "Virtual Red",
-        "size": 6,
-        "dither": 0.75,
-        "contrast": 1.15
+        "size": 6
+      }
+    },
+    {
+      "filter": "gradientMap",
+      "params": {
+        "contrast": 1.15,
+        "gradient": [
+          {
+            "position": 0.0,
+            "color": [
+              0.000367136206,
+              0.0,
+              0.000107187356
+            ]
+          },
+          {
+            "position": 0.3333333333333333,
+            "color": [
+              0.111299418,
+              0.0,
+              0.000638182799
+            ]
+          },
+          {
+            "position": 0.6666666666666666,
+            "color": [
+              0.511397839,
+              0.00049250375,
+              0.00411617709
+            ]
+          },
+          {
+            "position": 1.0,
+            "color": [
+              1.0,
+              0.0356143676,
+              0.0169880521
+            ]
+          }
+        ],
+        "interpolation": {
+          "type": "nearest",
+          "params": {
+            "dithering": {
+              "type": "bayer",
+              "params": {
+                "amount": 0.75,
+                "levels": 2,
+                "size": 6
+              }
+            }
+          }
+        }
       }
     },
     {

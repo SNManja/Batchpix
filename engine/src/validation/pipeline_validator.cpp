@@ -29,15 +29,14 @@ ValidationResult PipelineValidator::validatePipeline(const nlohmann::json& steps
         return result;
     }
 
-    std::size_t firstStrideStep = 0;
     for (std::size_t i = 0; i < steps.size(); ++i) {
-        validateStep(steps[i], i + 1, firstStrideStep, result);
+        validateStep(steps[i], i + 1, result);
     }
     return result;
 }
 
 void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t index,
-                                     std::size_t& firstStrideStep, ValidationResult& result) const {
+                                     ValidationResult& result) const {
     if (!step.is_object()) {
         result.issues.push_back({index, "", "", "Expected a filter step object."});
         return;
@@ -53,13 +52,6 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
     if (!descriptor) {
         result.issues.push_back({index, filter, "", "Unknown filter."});
         return;
-    }
-
-    if (firstStrideStep && descriptor->requiresOriginalSize()) {
-        result.issues.push_back({index, filter, "",
-            "Requires original dimensions. Set stride to 1 at step " +
-            std::to_string(firstStrideStep) + " and any other earlier downsampling steps, "
-            "or move this filter before downsampling."});
     }
 
     const auto params = step.find("params");
@@ -81,14 +73,17 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
         }
 
         const auto issues = param->validateJson(value);
-        // Only registered, valid strides change the size contract. The default is 1.
-        if (!firstStrideStep && key == "stride" && issues.empty() && value.get<int>() > 1)
-            firstStrideStep = index;
 
         for (const auto& issue : issues) {
-            const auto path = issue.index ? key + "[" + std::to_string(*issue.index) + "]" : key;
+            const auto path = key + issue.path;
             switch (issue.status) {
                 case ParameterValidation::Valid:
+                    break;
+                case ParameterValidation::InvalidOrder:
+                    result.issues.push_back({index, filter, path, "Values must be strictly increasing."});
+                    break;
+                case ParameterValidation::UnknownField:
+                    result.issues.push_back({index, filter, path, "Unknown field."});
                     break;
                 case ParameterValidation::InvalidLength:
                     result.issues.push_back({index, filter, path, "Incorrect array length."});

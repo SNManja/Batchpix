@@ -14,13 +14,17 @@ const FilterParameter<float> thresholdValue(
     "threshold", 0.5f, "Cutoff in working intensity units. Lower it to send more pixels to maxVal. Try 0.25 for a brighter mask.",
     FloatRestriction(RestrictionMode::Flex, 0.0f, 1.0f));
 
-const FilterParameter<std::string> mode(
-    "mode", "absolute", "Use absolute for brightness above the cutoff. Use magnitude to select values farther than the cutoff from center, in either direction.",
-    StringRestriction(RestrictionMode::Strict, {"absolute", "magnitude"}));
-
 const FilterParameter<float> center(
     "center", kDefaultThresholdCenter, "Reference brightness for magnitude mode only. With center 0.5 and threshold 0.2, values below 0.3 or above 0.7 pass.",
     FloatRestriction(RestrictionMode::Flex));
+
+const SelectorParameter mode("mode", "Mode", "absolute", {
+    {"absolute", "Absolute", {}, "Test brightness against the cutoff."},
+    {"magnitude", "Magnitude", {center.clone()}, "Test the distance from the reference brightness."}
+}, UIHint::Segmented);
+
+const GroupParameter outputRange("outputRange", "Output range",
+    {minVal.clone(), maxVal.clone()}, UIHint::Collapsible);
 
 const FilterParameter<float> linearScale(
     "scale", 1.0f, "Multiply each RGB value before adding offset. Try 0.8 to dim the image or 1.2 to brighten it. Bright areas can clip.",

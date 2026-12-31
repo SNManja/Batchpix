@@ -34,4 +34,39 @@ const FilterParameter<std::string> domain(
 const FilterParameter<int> bayerLevels(
     "levels", kDefaultBayerLevels, "Controls pattern size, independently of depth. Level 2 uses a 4 x 4 matrix, level 3 uses 8 x 8. Each increment doubles the side length.",
     IntRestriction(RestrictionMode::Strict, kMinBayerLevels, kMaxBayerLevels));
+
+const FilterParameter<float> bayerAmount(
+    "amount", 1.f, "Strength of the ordered pattern. Use zero for plain quantization.",
+    FloatRestriction(RestrictionMode::Strict, 0, 1));
+const FilterParameter<int> ditherSize(
+    "size", 1, "Width of a Bayer cell in pixels. Match Pixelate size to align the pattern with blocks.",
+    IntRestriction(RestrictionMode::Strict, 1, 4096));
+const GroupParameter noiseSettings("noiseSettings", "Noise settings", {noise.clone(), noiseSeed.clone()},
+                                   UIHint::Collapsible);
+
+static ParameterGroup diffusionFields() {
+    return {diffusionAmount.clone(), serpentine.clone(), noiseSettings.clone()};
+}
+
+const SelectorParameter dithering("dithering", "Dithering", "none", {
+    {"none", "None", {}, "Quantize each pixel independently."},
+    {"bayer", "Bayer", {bayerAmount.clone(), bayerLevels.clone(), ditherSize.clone()},
+        "Use a repeating pattern of thresholds."},
+    {"floydSteinberg", "Floyd-Steinberg", diffusionFields(), "Diffuse error to four neighbors."},
+    {"atkinson", "Atkinson", diffusionFields(), "Send one eighth of the error to each of six neighbors."}
+});
+
+const FilterParameter<std::vector<float>> customLevels(
+    "levels", {0.f, .25f, .75f, 1.f}, "Increasing output values per channel in the selected working space.",
+    VectorRestriction<float>(FloatRestriction(RestrictionMode::Strict, 0, 1), 2, std::nullopt, true));
+
+const SelectorParameter quantization("quantization", "Quantization", "uniform", {
+    {"uniform", "Uniform", {depth.clone(), domain.clone()}, "Equally spaced levels in each channel."},
+    {"custom", "Custom", {customLevels.clone()}, "Choose the positions of the levels."}
+}, UIHint::Segmented);
+
+const SelectorParameter interpolation("interpolation", "Interpolation", "linear", {
+    {"linear", "Linear", {}, "Blend adjacent colors in linear RGB."},
+    {"nearest", "Nearest", {dithering.clone()}, "Choose a single gradient stop."}
+}, UIHint::Segmented);
 } // namespace parameters

@@ -17,7 +17,7 @@ TEST_CASE("Sobel and Scharr combine both axes without changing the source", "[ke
             const json step = {{"filter", "sobel"}, {"params", {
                 {"greyscale", grey}, {"scharr", scharr}, {"stride", 2}
             }}};
-            sobelOperatorFilter(src, dst, {step, src});
+            sobelOperatorFilter(src, dst, {step});
             REQUIRE(src == before);
             REQUIRE(dst.width == 4);
             REQUIRE(dst.height == 4);

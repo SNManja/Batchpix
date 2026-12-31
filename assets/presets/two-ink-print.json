@@ -12,12 +12,25 @@
 			}
 		},
 		{
-			"filter": "atkinson",
+			"filter": "posterize",
 			"params": {
-				"depth": 2,
-				"amount": 1,
-				"serpentine": true,
-				"noise": 0
+				"quantization": {
+					"type": "uniform",
+					"params": {
+						"depth": 2
+					}
+				},
+				"perceptual": true,
+				"dithering": {
+					"type": "atkinson",
+					"params": {
+						"amount": 1,
+						"serpentine": true,
+						"noiseSettings": {
+							"noise": 0
+						}
+					}
+				}
 			}
 		},
 		{

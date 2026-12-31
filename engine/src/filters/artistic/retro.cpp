@@ -1,81 +1,114 @@
 #include "filters/artistic.hpp"
 #include "filters/operations/color_math.hpp"
-#include "filters/operations/point_transform.hpp"
+#include "filters/operations/dithering.hpp"
 #include "execution/parallel_for_rows.hpp"
 #include "registry/parameters.hpp"
 
 namespace {
-// Original display-space palettes. Four-entry ramps run from dark to light.
-std::vector<int> paletteFor(const std::string& name) {
-    if (name == "Pocket Green") return {0x102d24, 0x356348, 0x91b749, 0xd8e980};
-    if (name == "Pocket Silver") return {0x171b25, 0x545963, 0xa2a9a4, 0xe5eadb};
-    if (name == "Virtual Red") return {0x070004, 0x5e0009, 0xbc0815, 0xff3828};
-    if (name == "Pocket Color") return {
-        0x232342, 0x57517b, 0xac7ab1, 0xe34763, 0xff9568, 0xffdf71,
-        0xfff8df, 0x9bd667, 0x26866b, 0x3957bc, 0x48b8da, 0xbbece0};
-    if (name == "Cartridge 8") return {
-        0x101120, 0x45445c, 0x9698ac, 0xfff8e4, 0x322799, 0x2260de, 0x53c6ff, 0x0a8991,
-        0x146249, 0x53b52f, 0xe5dc46, 0xe77b25, 0x89401e, 0xd82639, 0xf86ab1, 0x8f34a6};
-    if (name == "Arcade 16") return {
-        0x0c0922, 0x211749, 0x47337e, 0x8452b6, 0xc285ed, 0xf0c7ff, 0xfffdec, 0xb9c5dc,
-        0x263456, 0x425879, 0x71889a, 0x192281, 0x304dcc, 0x3688f4, 0x53dafa, 0xacfffc,
-        0x104154, 0x12756d, 0x19b28c, 0x68e192, 0xbced53, 0xffea7b, 0xffb338, 0xf26b32,
-        0x773330, 0xb7583b, 0xe39465, 0xffc9a3, 0x771d55, 0xcb205e, 0xf74582, 0xff96c1};
-    throw std::invalid_argument("Unknown console palette");
-}
+pixel<float> rgb(const parameters::RGB& c) { return {c[0], c[1], c[2]}; }
 
 struct Swatch {
     pixel<float> display, linear;
-    explicit Swatch(int hex) {
-        display = {float(hex >> 16) / 255, float((hex >> 8) & 255) / 255, float(hex & 255) / 255};
-        linear = display;
-        applyGamma(linear, kLinearGamma);
+    explicit Swatch(const parameters::RGB& color) : display(rgb(color)), linear(display) {
+        applyGamma(display, kPerceptualGamma);
     }
 };
 
-pixel<float> mapColor(pixel<float> p, const std::vector<Swatch>& colors, float contrast, float dither) {
-    clampPixel(p);
-    applyGamma(p, kPerceptualGamma);
-    auto adjust = [&](float v) { return clamp((v - .5f) * contrast + .5f + dither); };
-    if (colors.size() == 4)
-        return colors[std::lround(3 * adjust(weightedGrey(p)))].linear;
-
-    p = {adjust(p.r), adjust(p.g), adjust(p.b)};
-    float best = 2.f;
-    pixel<float> result;
-    for (const auto& color : colors) {
-        const auto delta = color.display - p;
-        const float distance = .30f * delta.r * delta.r + .55f * delta.g * delta.g + .15f * delta.b * delta.b;
-        if (distance < best) {
-            best = distance;
-            result = color.linear;
-        }
+struct Mapping {
+    float contrast;
+    float adjust(float v) const { return (v - .5f) * contrast + .5f; }
+    pixel<float> display(pixel<float> p) const {
+        clampPixel(p);
+        perceptualGamma(p);
+        return p;
     }
-    return result;
-}
-}
+};
 
-void retroConsoleFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::pixelateSize);
-    const float contrast = ctx.read(parameters::consoleContrast);
+struct Palette : Mapping {
     std::vector<Swatch> colors;
-    for (int hex : paletteFor(ctx.read(parameters::consolePalette))) colors.emplace_back(hex);
-    const float strength = ctx.read(parameters::consoleDither) / (colors.size() == 4 ? 3.f : 4.f);
-    // Pixelate already handles partial blocks, alpha-weighted averages and optional block opacity.
-    pixelateFilter(src, dst, ctx);
-    const int rows = (src.height - 1) / size + 1;
-    parallelForRows(rows, 0, [&](int first, int last) {
-        constexpr int bayer[4][4] = {{0,8,2,10}, {12,4,14,6}, {3,11,1,9}, {15,7,13,5}};
-        for (int row = first; row < last; ++row) {
-            const int top = row * size, bottom = std::min(src.height, top + size);
-            for (int left = 0; left < src.width; left += size) {
-                const float threshold = (bayer[row % 4][(left / size) % 4] - 7.5f) / 16;
-                const auto color = mapColor(dst.data[top * src.width + left], colors, contrast, strength * threshold);
-                for (int y = top; y < bottom; ++y)
-                    std::fill_n(dst.data.begin() + y * src.width + left, std::min(size, src.width - left), color);
+    pixel<float> encode(pixel<float> p) const {
+        p = display(p);
+        return {adjust(p.r), adjust(p.g), adjust(p.b)};
+    }
+    pixel<float> limit(pixel<float> p) const {
+        clampPixel(p);
+        return p;
+    }
+    dithering::Sample<pixel<float>> quantize(pixel<float> p, float bias) const {
+        p = {clamp(p.r + bias), clamp(p.g + bias), clamp(p.b + bias)};
+        const Swatch* result = &colors.front();
+        float best = 2.f;
+        for (const auto& color : colors) {
+            const auto delta = color.display - p;
+            const float distance = .30f * delta.r * delta.r + .55f * delta.g * delta.g + .15f * delta.b * delta.b;
+            if (distance < best) {
+                best = distance;
+                result = &color;
             }
         }
-    });
+        return {result->linear, result->display};
+    }
+};
+
+struct Gradient : Mapping {
+    parameters::Gradient stops;
+    bool smooth;
+    std::vector<std::size_t> index;
+
+    float encode(pixel<float> p) const { return clamp(adjust(weightedGrey(display(p)))); }
+    float limit(float v) const { return clamp(v); }
+    dithering::Sample<float> quantize(float pos, float bias) const {
+        auto sample = [](const auto& stop) -> dithering::Sample<float> {
+            return {rgb(stop.color), stop.position};
+        };
+        if (pos <= stops.front().position) return sample(stops.front());
+        if (pos >= stops.back().position) return sample(stops.back());
+        const auto bin = static_cast<std::size_t>(pos * 4096);
+        const auto first = index.empty() ? 1 : index[bin];
+        const auto last = index.empty() ? stops.size() - 1 : index[bin+1];
+        const auto right = std::upper_bound(stops.begin() + first, stops.begin() + last, pos,
+            [](float x, const auto& stop) { return x < stop.position; });
+        const auto& left = *(right - 1);
+        const float t = (pos - left.position) / (right->position - left.position);
+        if (!smooth) return sample(t + bias < .5f ? left : *right);
+        return {mixPixels(rgb(left.color), rgb(right->color), t), pos};
+    }
+};
+}
+
+BasicFilter prepareGradientMap(const filterContext& ctx) {
+    auto stops = ctx.read(parameters::gradientStops);
+    const auto mode = ctx.read(parameters::interpolation);
+    const bool smooth = mode.type == "linear";
+    // Index intervals, not colors. Even stops closer than one bin remain exact.
+    std::vector<std::size_t> index;
+    if (stops.size() > 8) {
+        index.resize(4097);
+        std::size_t right = 0;
+        for (std::size_t i = 0; i < index.size(); ++i) {
+            while (right < stops.size() && stops[right].position <= float(i) / 4096) ++right;
+            index[i] = right;
+        }
+    }
+    Gradient q{{ctx.read(parameters::mappingContrast)}, std::move(stops), smooth, std::move(index)};
+    auto plan = smooth ? dithering::Plan{} : dithering::prepare(mode.params.read(parameters::dithering));
+    return dithering::compose(std::move(q), std::move(plan));
+}
+
+BasicFilter preparePaletteMapping(const filterContext& ctx) {
+    Palette q{{ctx.read(parameters::mappingContrast)}, {}};
+    const auto palette = ctx.read(parameters::mappingPalette);
+    q.colors.reserve(palette.size());
+    for (const auto& color : palette) q.colors.emplace_back(color);
+    return dithering::compose(std::move(q), dithering::prepare(ctx.read(parameters::dithering)));
+}
+
+void gradientMapFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
+    prepareGradientMap(ctx)(src, dst, ctx);
+}
+
+void paletteMappingFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
+    preparePaletteMapping(ctx)(src, dst, ctx);
 }
 
 void crtFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {

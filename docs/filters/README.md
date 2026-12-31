@@ -9,10 +9,9 @@ Start with one image. Pick a filter in **Friendly**, click **+ Add filter**, the
 | Change brightness, make a negative or tint a photo | [Color & Tone](#color--tone) |
 | Soften texture, simulate motion or bring out detail | [Blur & Sharpen](#blur--sharpen) |
 | Extract contours or see both sides of an edge | [Edge Detection](#edge-detection) |
-| Produce two tones, regular dots or irregular stippling | [Dithering & Quantization](#dithering--quantization) |
+| Produce two tones, regular dots or irregular stippling | [Quantization](#quantization) |
 | Create a mosaic or give contours relief | [Artistic Effects](#artistic-effects) |
 | Reverse left and right | [Transform](#transform) |
-| Reduce an effect separately for each color channel | [Blending](#blending) |
 | Understand image dimensions, borders, clipping or performance | [Shared controls](#shared-controls) |
 
 ## Transparency
@@ -38,7 +37,7 @@ Blurs, Median and Pixelate use opacity to weight color even with the switches of
 
 ## Reading the examples
 
-Each step receives the previous result. The engine keeps a copy of the original for blending. It represents red, green and blue as floating-point values in approximately linear light. Input levels normally run from 0 to 1. A gray value of 128 in an 8-bit file becomes about 0.22 after the input gamma conversion. This matters when choosing a threshold.
+Each step receives the previous result. The engine represents red, green and blue as floating-point values in approximately linear light. Input levels normally run from 0 to 1. A gray value of 128 in an 8-bit file becomes about 0.22 after the input gamma conversion. This matters when choosing a threshold.
 
 The registry supplies omitted parameters. **Strict** constraints reject invalid values. **Flex** bounds give warnings and allow values beyond the suggested range. A filter can still clip its output. The examples below are starting points. For comparisons keep the input, dimensions and output format fixed. Use PNG to inspect small patterns without JPEG artifacts.
 
@@ -70,7 +69,7 @@ Applies `clamp(x × scale + offset, 0, 1)` per channel. Defaults 1 and 0 leave i
 
 ### Sepia · `sepia`
 
-Mix the input of this step with a warm, clipped RGB matrix result. `amount` ranges from 0 (unchanged) to 1 (full sepia, default). Earlier edits stay in the mix. Alpha Blending instead uses the original file.
+Mix the input of this step with a warm, clipped RGB matrix result. `amount` ranges from 0 (unchanged) to 1 (full sepia, default). Earlier edits stay in the mix.
 
 ```json
 {"pipeline":[{"filter":"sepia","params":{"amount":0.4}}]}
@@ -172,71 +171,50 @@ A fixed 5 × 5 kernel with center weight 16 and zero total weight produces a sig
 {"pipeline":[{"filter":"lofg","params":{"scale":0.1,"offset":0.5}}]}
 ```
 
-## Dithering & Quantization
+## Quantization
 
 ### Threshold · `threshold`
 
 Computes the same Y as Black & White. In `absolute` mode (default), the test is `Y > threshold`. In `magnitude` mode it is `abs(Y − center) > threshold`. Equality goes to `minVal`. The output is `maxVal` (default 1) when the test passes and `minVal` (default 0) otherwise, on all channels.
 
+For older recipes, replace the mode string with an object. Move `center` to `mode.params.center` for Magnitude and omit it for Absolute. Move `minVal` and `maxVal` into `outputRange`. Omitting the entire mode selects Absolute. In Friendly, switching modes temporarily remembers the other mode's settings. Only the active option is written to JSON.
+
 The default cutoff is 0.5, with suggested range 0 to 1. Lowering it passes more pixels. `center` defaults to `0.5^(1/2.2) ≈ 0.73` and only affects magnitude mode. Here values below 0.3 or above 0.7 pass, leaving a dark middle band.
 
 ```json
-{"pipeline":[{"filter":"threshold","params":{"mode":"magnitude","center":0.5,"threshold":0.2,"minVal":0,"maxVal":1}}]}
-```
-
-### Controls shared by Bayer, Floyd-Steinberg and Atkinson
-
-| Control | Default | How to choose |
-|---|---|---|
-| `depth` | 2 | Integer levels per channel, minimum 2. With grayscale input, 4 gives up to four tones. With RGB input, four levels per channel permit up to 64 combinations within the normal range. |
-| `perceptual` | true | Applies gamma encoding before quantization and converts back afterward. This places more steps in dark regions of linear light. Turn off to space levels uniformly in linear light. |
-| `domain` | `clamp` | Limits values to [0, 1] before and after dithering. `raw` skips both limits. With `raw` and `perceptual` enabled, both gamma passes apply the power to the absolute value and restore the sign. Negative edge responses stay finite. |
-
-### Bayer Dithering · `bayerDithering`
-
-Compares each channel’s fractional position between levels with a threshold from a repeating square matrix. Change `depth` for the palette and `levels` for the pattern. Matrix sides have `2^levels` entries. The default 2 gives 4 × 4. Try 3 for 8 × 8. The accepted range is 1 through 8. Each increment quadruples matrix storage. Inspect at actual size to avoid resampling the dots.
-
-```json
-{"pipeline":[{"filter":"bnw"},{"filter":"bayerDithering","params":{"depth":4,"levels":3}}],"output_extension":"png"}
-```
-
-### Floyd-Steinberg Dithering · `FSDithering`
-
-Rounds each channel to the nearest level, then passes its error to unprocessed neighbors. For left-to-right rows the weights are 7/16 to the right, then 3/16, 5/16 and 1/16 across the next row. The direction reverses on alternate rows with `serpentine: true` (default). Compare with false to see directional streaks.
-
-`amount` ranges from 0 (plain rounding) to 1 (default, full diffusion). `noise` defaults to 0. A value of 0.1 randomly scales each pixel’s outgoing error by a factor between 0.9 and 1.1. This has no effect at zero amount. Keep `noise` between 0 and 1. Larger values can reverse the direction of the error and trigger a warning.
-
-In Friendly, choose **Random** or **Fixed**. The die picks a different fixed seed. Film Grain and Atkinson use the same control.
-
-With noise enabled, omit `seed` or set it to 0 for fresh noise each run. Choose an integer from 1 to 2147483647 to repeat a pattern. The generator restarts for each image, so changing batch order does not change its output. Try the example twice with 42, then switch to 43. The seed has no effect when `noise` or `amount` is zero.
-
-```json
-{"pipeline":[{"filter":"bnw"},{"filter":"FSDithering","params":{"depth":4,"amount":1,"noise":0.1,"seed":42,"serpentine":true}}],"output_extension":"png"}
-```
-
-### Atkinson Dithering · `atkinson`
-
-At full diffusion each of six neighbors receives one eighth of the error. The remaining quarter is discarded, giving more solid dark and light regions. Use the same controls and defaults as [Floyd-Steinberg](#floyd-steinberg-dithering--fsdithering), including `amount`, `noise`, `seed` and `serpentine`. Try Black & White before this step for a monochrome print.
-
-```json
-{"pipeline":[{"filter":"atkinson","params":{"depth":2,"serpentine":true}}]}
+{"pipeline":[{"filter":"threshold","params":{"mode":{"type":"magnitude","params":{"center":0.5}},"threshold":0.2,"outputRange":{"minVal":0,"maxVal":1}}}]}
 ```
 
 ### Posterize · `posterize`
 
-Round each RGB channel to the nearest of `depth` levels (integer, minimum and default 2). At depth 4, each channel has four choices, giving up to 64 colors. The input is clipped to [0, 1]. With `perceptual` enabled (default), rounding happens in gamma-encoded space. Turn it off for even spacing in linear light. Try Pixelate first for larger areas of flat color.
+Select **Uniform** to space `depth` output values evenly per channel (minimum and default 2). Use `domain: "raw"` to preserve signed signals outside [0,1] or keep the default `clamp`. **Custom** accepts two or more strictly increasing `levels` in [0,1]. The nearest level wins, with ties going up. For both modes, `perceptual` defaults to true. Turn it off to specify levels in linear RGB. Put Black & White first for grayscale.
 
 ```json
-{"pipeline":[{"filter":"posterize","params":{"depth":4,"perceptual":true}}]}
+{"pipeline":[{"filter":"bnw"},{"filter":"posterize","params":{"quantization":{"type":"custom","params":{"levels":[0,0.18,0.67,1]}},"dithering":{"type":"bayer","params":{"levels":3,"size":2,"amount":0.7}}}}]}
 ```
 
-## Artistic Effects
+### Dithering options
 
-### Retro Console · `retroConsole`
+Choose a strategy inside Threshold, Posterize or Palette Mapping. Gradient Map exposes the same control under `interpolation.params` when `type` is `nearest`. Each pixel is quantized once. Only the active strategy accepts settings.
 
-![Six Retro Console presets applied to the same Perito Moreno photograph](../images/retro-console.png)
+| Strategy | Controls |
+|---|---|
+| `none` (default) | Use the quantizer alone. |
+| `bayer` | `levels` from 1 to 8 controls the matrix side (2 raised to that power, default 4 pixels). `size` scales each cell from 1 to 4096 pixels. `amount` scales the threshold pattern from 0 to 1. |
+| `floydSteinberg` | Pass 7/16 of the error forward and 3/16, 5/16 and 1/16 to the next row. |
+| `atkinson` | Send 1/8 to each of six neighbors, retaining less texture near highlights and shadows. |
 
-Open **Presets → Built-in** and search **Retro Console**. Each preset combines a palette with a block size, contrast and ordered dithering. These are original interpretations of vintage displays. The output retains the input dimensions.
+Both diffusion methods default to full `amount` and `serpentine: true` to alternate scan direction. In `noiseSettings`, increase `noise` from 0 toward 1 for irregular weights. Use a positive `seed` for repeatable noise or 0 for fresh noise. All strategies default to full strength when enabled. At zero strength the result matches None.
+
+```json
+{"pipeline":[{"filter":"posterize","params":{"quantization":{"type":"uniform","params":{"depth":4}},"dithering":{"type":"floydSteinberg","params":{"amount":1,"serpentine":true,"noiseSettings":{"noise":0.1,"seed":42}}}}}]}
+```
+
+To migrate an old `FSDithering`, `atkinson` or `bayerDithering` step, use Posterize with the corresponding strategy. Move `depth` and `domain` into `quantization.params` under Uniform. Keep `perceptual` at the top level. Move strategy controls into `dithering.params` as above.
+
+### Palette Mapping · `paletteMapping`
+
+Add or remove colors and select a swatch to edit its HEX value. **Load palette** replaces the current list with an editable example. The saved JSON always contains the complete list of linear RGB triplets. A palette needs at least one color. Each pixel takes its closest color by squared distance in gamma-encoded RGB, weighted 30% red, 55% green and 15% blue. For ties, the first match wins. To assign colors by brightness, use [Gradient Map](#gradient-map--gradientmap).
 
 | Palette | Colors | Look |
 |---|---:|---|
@@ -248,20 +226,34 @@ Open **Presets → Built-in** and search **Retro Console**. Each preset combines
 | Arcade 16 | 32 | Violet shadows, cyan and warm highlights |
 
 ```json
-{"pipeline":[{"filter":"retroConsole","params":{"palette":"Pocket Green","size":8,"dither":0.74,"contrast":1.15}}]}
+{"pipeline":[{"filter":"paletteMapping","params":{"palette":[[0.01,0.02,0.12],[0.9,0.18,0.04],[1,0.92,0.8]],"dithering":{"type":"atkinson"}}}]}
 ```
 
-Try `size` equal to the image width divided by 160, rounded to a positive integer. Use 1 for existing pixel art. Set `dither` to zero for flat bands or raise it to break up transitions. Lower `contrast` to recover detail. Each block averages linear color weighted by opacity. Enable `pixelateAlpha` to give the silhouette square edges too.
+Both mapping filters preserve opacity and dimensions. For square blocks, add Pixelate first and match its size to Bayer cell size. Gradient Map scales the pattern to the distance between neighboring stops. Palette Mapping shifts each gamma-encoded channel by the same offset before searching the palette.
+
+## Artistic Effects
+
+### Gradient Map · `gradientMap`
+
+Click the gradient bar to insert a stop or use **+ Stop** to split the widest gap. Drag a marker, use the arrow keys or enter its position from 0 to 1. **Selected stop** lets you reach overlapping markers. The color picker and HEX field edit the selected stop. Keep at least two stops in strictly increasing order. The first and last stops can move too. Beyond them, the end colors extend to black and white levels.
+
+Brightness is the weighted gray of gamma-encoded RGB. Set `interpolation.type` to `linear` to blend in linear RGB, or `nearest` for discrete bands with boundaries halfway between stops. The bar previews the mapping before contrast and dithering.
+
+```json
+{"pipeline":[{"filter":"gradientMap","params":{"gradient":[{"position":0,"color":[0,0,0.04]},{"position":0.35,"color":[0.88,0.26,0.12]},{"position":1,"color":[1,0.92,0.58]}],"interpolation":{"type":"linear"}}}]}
+```
+
+Search **Retro Console** in **Presets → Built-in**. Game Boy Original and Virtual Red use Pixelate and a stepped Gradient Map. Arcade 16 uses Pixelate and Palette Mapping. For an older `retroConsole` recipe, start with the corresponding preset. Try a Pixelate size near the image width divided by 160.
 
 ### CRT Screen · `crt`
 
-Place after Retro Console for a tube display effect. Inspect at 100% zoom. `pitch` controls the line spacing in output pixels, `scanlines` controls the dark bands and `mask` dims two of the three RGB channels in each column. Set both strengths to zero for an unchanged image.
+Place after either mapping filter for a tube display effect. Inspect at 100% zoom. `pitch` controls the line spacing in output pixels, `scanlines` controls the dark bands and `mask` dims two of the three RGB channels in each column. Set both strengths to zero for an unchanged image.
 
 ```json
-{"pipeline":[{"filter":"retroConsole","params":{"palette":"Arcade 16","size":4}},{"filter":"crt","params":{"pitch":4,"scanlines":0.35,"mask":0.15}}]}
+{"pipeline":[{"filter":"pixelate","params":{"size":4}},{"filter":"paletteMapping","params":{"palette":[[0.02,0.01,0.08],[0.18,0.03,0.45],[0.05,0.85,1],[1,0.5,0.03]],"dithering":{"type":"bayer","params":{"amount":0.15,"size":4}},"contrast":1.1}},{"filter":"crt","params":{"pitch":4,"scanlines":0.35,"mask":0.15}}]}
 ```
 
-The Virtual Red, Cartridge 8 and Arcade 16 presets include CRT Screen. Remove that step to keep the exact palette without display shading.
+The Virtual Red and Arcade 16 presets include CRT Screen. Remove that step to keep the exact palette without display shading.
 
 ### Emboss · `emboss`
 
@@ -348,19 +340,9 @@ Existing pipelines with just `{"filter":"mirror"}` still flip horizontally. For 
 {"pipeline":[{"filter":"mirror","params":{"direction":"vertical"}}]}
 ```
 
-## Blending
-
-### Alpha Blending · `alphaBlending`
-
-For each channel the result is `clamp(alpha × current + (1 − alpha) × original, 0, 1)`. The original is the input to the **whole pipeline**. A blend in the first position normally has no visible effect. In a longer pipeline it can bring back color removed by earlier steps.
-
-`alpha` requires three RGB weights from 0 to 1. The default `[1,1,1]` keeps the current result. `[0,0,0]` restores the original RGB at each coordinate while keeping the current opacity. After Flip or an effect that extends the silhouette, this can reveal colors that were hidden in the original. `[1,0,0]` takes red from the current result and green and blue from the original. Equal weights of 0.5 give a halfway mix in working space. Validation rejects Alpha Blending after a convolution with `stride` above 1. Move the blend before downsampling or set all earlier strides to 1.
-
-```json
-{"pipeline":[{"filter":"blur","params":{"size":9}},{"filter":"alphaBlending","params":{"alpha":[0.5,0.5,0.5]}}]}
-```
-
 ## Shared controls
+
+Expand **Advanced settings** to edit the five shared convolution controls. Their JSON keys stay directly inside `params`. The badge counts changed values even when the section is closed. Its reset button leaves the main filter controls unchanged.
 
 Box Blur, Gaussian Blur, Motion Blur, Sharpen, Emboss, Laplacian of Gaussian and Sobel share the following [convolution configuration](../../engine/src/filters/operations/convolution.cpp).
 
@@ -388,6 +370,6 @@ For the row `A B C`, the two extra samples on each side are defined by [pixel_op
 ## Source map
 
 - [Registered filters and controls](../../engine/src/registry/init_filter_registry.cpp) and [typed defaults and restrictions](../../engine/src/registry/parameters/)
-- [Point transforms](../../engine/src/filters/operations/point_transform.cpp), [blending](../../engine/src/filters/blending/alpha_blending.cpp), [Sobel](../../engine/src/filters/edges/sobel.cpp) and [dithering](../../engine/src/filters/dithering/)
+- [Point transforms](../../engine/src/filters/operations/point_transform.cpp), [Sobel](../../engine/src/filters/edges/sobel.cpp) and [dithering](../../engine/include/filters/operations/dithering.hpp)
 - [Registry and validation walkthrough](../../engine/src/registry/REGISTRY.md) and [pipeline execution](../../engine/src/pipeline/pipeline.cpp)
 

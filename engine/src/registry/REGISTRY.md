@@ -1,8 +1,7 @@
 # The Batchpix filter registry
 
 How does Batchpix know which C++ function to call when a pipeline says
-`"filter": "alphaBlending"`? And how does the browser know to draw three
-dials labeled **R**, **G** and **B**?
+`"filter": "duotone"`? How does the browser know to draw color pickers?
 
 Both answers come from the **filter registry**. It holds one entry per
 filter. Each entry pairs a callable C++ function with a description of
@@ -11,13 +10,13 @@ the inputs that function accepts.
 ```text
                        Filter registry
                               |
-                getDescriptor("alphaBlending")
+                getDescriptor("duotone")
                               |
                        FilterDescriptor
                       /                \
               filterFunction()       parameters()
                      |                    |
-              alphaBlending()        alpha, float[3]
+              duotoneFilter()        shadows, float[3]
                      |                /           \
               process pixels    validateJson()    toJson()
                                      |                |
@@ -30,48 +29,25 @@ the validator asks **which inputs are valid**, and the browser asks
 
 ## Follow one filter from JSON to pixels
 
-Suppose you invert a photo, then want to keep the inverted blue channel
-but mix the red and green channels halfway back toward the original.
+Suppose you invert a photo and then give its shadows a blue tint.
 
 ```json
 {
   "pipeline": [
     { "filter": "invert" },
-    { "filter": "alphaBlending", "params": { "alpha": [0.5, 0.5, 1] } }
+    { "filter": "duotone", "params": { "shadows": [0, 0, 0.2] } }
   ]
 }
 ```
 
 [batchPipelineViaJson()](../pipeline/batch.cpp) constructs a
 `Pipeline` once for the batch. It checks the steps against the
-registry and resolves the functions for `invert` and `alphaBlending`.
+registry and resolves the functions for `invert` and `duotone`.
 For each image, `processSingleImage()` calls `Pipeline::apply()`.
-It keeps the original and passes each function the current image, a
-destination, and a context containing the checked step and the original.
-
-```text
-Original photo ----> invert() ----> current image ---+
-       |                                             |
-       |                                             v
-       +---------------------> original ------> alphaBlending() ---> result
-                                                     ^
-                                                     |
-                                     alpha = [0.5, 0.5, 1]
-```
-
-For one pixel, [alphaBlending()](../filters/blending/alpha_blending.cpp) computes
-each channel as `current * alpha + original * (1 - alpha)`.
-
-| Channel | Original | Current | Alpha | Result |
-|---|---:|---:|---:|---:|
-| Red | 0.2 | 0.8 | 0.5 | 0.5 |
-| Green | 0.6 | 0.4 | 0.5 | 0.5 |
-| Blue | 0.9 | 0.1 | 1.0 | 0.1 |
-
-After each call, the executor swaps the source and destination. The
-result becomes the input to the next step. The executor saves the original RGB in `ctx.base` only for pipelines
-containing a descriptor marked with `requireOriginalSize()`. Other pipelines
-receive an empty base and avoid the full image copy.
+Each function receives the current image, a destination and a context
+containing the checked step. The output of Invert becomes the input to
+Duotone. Duotone maps dark pixels toward the specified shadow color and
+bright pixels toward the default highlight color.
 
 ## What lives inside the registry?
 
@@ -86,16 +62,11 @@ FilterRegistry
   |                      +-- function: invertFilter
   |                      +-- parameters: none
   |
-  +-- "alphaBlending"  FilterDescriptor
-  |                      +-- displayName: Alpha Blending
-  |                      +-- category: Blending
-  |                      +-- function: alphaBlending
-  |                      +-- parameter: alpha
-  |                            +-- type: std::array<float, 3>
-  |                            +-- default: [1, 1, 1]
-  |                            +-- labels: R, G, B
-  |                            +-- rule: each value in [0, 1]
-  |                            +-- uiHint: auto (three weight dials)
+  +-- "duotone"        FilterDescriptor
+  |                      +-- displayName: Duotone
+  |                      +-- category: Artistic Effects
+  |                      +-- function: duotoneFilter
+  |                      +-- parameters: shadows, highlights, amount
   |
   +-- "blur"           FilterDescriptor
   |                      +-- function: boxblurFilter
@@ -116,40 +87,29 @@ FilterRegistry
 
 ## Where does a default come from?
 
-For `alpha`, start in [common.cpp](parameters/common.cpp). The definition
-uses `RGB`, an alias for `std::array<float, 3>`. Here is the definition
-with the description shortened.
-
-```cpp
-const FilterParameter<RGB> alpha(
-    "alpha", RGB{1, 1, 1}, "RGB blending weights.",
-    ArrayRestriction<float, 3>(
-        FloatRestriction(RestrictionMode::Strict, 0, 1),
-        {"R", "G", "B"}
-    )
-);
-```
+For `shadows`, see [artistic.cpp](parameters/artistic.cpp). Its type is
+`RGB`, an alias for `std::array<float, 3>`. Each component must be between
+0 and 1. The default is a dark blue in linear RGB.
 
 Two pieces of code use this definition.
 
 ```text
-                    parameters::alpha
+                    parameters::shadows
                      /              \
               clone()                ctx.read(parameter)
                  |                         |
-         descriptor copy           Is alpha present?
+         descriptor copy           Is shadows present?
                  |                   /           \
        exported default            yes            no
                  |                  |              |
-         new editor step      read supplied RGB  [1, 1, 1]
+         new editor step      read supplied RGB  [0.02, 0.05, 0.2]
 ```
 
-- **Registration.** `d->addParam(parameters::alpha.clone())` gives the
+- **Registration.** `d->addParam(parameters::shadows.clone())` gives the
   descriptor its own copy. The editor receives the default when it
   requests the catalog.
-- **Execution.** `ctx.read(parameters::alpha)` returns the supplied
-  array or the default. Omitting `alpha` keeps all three channels from
-  the current image. Reading the step leaves its JSON unchanged.
+- **Execution.** `ctx.read(parameters::shadows)` returns the supplied
+  array or the default. Reading the step leaves its JSON unchanged.
 
 A change to the default affects new editor steps and saved steps that
 omit the parameter. A saved step with an explicit value keeps that value.
@@ -160,6 +120,22 @@ omit the parameter. A saved step with an explicit value keeps that value.
 [makeConvolutionalParams()](init_filter_registry.cpp) clones those definitions
 for each descriptor. At execution, the [configuration constructor](../filters/operations/convolution.cpp)
 reads them through the context. The stride is immutable after construction.
+
+## Groups and selectors
+
+[ParameterGroup](../../include/registry/parameter_group.hpp) stores named fields and rejects duplicate names. A filter can reuse field definitions in three ways.
+
+- `addSection` exports a list of field names for display and registers the fields directly on the filter. A convolution still reads `params.stride`.
+- `GroupParameter` owns a nested object. For example, `ctx.read(parameters::outputRange).read(parameters::minVal)` reads `params.outputRange.minVal` or its default.
+- `SelectorParameter` owns one active option. Every option has a unique identifier and an independent group. The selector default must be registered. A supplied selector requires a string `type` and accepts an optional `params` object. Only fields from the selected option are valid.
+
+```json
+{"filter":"threshold","params":{"mode":{"type":"magnitude","params":{"center":0.4}},"outputRange":{"minVal":0.1,"maxVal":0.9}}}
+```
+
+Groups, options and individual values may be omitted to use their registered defaults. Unknown fields inside composite objects are errors in Process, CLI and Publish. Validation reports the complete path such as `mode.params.center`. Views returned by the context borrow the step and should only be used while it is alive.
+
+Friendly renders groups inline or with `UIHint::Collapsible`. Selectors use a dropdown by default, `UIHint::Segmented` for short choices or `UIHint::Toggle` for exactly two options (off first, on second). Each card keeps inactive drafts locally. Resetting the card discards them. [Help](../../../frontend/src/components/Modals/HelpModal/HelpModal.tsx) displays all options and copies only the default selection.
 
 ## How validation works
 
@@ -225,7 +201,7 @@ marked as validated. It owns the immutable JSON steps and pairs each one
 with its registered function. Each call to `ctx.read(parameter)` still reads
 the typed value or default. It skips `validateJson()` for a checked batch.
 
-A direct C++ call such as `boxblurFilter(src, dst, {step, original})` has
+A direct C++ call such as `boxblurFilter(src, dst, {step})` has
 no validated batch. In this case [FilterParameter::read()](../../include/registry/filter_parameter.hpp)
 checks each supplied value against the same rule before conversion. The
 standalone `processSingleImage()` entry point requires a `const Pipeline&`.
@@ -234,17 +210,12 @@ standalone `processSingleImage()` entry point requires a `const Pipeline&`.
 |---|---|---|
 | Positive integer stride | `parameters::stride` | Uses the immutable stride to compute dimensions. |
 | Odd blur size from 1 through 255 | `parameters::blurSize` | Checks the limit before allocation. The kernel derives its size from the matrix. |
+| Increasing levels | `parameters::customLevels` | Custom Posterize uses at least two strictly increasing floats in [0,1]. |
 | Bayer levels from 1 to 8 | `parameters::bayerLevels` | Allocates the Bayer matrix. |
-| Dithering depth of at least 2 | `parameters::depth` | All three dithering filters use the same quantization rule. |
+| Uniform depth of at least 2 | `parameters::depth` | Uniform Posterize uses this value for every dithering strategy. |
 | Threshold mode | `parameters::mode` | Selects absolute or magnitude processing. |
-| Three RGB weights in [0, 1] | `parameters::alpha` | Reads the array without validating each channel again. |
+| Three RGB components in [0, 1] | `parameters::shadows` | Reads the array without validating each channel again. |
 
-**Cross-step validation.** The [blending registration](registrations/blending.cpp)
-calls `requireOriginalSize()`. The validator tracks the first registered, valid
-`stride` above 1 and rejects subsequent steps with that requirement. The error
-identifies both steps. CLI, Process and Publish share this rule before reading
-images, even for a 1 × 1 input that would happen to keep its size. Direct C++
-calls still check actual dimensions.
 
 To check an already parsed document, pass its array of steps to the validator.
 
@@ -266,19 +237,23 @@ validatePipeline(steps)
               |
               +-- scalar --> validateScalarJson()
               |
-              +-- array ---> check exact length
+              +-- array ---> check fixed length or dynamic bounds
                                |
-                               +-- validateScalarJson() for each item
+                               +-- validateValue() recursively for each item
 ```
 
-For example, `"alpha": [1.00000001, 0, false]` produces two errors.
+Both `std::array<T,N>` and `std::vector<T>` export type `array`. The former declares `length`. The latter declares `minLength` and an optional `maxLength`. Each nesting level carries its own element restriction. A gradient stop requires exactly two fields, `position` and `color`. Adjacent positions must remain distinct and increasing after float conversion. Nested errors retain the full path, for example `gradient[2].color[1]`.
+
+Once validation succeeds, a descriptor can prepare an immutable callable for the batch. Palette Mapping converts its swatches once. Gradient Map uses binary search for up to eight stops. Larger gradients index 4096 intervals and search only the stops inside the current interval. The index never rounds the input brightness or samples the output color.
+
+For example, `"shadows": [1.00000001, 0, false]` produces two errors.
 The validator compares numbers in double precision before narrowing to
 float, so the small excess above 1 remains visible.
 
 | Location | Finding |
 |---|---|
-| `alpha[0]` | The value exceeds the strict upper bound of 1. |
-| `alpha[2]` | A boolean cannot serve as a numeric weight. |
+| `shadows[0]` | The value exceeds the strict upper bound of 1. |
+| `shadows[2]` | A boolean cannot serve as a numeric component. |
 
 Each issue records the step, filter, parameter, severity and message.
 Steps start at 1. Step 0 refers to the steps container itself. Array
@@ -312,28 +287,12 @@ The [WASM bridge](../../wasm/wasm_bridge.cpp) exports the catalog.
 [filterRegistry.ts](../../../frontend/src/filterRegistry.ts) caches it
 per engine instance and copies array defaults when creating a step.
 
-For `alpha`, the exported metadata includes these fields.
-
-```json
-{
-  "name": "alpha",
-  "uiHint": "auto",
-  "type": "array",
-  "defaultValue": [1, 1, 1],
-  "restriction": {
-    "length": 3,
-    "labels": ["R", "G", "B"],
-    "elementType": "float",
-    "elementRestriction": { "mode": "strict", "min": 0, "max": 1 }
-  }
-}
-```
-
+For Duotone, the registry exports `shadows` as an array of three floats
+with R, G and B labels and strict bounds from 0 to 1.
 [ParameterControl](../../../frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx)
-uses the length, labels and element rule to build the three dials.
+uses the color hint to render a picker.
 [HelpModal](../../../frontend/src/components/Modals/HelpModal/HelpModal.tsx)
-uses the same fields to display `float[3]`, the default and the bounds.
-Neither component needs to recognize the name `alpha`.
+shows the array type, default and bounds.
 
 ### Presentation hints
 
@@ -345,10 +304,12 @@ Neither component needs to recognize the name `alpha`.
 | `{UIHint::Color}` | `color` | Linear RGB triplet with components in [0, 1] |
 | `{UIHint::Color, {}, "highlights"}` | `color` | First endpoint of a pair. Set `pairWith` only here, naming the second color in this filter |
 | `{UIHint::Point2D}` | `point2D` | Normalized float pair [x, y] in [0, 1], with the origin at the top left |
+| `{UIHint::Palette}` | `palette` | Editable vector of linear RGB triplets |
+| `{UIHint::GradientEditor}` | `gradientEditor` | Movable stops with positions and linear RGB colors |
 | `{UIHint::Seed}` | `seed` | Nonnegative integer with 0 reserved for random runs |
 | `{UIHint::GradientSlider, {"#4285ff", "#ffffff", "#ff9933"}}` | `gradientSlider` | Bounded float with at least two `#RRGGBB` stops in `gradient`, from minimum to maximum |
 
-Use Auto for RGB weights. Friendly falls back to its regular controls when hints are absent, unknown or incompatible. Test new hints in the cloned descriptor and in the browser with a pipeline that omits the parameter.
+Use Auto for RGB components. Friendly falls back to its regular controls when hints are absent, unknown or incompatible. Test new hints in the cloned descriptor and in the browser with a pipeline that omits the parameter.
 
 For example, [artistic.cpp](parameters/artistic.cpp) defines one center parameter for Vignette and Chromatic Aberration. Both [descriptors](registrations/artistic.cpp) clone it.
 

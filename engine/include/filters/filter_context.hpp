@@ -13,21 +13,20 @@ using json = nlohmann::json;
 template<typename T> class FilterParameter;
 
 struct filterContext {
-    filterContext(const json& step, const image<float>& original) : data(step), base(original) {}
+    filterContext(const json& step) : data(step) {}
 
-    template<typename T>
-    T read(const FilterParameter<T>& parameter) const {
-        return parameter.read(data, validated_);
+    template<typename P>
+    auto read(const P& parameter) const {
+        return parameter.readFrom(data.contains("params") ? &data.at("params") : nullptr, validated_);
     }
 
     const json& data;
-    const image<float>& base;
 
 private:
     // Only the executor can pair a checked step with its registered function.
     friend class Pipeline;
     struct Validated {};
-    filterContext(const json& step, const image<float>& original, Validated)
-        : data(step), base(original), validated_(true) {}
+    filterContext(const json& step, Validated)
+        : data(step), validated_(true) {}
     bool validated_ = false;
 };

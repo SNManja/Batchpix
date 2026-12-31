@@ -4,6 +4,12 @@ Revisión inicial de `new-frontend` en `484eb76`. Las rutas de React parten de `
 
 Marcar cada casilla solo después de implementar el cambio y pasar la prueba indicada. Al cerrarla, anotar debajo qué se probó, el resultado y la revisión o commit si existe. Revisar el código o compilar sin probar el comportamiento no alcanza. Los casos pendientes se basan en la lectura del código.
 
+## Intensidad por capa
+
+- [ ] **Evaluar la intensidad por capa como reemplazo de Alpha Blending.** Probar un control de 0 a 100 % que mezcle la entrada de cada paso con su salida en RGB lineal con alfa premultiplicado. A 0 % omitir el filtro y a 100 % mantener la ejecución actual sin copias ni pasadas adicionales. Definir qué hacer si cambia el tamaño, por ejemplo con `stride > 1`, y cómo convivir con los controles `amount` existentes.
+  - Comparar con las versiones previas de Soft glow (35 % de Gaussian Blur) y Motion blur and sharpen (82 % de Motion Blur). Probar también Flip y Bloom sobre recortes transparentes. Documentar que una intensidad única por paso no recupera el original tras varios filtros ni permite pesos RGB independientes.
+  - Medir en WASM y CLI el tiempo por imagen, imágenes por segundo en lote y pico de memoria frente al motor actual. Comparar 0, 50 y 100 %, con y sin transparencia, en imágenes de 2 y 24 MP y cadenas de uno y varios filtros. Contrastar una pasada adicional con integrar la mezcla en la escritura del resultado. Incluir un filtro barato como Invert y uno costoso como Gaussian Blur.
+
 ## [PRIORIDAD MÁXIMA] Procesamiento de lotes con memoria acotada
 
 - [x] **40 · Conservar Original / Processed y fullscreen al procesar una imagen por vez.** Coordinar con el [pendiente del motor](engine/toDoEngine.md). El usuario elige el destino de los resultados y puede seguir comparándolos en la misma interfaz.
@@ -137,7 +143,7 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 - [ ] **33 · Evaluar la optimización de Bayer.** El prototipo externo con dos tablas y XOR coincidió con los 87.380 umbrales de los niveles 1 a 8. La implementación distribuida todavía construye la matriz recursiva.
   - **Prueba pendiente.** Comparar píxeles de salida, consumo máximo y tiempo en el CLI y el navegador antes de decidir si conviene incorporar el cambio.
 
-- [x] **34 · Revisar tamaños de blur en pipelines guardadas.** [Old school computer](assets/presets/old-school-pc.json) ya usa `size: 11` y `stride: 10`. Para conservar el redondeo histórico de 10 a 11, guardar 11 explícitamente. CLI, Process y Publish aceptan solo tamaños impares de 1 a 255.
+- [x] **34 · Revisar tamaños de blur en pipelines guardadas.** El antiguo preset Old school computer usaba `size: 11` y `stride: 10`. Para conservar el redondeo histórico de 10 a 11, guardar 11 explícitamente. CLI, Process y Publish aceptan solo tamaños impares de 1 a 255.
   - **Pruebas.** Se compararon 9 y 11 con stride 10, con y sin separación. En CLI cada configuración mantuvo la salida anterior byte por byte. En Chromium se verificaron también el límite de 255, el cambio entre Friendly y Advanced y el rechazo de 10 y 257. En la imagen roja de prueba, alternar la separación dio 254 o 255 en el canal rojo.
 
 ## Formatos de salida y conversión por lotes

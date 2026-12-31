@@ -1,0 +1,53 @@
+.collection-control {
+	min-width: 0;
+	margin: 6px 0;
+	padding: 10px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--bg);
+}
+.collection-actions, .palette-grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 8px;
+}
+.collection-actions input, .collection-actions select { flex: 1; min-width: 90px; }
+.collection-actions span { color: var(--text-muted); }
+.collection-control button:not(.parameter-label) {
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--panel-strong);
+	color: var(--text);
+	cursor: pointer;
+	padding: 5px 8px;
+	min-height: 30px;
+}
+.collection-control button:disabled { opacity: .5; cursor: default; }
+.collection-control button:not(:disabled):hover { border-color: var(--accent); }
+.collection-control .palette-grid { gap: 5px; padding: 3px; max-height: 185px; overflow: auto; }
+.collection-control .palette-grid button { flex: 0 0 30px; }
+.collection-control .palette-grid button[aria-pressed=true],
+.collection-control .gradient-pin[data-active=true] {
+	box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent);
+	z-index: 1;
+}
+.gradient-track { position: relative; margin: 10px 10px 20px; }
+.collection-control .gradient-track .gradient-bar { width: 100%; height: 38px; cursor: crosshair; display: block; }
+.collection-control .gradient-track .gradient-pin {
+	position: absolute;
+	top: 29px;
+	width: 17px;
+	min-height: 21px;
+	padding: 0;
+	cursor: ew-resize;
+	touch-action: none;
+	transform: translateX(-50%);
+	border: 2px solid white;
+	border-radius: 8px 8px 4px 4px;
+	box-shadow: 0 1px 4px #0008;
+}
+.collection-control .friendly-hint { padding-block: 8px 2px; }
+.collection-control .friendly-hint button { font-size: 12px; }
+.collection-control .friendly-hint input[type=number] { width: 96px; }

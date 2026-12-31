@@ -7,7 +7,7 @@ void registerBlurFilters(FilterRegistry& r) {
             "Average a square neighborhood to soften detail. Try a small size before edge detection to suppress fine texture.");
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::blurSize.clone());
-        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addSection(makeConvolutionalParams());
         d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }
@@ -17,7 +17,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::motionSize.clone());
         d->addParam(parameters::motionAngle.clone());
-        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addSection(makeConvolutionalParams());
         d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }
@@ -27,7 +27,7 @@ void registerBlurFilters(FilterRegistry& r) {
         d->addCategory(FilterCategory::BlurSharpen);
         d->addParam(parameters::blurSize.clone());
         d->addParam(parameters::gaussianSigma.clone());
-        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addSection(makeConvolutionalParams());
         d->addParam(parameters::blurAlpha.clone());
         r.addDescriptor(std::move(d));
     }

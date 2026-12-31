@@ -29,7 +29,10 @@ FilterParameter<T>::FilterParameter(
     } else if (!ui_.gradient.empty()) {
         throw std::invalid_argument("Unexpected gradient stops");
     }
-    if ((ui_.hint == UIHint::Color && !std::is_same_v<T, std::array<float, 3>>) ||
+    if (ui_.hint == UIHint::Collapsible || ui_.hint == UIHint::Segmented || ui_.hint == UIHint::Toggle ||
+        (ui_.hint == UIHint::Palette && !std::is_same_v<T, parameters::Palette>) ||
+        (ui_.hint == UIHint::GradientEditor && !std::is_same_v<T, parameters::Gradient>) ||
+        (ui_.hint == UIHint::Color && !std::is_same_v<T, std::array<float, 3>>) ||
         (ui_.hint == UIHint::Point2D && !std::is_same_v<T, std::array<float, 2>>) ||
         (ui_.hint == UIHint::Seed && !std::is_same_v<T, int>) ||
         (!ui_.pairWith.empty() && (ui_.hint != UIHint::Color || ui_.pairWith == name_)))
@@ -95,21 +98,57 @@ ParameterValidation validateScalarJson(const nlohmann::json& value,
 }
 
 template<typename T>
+void validateValue(const nlohmann::json& value, const typename RestrictionTraits<T>::type& rule,
+                   const std::string& path, std::vector<ParameterIssue>& issues) {
+    constexpr auto type = RestrictionTraits<T>::paramType;
+    using Status = ParameterValidation;
+    if constexpr (type == ParamType::Array) {
+        if (!value.is_array()) {
+            issues.push_back({Status::InvalidType, type, path});
+            return;
+        }
+        if (!rule.acceptsLength(value.size())) {
+            issues.push_back({Status::InvalidLength, type, path});
+            return;
+        }
+        for (std::size_t i = 0; i < value.size(); ++i) {
+            const auto item = path + "[" + std::to_string(i) + "]";
+            validateValue<typename T::value_type>(value[i], rule.element(), item, issues);
+            if constexpr (std::is_same_v<T, std::vector<float>>) {
+                if (rule.increasing() && i && value[i].is_number() && value[i-1].is_number() &&
+                    value[i].get<float>() <= value[i-1].get<float>())
+                    issues.push_back({Status::InvalidOrder, ParamType::Float, item});
+            }
+            if constexpr (std::is_same_v<T, parameters::Gradient>) {
+                if (i && value[i].contains("position") && value[i-1].contains("position") &&
+                    value[i]["position"].is_number() && value[i-1]["position"].is_number() &&
+                    value[i]["position"].get<float>() <= value[i-1]["position"].get<float>())
+                    issues.push_back({Status::InvalidOrder, ParamType::Float, item + ".position"});
+            }
+        }
+    } else if constexpr (std::is_same_v<T, parameters::GradientStop>) {
+        if (!value.is_object()) {
+            issues.push_back({Status::InvalidType, type, path});
+            return;
+        }
+        const nlohmann::json missing = nullptr;
+        validateValue<float>(value.contains("position") ? value.at("position") : missing,
+                             rule.position, path + ".position", issues);
+        validateValue<parameters::RGB>(value.contains("color") ? value.at("color") : missing,
+                                       rule.color, path + ".color", issues);
+        for (auto it = value.begin(); it != value.end(); ++it)
+            if (it.key() != "color" && it.key() != "position")
+                issues.push_back({Status::UnknownField, type, path + "." + it.key()});
+    } else {
+        const auto status = validateScalarJson<T>(value, rule);
+        if (status != Status::Valid) issues.push_back({status, type, path});
+    }
+}
+
+template<typename T>
 std::vector<ParameterIssue> FilterParameter<T>::validateJson(const nlohmann::json& value) const {
     std::vector<ParameterIssue> issues;
-    if constexpr (RestrictionTraits<T>::paramType == ParamType::Array) {
-        if (!value.is_array()) return {{ParameterValidation::InvalidType, type(), std::nullopt}};
-        if (value.size() != defaultValue_.size())
-            return {{ParameterValidation::InvalidLength, type(), std::nullopt}};
-        for (std::size_t i = 0; i < value.size(); ++i) {
-            const auto status = validateScalarJson<typename T::value_type>(value[i], restriction_.element());
-            if (status != ParameterValidation::Valid)
-                issues.push_back({status, restriction_.element().type(), i});
-        }
-    } else {
-        const auto status = validateScalarJson<T>(value, restriction_);
-        if (status != ParameterValidation::Valid) issues.push_back({status, type(), std::nullopt});
-    }
+    validateValue<T>(value, restriction_, "", issues);
     return issues;
 }
 
@@ -132,6 +171,11 @@ nlohmann::json FilterParameter<T>::toJson() const {
     j["defaultValue"] = defaultValue_;
     j["restriction"] = restriction_.toJson();
     switch (ui_.hint) {
+        case UIHint::Collapsible:
+        case UIHint::Segmented:
+        case UIHint::Toggle: throw std::logic_error("Composite hint on scalar parameter");
+        case UIHint::Palette: j["uiHint"] = "palette"; break;
+        case UIHint::GradientEditor: j["uiHint"] = "gradientEditor"; break;
         case UIHint::Auto: j["uiHint"] = "auto"; break;
         case UIHint::Point2D: j["uiHint"] = "point2D"; break;
         case UIHint::Seed: j["uiHint"] = "seed"; break;

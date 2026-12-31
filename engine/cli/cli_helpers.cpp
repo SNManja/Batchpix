@@ -82,7 +82,6 @@ Notes:
 - The JSON pipeline is the only supported external API.
 - All images are processed as [0,1] linearized HDR pipeline.
 - Histogram support. Calculated at the end of the pipeline before output.
-- Blending not working after applying stride in previous filter (differs base image size with src image size)
 
 ---------------------------------------------------------------------------------------------------------------------------------------------
 

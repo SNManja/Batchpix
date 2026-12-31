@@ -32,7 +32,7 @@ TEST_CASE("Blur size is bounded before allocation in batches and direct calls", 
         const json step = {{"filter","blur"}, {"params", {{"size", size}}}};
         const bool valid = size == 1 || size == 3 || size == 255;
         REQUIRE(validator.validatePipeline(json::array({step})).isValid() == valid);
-        if (!valid) REQUIRE_THROWS_AS(boxblurFilter(src, dst, {step, src}), std::invalid_argument);
+        if (!valid) REQUIRE_THROWS_AS(boxblurFilter(src, dst, {step}), std::invalid_argument);
     }
 }
 
@@ -46,7 +46,7 @@ TEST_CASE("Mirror padding repeats when the kernel exceeds the image", "[kernel]"
         const json step = {{"filter", "blur"}, {"params", {
             {"size", 255}, {"border", "mirror"}, {"splitKernelEnabled", split}
         }}};
-        boxblurFilter(src, dst, {step, src});
+        boxblurFilter(src, dst, {step});
         REQUIRE(dst.data.size() == 1);
         REQUIRE(std::abs(dst.data[0].r - 0.25f) < 0.001f);
         REQUIRE(std::abs(dst.data[0].g - 0.5f) < 0.001f);
@@ -58,11 +58,11 @@ TEST_CASE("LoG rejects constant signals and preserves signed edge responses", "[
     image<float> src(9, 9), dst;
     const json step = {{"filter", "lofg"}};
     for (auto& p : src.data) p = {0.25f, 0.5f, 1.f};
-    laplacianOfGaussianFilter(src, dst, {step, src});
+    laplacianOfGaussianFilter(src, dst, {step});
     for (const auto& p : dst.data) REQUIRE((p.r == 0 && p.g == 0 && p.b == 0));
 
     src.data[40].r += 0.5f;
-    laplacianOfGaussianFilter(src, dst, {step, src});
+    laplacianOfGaussianFilter(src, dst, {step});
     REQUIRE(dst.data[40].r == 8.f);
     REQUIRE(dst.data[39].r == -1.f);
 }

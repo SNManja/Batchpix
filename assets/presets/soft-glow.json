@@ -6,17 +6,7 @@
 			"filter": "gaussianBlur",
 			"params": {
 				"size": 7,
-				"sigma": 1.2
-			}
-		},
-		{
-			"filter": "alphaBlending",
-			"params": {
-				"alpha": [
-					0.35,
-					0.35,
-					0.35
-				]
+				"sigma": 0.5
 			}
 		},
 		{

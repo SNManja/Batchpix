@@ -32,4 +32,3 @@ void registerEdgesFilters(FilterRegistry& r);
 void registerDitheringFilters(FilterRegistry& r);
 void registerArtisticFilters(FilterRegistry& r);
 void registerTransformFilters(FilterRegistry& r);
-void registerBlendingFilters(FilterRegistry& r);

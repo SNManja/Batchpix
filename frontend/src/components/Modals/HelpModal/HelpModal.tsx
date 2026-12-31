@@ -1,22 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import type { ShowToast } from "../../../hooks/useToast";
-import { createFilterStep, getFilterCategories, type Filter, type Parameter } from "../../../filterRegistry";
+import { createFilterStep, displayParams, getFilterCategories, type Filter, type Parameter } from "../../../filterRegistry";
 import "./HelpModal.css";
 
 function ParameterRow({ param }: { param: Parameter }) {
+	if (param.type === "group" || param.type === "selector") {
+		const selected = (param.defaultValue as {type?: string}).type;
+		return <div className="help-param help-composite">
+			<strong>{param.description}</strong> {!param.flat && <code>{param.name}</code>}
+			{Object.values(param.params ?? {}).map(child => <ParameterRow key={child.name} param={child} />)}
+			{param.options?.map(option => <div key={option.id}>
+				<p><code>{option.id}</code> {selected === option.id && "(default)"} {option.description}</p>
+				{Object.values(option.params).map(child => <ParameterRow key={child.name} param={child} />)}
+			</div>)}
+		</div>;
+	}
 	const { elementType, length, elementRestriction } = param.restriction;
 	const rule = elementRestriction ?? param.restriction;
 	return (
 		<div className="help-param">
 			<div className="help-line">
 				<code>{param.name}</code>
-				<span>{elementType ? elementType + "[" + length + "]" : param.type}</span>
+				<span>{elementType ? elementType + "[" + (length ?? "") + "]" : param.type}</span>
 				<span className="help-default">Default <code>{JSON.stringify(param.defaultValue)}</code></span>
 			</div>
 			<p>{param.description}</p>
 			{rule.mode !== "none" && (
 				<div className="help-rules">
 					<span>{rule.mode}</span>
+					{param.restriction.minLength != null && <span>Min items {param.restriction.minLength}</span>}
+					{param.restriction.maxLength != null && <span>Max items {param.restriction.maxLength}</span>}
 					{rule.min != null && <span>≥ {rule.min}</span>}
 					{rule.max != null && <span>≤ {rule.max}</span>}
 					{rule.step != null && <span>Step {rule.step}</span>}
@@ -48,7 +61,7 @@ function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToas
 			</div>
 			<p>{filter.description}</p>
 			<h4>{filter.params.length ? "Parameters (" + filter.params.length + ")" : "No parameters"}</h4>
-			{filter.params.map(param => <ParameterRow key={param.name} param={param} />)}
+			{displayParams(filter).map(param => <ParameterRow key={param.name} param={param} />)}
 		</article>
 	);
 }

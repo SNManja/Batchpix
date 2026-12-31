@@ -17,14 +17,15 @@ TEST_CASE("Signed gamma preserves negative channels and values above one", "[dit
 }
 
 TEST_CASE("Perceptual dithering handles both polarities of LoG", "[dithering]") {
-    for (const auto* filter : {"bayerDithering", "FSDithering"}) {
+    for (const auto* filter : {"bayer", "floydSteinberg"}) {
         for (const std::string domain : {"raw", "clamp"}) {
             CAPTURE(filter, domain);
             image<float> img(9, 9);
             img.data[40] = {1, 1, 1};
             const json steps = json::array({
                 {{"filter", "lofg"}},
-                {{"filter", filter}, {"params", {{"domain", domain}, {"perceptual", true}}}}
+                {{"filter", "posterize"}, {"params", {{"quantization",{{"type","uniform"},{"params",{{"domain",domain}}}}},
+                    {"dithering",{{"type",filter}}}, {"perceptual", true}}}}
             });
             Pipeline(json{{"pipeline", steps}}).apply(img);
             for (const auto& p : img.data) {

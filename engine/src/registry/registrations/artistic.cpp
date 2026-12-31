@@ -6,7 +6,7 @@ void registerArtisticFilters(FilterRegistry& r) {
         auto d = makeDescriptor<embossFilter>("emboss", "Emboss",
             "Give edges a raised appearance with diagonal highlights and shadows. Try Black & White first for a monochrome relief.");
         d->addCategory(FilterCategory::Artistic);
-        for (auto& p : makeConvolutionalParams()) d->addParam(p);
+        d->addSection(makeConvolutionalParams());
         r.addDescriptor(std::move(d));
     }
     {
@@ -74,19 +74,33 @@ void registerArtisticFilters(FilterRegistry& r) {
         r.addDescriptor(std::move(d));
     }
     {
-        auto d = makeDescriptor<retroConsoleFilter>("retroConsole", "Retro Console",
-            "Map square blocks to a limited palette. Try Pocket Green for a four-tone Game Boy look. Start with size 1 for pixel art or 8 for photos.");
+        auto d = makeDescriptor<gradientMapFilter>("gradientMap", "Gradient Map",
+            "Map brightness to editable color stops. Move stops to change the tonal ranges.");
         d->addCategory(FilterCategory::Artistic);
-        d->addParam(parameters::consolePalette.clone());
-        d->addParam(parameters::pixelateSize.clone());
-        d->addParam(parameters::consoleDither.clone());
-        d->addParam(parameters::consoleContrast.clone());
-        d->addParam(parameters::pixelateAlpha.clone());
+#ifndef BATCHPIX_VALIDATOR_ONLY
+        d->setPreparation(prepareGradientMap);
+#endif
+        d->addParam(parameters::gradientStops.clone());
+        d->addParam(parameters::interpolation.clone());
+        d->addParam(parameters::mappingContrast.clone());
+
+        r.addDescriptor(std::move(d));
+    }
+    {
+        auto d = makeDescriptor<paletteMappingFilter>("paletteMapping", "Palette Mapping",
+            "Replace each pixel with the closest color in your palette. Select a dithering strategy to soften transitions.");
+        d->addCategory(FilterCategory::Dithering);
+#ifndef BATCHPIX_VALIDATOR_ONLY
+        d->setPreparation(preparePaletteMapping);
+#endif
+        d->addParam(parameters::mappingPalette.clone());
+        d->addParam(parameters::mappingContrast.clone());
+        d->addParam(parameters::dithering.clone());
         r.addDescriptor(std::move(d));
     }
     {
         auto d = makeDescriptor<crtFilter>("crt", "CRT Screen",
-            "Add scanlines and RGB phosphor stripes. Apply after Retro Console and inspect at full size.");
+            "Add scanlines and RGB phosphor stripes. Apply after Palette Mapping or Gradient Map and inspect at full size.");
         d->addCategory(FilterCategory::Artistic);
         d->addParam(parameters::crtPitch.clone());
         d->addParam(parameters::crtLines.clone());

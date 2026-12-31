@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 32 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 29 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
 
 The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
@@ -81,7 +81,7 @@ Open Batchpix over HTTPS or localhost. The [startup checks](frontend/src/compati
 
 1. Open the [demo](https://snmanja.github.io/Batchpix/) or [run the app locally](#react-application). A new workspace starts empty. In **Upload files**, click **Choose images** or drop files into the empty area. Try [capuchin.png](assets/exportedPics/capuchin.png) with a few of your own photos.
 2. In **Friendly**, select **Black & White** and click **+ Add filter**. Click **Preview** to check the selected photo.
-3. Add **Bayer Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
+3. Add **Posterize** and choose **Bayer** under **Dithering**. Set `depth` to **4** for four tones and `levels` to **3** for an 8 × 8 pattern. Leave `domain` on `clamp` and `perceptual` on.
 4. Choose `.ppm` under **Output format** and click **Process**. Compare **Original** and **Processed**, then [download the batch](#download-and-export).
 
 ![Batchpix showing a four-tone PPM result alongside the original capuchin photo and the two filter steps](docs/images/react-batch.png)
@@ -157,11 +157,13 @@ The previous tab keeps its work and becomes temporary. Closing the saving tab do
 | Choose colors | Click a Duotone swatch or enter a HEX value. **Swap colors** exchanges shadows and highlights. |
 | Position an effect | Drag the center point in Vignette or Chromatic Aberration, or type X and Y. The batch shares the same relative position. |
 | Repeat a noise pattern | Choose **Fixed** and enter a seed or roll the die. **Random** picks a new pattern per run. |
+| Adjust convolution settings | Expand **Advanced settings** for stride, scale, offset, border and kernel splitting. The badge counts changed settings. Use the section arrow to reset just those fields. |
+| Choose a Threshold mode | **Absolute** tests brightness. **Magnitude** also shows the center control. Expand **Output range** to set the two output values. Only the active mode is saved. |
 | Restore defaults | Double-click a knob or center pad, or press Home while it has focus. The reset arrow in the card header restores the entire step. |
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 32 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 119 parameter entries. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 29 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 120 top-level parameters and their nested controls. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for Box Blur</summary>
@@ -196,9 +198,11 @@ For example, paste this complete document into the JSON editor to export graysca
 
 ### Presets
 
-Search **Retro Console** in **Presets → Built-in** to try Pocket Green, Pocket Silver, Virtual Red, Cartridge 8, Arcade 16 or Pocket Color. [Adjust the palette and CRT controls](docs/filters/README.md#retro-console--retroconsole) in Friendly.
+Search **Retro Console** in **Presets → Built-in** to try Game Boy Original (Pocket Green), Virtual Red or Arcade 16. Edit each step in Friendly. Pixelate sets the block size, [Gradient Map](docs/filters/README.md#gradient-map--gradientmap) maps brightness to movable color stops, and [Palette Mapping](docs/filters/README.md#palette-mapping--palettemapping) matches pixels to your own colors or an editable starter palette. Virtual Red and Arcade 16 finish with CRT Screen.
 
-Open **Presets → Built-in** to browse the 23 examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+Open **Presets → Built-in** to browse the 16 examples included in the demo and the full app. In the full app, **Community** also lets you search published presets by name or description and sort by date, name or **Most liked**. Community opens with **Most liked** over the **Last 7 days**. Choose a time period to rank presets by likes received during that period. The heart shows the all-time total. **Copy JSON** sends the pipeline to your clipboard. **Apply** loads it into the editor so you can adjust the steps before running **Process**.
+
+**Cinematic teal & orange** adds cool shadows and warm highlights. **Document scan** produces black text on white paper, with an adjustable threshold.
 
 <details>
 <summary>See the built-in preset library</summary>
@@ -253,23 +257,24 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 ### Filter catalog
 
-[Open the practical filter guide](docs/filters/README.md) for 32 runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
+[Open the practical filter guide](docs/filters/README.md) for runnable examples, shared controls, border diagrams, Sobel and Scharr settings, and the difference between color depth and Bayer pattern size.
 
-Friendly and Help group the 32 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
+Older saved pipelines containing `alphaBlending` will fail validation. Remove that step and adjust the preceding effect before processing or publishing.
+
+Friendly and Help group the 29 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
 |---|---|---|
 | Color & Tone | Black & White, Gamma, Invert, Linear Adjustment, Saturation, Sepia, White Balance | `bnw`, `gamma`, `invert`, `linearAdjustment`, `saturation`, `sepia`, `whiteBalance` |
 | Blur & Sharpen | Box Blur, Gaussian Blur, Median, Motion Blur, Sharpen, Unsharp Mask | `blur`, `gaussianBlur`, `median`, `motionblur`, `sharpen`, `unsharpMask` |
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
-| Dithering & Quantization | Atkinson Dithering, Bayer Dithering, Floyd-Steinberg Dithering, Posterize, Threshold | `atkinson`, `bayerDithering`, `FSDithering`, `posterize`, `threshold` |
-| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Halftone, Pixelate, Vignette, Retro Console, CRT Screen | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `halftone`, `pixelate`, `vignette`, `retroConsole`, `crt` |
+| Quantization | Palette Mapping, Posterize, Threshold | `paletteMapping`, `posterize`, `threshold` |
+| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Gradient Map, Halftone, Pixelate, Vignette, CRT Screen | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `gradientMap`, `halftone`, `pixelate`, `vignette`, `crt` |
 | Transform | Flip (horizontal or vertical) | `mirror` |
-| Blending | Alpha Blending | `alphaBlending` |
 
-Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff. Alpha Blending mixes the current result with the original using independent RGB weights.
+Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff.
 
-All three dithering algorithms support adjustable quantization levels, perceptual processing and a choice of raw or clamped input. Atkinson and Floyd–Steinberg add serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
+Choose None, Bayer, Floyd-Steinberg or Atkinson inside Posterize, Threshold, Palette Mapping or Gradient Map (Nearest). Posterize offers uniform or custom levels and optional perceptual encoding. Atkinson and Floyd–Steinberg add serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### Filter registry
 
@@ -284,25 +289,25 @@ Consider a pipeline that requests `blur` with `size: 3`.
 3. **Execution.** [Pipeline](engine/src/pipeline/pipeline.cpp) validates the document at construction and resolves the filter functions once. Each image runs through those functions in order. Filters read the supplied values or registered defaults without repeating the parameter checks.
 4. **Visual controls.** The WASM bridge exports the catalog through `get_filter_registry_json()`. [Friendly and Help](frontend/src/filterRegistry.ts) read the same defaults and restrictions. Friendly uses them to build an odd-number dial for size and a selector for border strategies.
 
-Two parameters can share a type and still call for different controls. Alpha Blending and Duotone both accept three floats between 0 and 1. Alpha Blending uses three dials for independent channel weights. Duotone declares `UIHint::Color` so [Friendly](frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) shows a color picker for each RGB triplet.
+Duotone declares `UIHint::Color` so [Friendly](frontend/src/components/Pipeline/FriendlyEditor/ParameterControl.tsx) shows a color picker for each RGB triplet.
 
 The same [optional metadata](engine/src/registry/REGISTRY.md#presentation-hints) drives White Balance gradients, seed controls and the two-axis center pad. Pipelines and presets store only the values. For example, dragging the pad to the upper right saves `"center": [1, 0]`.
 
 ![Friendly controls for Duotone colors, White Balance gradients, a fixed Film Grain seed and the Chromatic Aberration center pad](docs/images/registry-controls.png)
 
-**Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact. Image-dependent conditions such as matching dimensions for blending are checked during execution.
+**Process and the CLI** reject unknown filters, invalid types and strict rule violations. They warn about unknown parameter names and values outside suggested ranges. A rejected batch leaves previous results intact.
 
 **Publish** runs the same C++ validator in Node before saving a preset. It requires at least one filter and rejects unknown keys inside `params`. Suggested ranges still produce warnings. The server validates the submitted steps independently of the browser.
 
 ### A pipeline in practice
 
-This example for [pipeline.json](pipeline.json) softens each image while retaining some original detail. The first step applies a 9 × 9 box blur with mirrored borders. The second mixes 60% of the blurred result with 40% of the original in each channel. Both images must have the same dimensions.
+This example for [pipeline.json](pipeline.json) applies a 9 × 9 box blur with mirrored borders, then adds a warm sepia tone at 60% intensity.
 
 ```json
 {
   "pipeline": [
     { "filter": "blur", "params": { "size": 9, "border": "mirror" } },
-    { "filter": "alphaBlending", "params": { "alpha": [0.6, 0.6, 0.6] } }
+    { "filter": "sepia", "params": { "amount": 0.6 } }
   ],
   "output_suffix": "_soft",
   "output_extension": "png",
@@ -394,7 +399,7 @@ The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 
 
 PNG output preserves 8-bit transparency. **Config → Background color** sets the fill for JPEG and PPM. The optional JSON field `background_color` takes three linear RGB values from 0 to 1 and defaults to white (`[1, 1, 1]`). The engine composites in linear light before output gamma.
 
-Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Select the raw mode in Analysis to include hidden RGB. The **Alpha Blending** filter mixes the original and processed RGB values.
+Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Select the raw mode in Analysis to include hidden RGB.
 
 ### Additional features
 

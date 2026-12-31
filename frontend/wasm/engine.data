@@ -39,6 +39,50 @@
 	"output_extension": "auto"
 }
 {
+	"name": "Cinematic teal & orange",
+	"description": "Tint shadows teal and highlights amber while retaining the underlying colors. A soft vignette darkens the corners.",
+	"pipeline": [
+		{
+			"filter": "linearAdjustment",
+			"params": {
+				"scale": 1.12,
+				"offset": -0.012
+			}
+		},
+		{
+			"filter": "duotone",
+			"params": {
+				"shadows": [
+					0.002,
+					0.065,
+					0.084
+				],
+				"highlights": [
+					1,
+					0.54,
+					0.18
+				],
+				"amount": 0.34
+			}
+		},
+		{
+			"filter": "saturation",
+			"params": {
+				"amount": 1.16
+			}
+		},
+		{
+			"filter": "vignette",
+			"params": {
+				"amount": 0.28,
+				"radius": 0.46,
+				"softness": 0.58
+			}
+		}
+	],
+	"output_extension": "auto"
+}
+{
 	"name": "Clean detail",
 	"description": "Reduces isolated specks and restores detail with controlled sharpening.",
 	"pipeline": [
@@ -59,31 +103,6 @@
 			}
 		}
 	],
-	"output_extension": "auto"
-}
-{
-	"name": "Cool green-ish look",
-	"description": "Muted colors with a cool green cast.",
-	"pipeline": [
-		{
-			"filter": "saturation",
-			"params": {
-				"amount": 0.65
-			}
-		},
-		{
-			"filter": "whiteBalance",
-			"params": {
-				"temperature": -0.14,
-				"tint": -0.17
-			}
-		}
-	],
-	"statistics": {
-		"histograms": {
-			"greyscale": false
-		}
-	},
 	"output_extension": "auto"
 }
 {
@@ -119,37 +138,26 @@
 	"output_extension": "auto"
 }
 {
-	"name": "Dramatic black and white",
-	"description": "High-contrast monochrome with rich shadows and a soft vignette.",
+	"name": "Document scan",
+	"description": "Turn dark text on light paper into black and white. Raise the threshold for faint text or lower it to clear shadows.",
 	"pipeline": [
 		{
-			"filter": "bnw"
-		},
-		{
-			"filter": "linearAdjustment",
+			"filter": "unsharpMask",
 			"params": {
-				"scale": 1.55,
-				"offset": -0.1
+				"size": 7,
+				"sigma": 1.4,
+				"amount": 0.95,
+				"threshold": 0.01
 			}
 		},
 		{
-			"filter": "vignette",
+			"filter": "threshold",
 			"params": {
-				"amount": 0.4,
-				"radius": 0.35,
-				"softness": 0.6
+				"threshold": 0.36
 			}
 		}
 	],
-	"statistics": {
-		"histograms": {
-			"greyscale": true
-		}
-	},
-	"output_extension": "auto",
-	"tags": [
-		"art"
-	]
+	"output_extension": "auto"
 }
 {
 	"name": "Faded color film",
@@ -220,48 +228,6 @@
 	"output_extension": "auto"
 }
 {
-	"name": "Motion blur and sharpen",
-	"description": "Pronounced diagonal motion trails with a hint of the original detail and crisp edges. Increase length for large images.",
-	"pipeline": [
-		{
-			"filter": "motionblur",
-			"params": {
-				"size": 81,
-				"angle": 30,
-				"border": "clamp"
-			}
-		},
-		{
-			"filter": "alphaBlending",
-			"params": {
-				"alpha": [
-					0.82,
-					0.82,
-					0.82
-				]
-			}
-		},
-		{
-			"filter": "sharpen",
-			"params": {
-				"amount": 0.35,
-				"border": "clamp"
-			}
-		}
-	],
-	"statistics": {
-		"histograms": {
-			"blueChannel": false,
-			"greenChannel": false,
-			"redChannel": false
-		}
-	},
-	"output_extension": "auto",
-	"tags": [
-		"art"
-	]
-}
-{
 	"name": "Newspaper print",
 	"description": "A classic black ink dot screen on warm paper. Adjust dot spacing to suit the image size.",
 	"pipeline": [
@@ -318,12 +284,16 @@
 	"name": "Obra Dinn-ish",
 	"description": "Inspired by the art style of Return of the Obra Dinn. As any other dithering preset, config stride and size in odd numbers to adjust to image size. Bigger images won't look retro without a bigger stride.",
 	"pipeline": [
-		{ "filter": "bnw" },
+		{
+			"filter": "bnw"
+		},
 		{
 			"filter": "linearAdjustment",
-			"params": { "scale": 1.6, "offset": -0.12 }
+			"params": {
+				"scale": 1.6,
+				"offset": -0.12
+			}
 		},
-
 		{
 			"filter": "blur",
 			"params": {
@@ -332,40 +302,28 @@
 			}
 		},
 		{
-			"filter": "bayerDithering",
-			"params": { "depth": 2, "levels": 8, "perceptual": true }
+			"filter": "posterize",
+			"params": {
+				"quantization": {
+					"type": "uniform",
+					"params": {
+						"depth": 2
+					}
+				},
+				"perceptual": true,
+				"dithering": {
+					"type": "bayer",
+					"params": {
+						"levels": 8
+					}
+				}
+			}
 		},
 		{
 			"filter": "linearAdjustment",
 			"params": {
 				"offset": 0.02,
 				"scale": 1.04
-			}
-		}
-	],
-	"output_extension": "auto"
-}
-{
-	"name": "Old school computer",
-	"description": "A retro look inspired by old school computer graphics. Optimal retro look highly depends on an stride and size blur config. For bigger images more size and more stride, for tinier images less size and less stride. Works great if both params have the same values, but experiment for yourself",
-	"pipeline": [
-		{
-			"filter": "bnw"
-		},
-		{
-			"filter": "blur",
-			"params": {
-				"size": 11,
-				"stride": 10
-			}
-		},
-		{
-			"filter": "FSDithering",
-			"params": {
-				"depth": 8,
-				"amount": 1,
-				"perceptual": true,
-				"noise": 0.2
 			}
 		}
 	],
@@ -401,42 +359,189 @@
 	"output_extension": "auto"
 }
 {
-	"name": "Pixel arcade",
-	"description": "Chunky square pixels and a limited, saturated color palette. Increase block size for larger images.",
-	"pipeline": [
-		{
-			"filter": "saturation",
-			"params": {
-				"amount": 1.35
-			}
-		},
-		{
-			"filter": "pixelate",
-			"params": {
-				"size": 12
-			}
-		},
-		{
-			"filter": "posterize",
-			"params": {
-				"depth": 5,
-				"perceptual": true
-			}
-		}
-	],
-	"output_extension": "auto"
-}
-{
   "name": "Arcade 16",
   "description": "Retro Console · A 32-color arcade palette with deep violets, cyan and amber.",
   "pipeline": [
     {
-      "filter": "retroConsole",
+      "filter": "pixelate",
       "params": {
-        "palette": "Arcade 16",
-        "size": 4,
-        "dither": 0.45,
-        "contrast": 1.1
+        "size": 4
+      }
+    },
+    {
+      "filter": "paletteMapping",
+      "params": {
+        "palette": [
+          [
+            0.0012017395,
+            0.0006381828,
+            0.0118813344
+          ],
+          [
+            0.0111260824,
+            0.0050282035,
+            0.0638148709
+          ],
+          [
+            0.0600316071,
+            0.0289911865,
+            0.2120443975
+          ],
+          [
+            0.2348952592,
+            0.0824142059,
+            0.4761772654
+          ],
+          [
+            0.5479935022,
+            0.2388279843,
+            0.8512516452
+          ],
+          [
+            0.8751375824,
+            0.5795466118,
+            1.0
+          ],
+          [
+            1.0,
+            0.9828262551,
+            0.8433697304
+          ],
+          [
+            0.4936162013,
+            0.5668097349,
+            0.7226724536
+          ],
+          [
+            0.0151752382,
+            0.0302565189,
+            0.091518353
+          ],
+          [
+            0.0511220501,
+            0.0962661231,
+            0.193972167
+          ],
+          [
+            0.1668722719,
+            0.2508402364,
+            0.329729033
+          ],
+          [
+            0.0060405937,
+            0.0118813344,
+            0.2233104083
+          ],
+          [
+            0.0253712769,
+            0.0717614488,
+            0.6120655999
+          ],
+          [
+            0.0328759169,
+            0.2508402364,
+            0.9075471995
+          ],
+          [
+            0.0846415107,
+            0.7082977937,
+            0.9573695762
+          ],
+          [
+            0.4205079262,
+            1.0,
+            0.9743002024
+          ],
+          [
+            0.0022629532,
+            0.0494334576,
+            0.0869012518
+          ],
+          [
+            0.0029323183,
+            0.1801442892,
+            0.1541522608
+          ],
+          [
+            0.0060405937,
+            0.4534564755,
+            0.2673580602
+          ],
+          [
+            0.1390224537,
+            0.7592995507,
+            0.2932161491
+          ],
+          [
+            0.5113978189,
+            0.8512516452,
+            0.0846415107
+          ],
+          [
+            1.0,
+            0.8277257945,
+            0.2010957296
+          ],
+          [
+            1.0,
+            0.4590798924,
+            0.0356143697
+          ],
+          [
+            0.8912620368,
+            0.147998023,
+            0.02775528
+          ],
+          [
+            0.1869885088,
+            0.0289911865,
+            0.0253712769
+          ],
+          [
+            0.4819522371,
+            0.0962661231,
+            0.039947171
+          ],
+          [
+            0.7742273142,
+            0.3021254964,
+            0.1303522781
+          ],
+          [
+            1.0,
+            0.5924380303,
+            0.3736150246
+          ],
+          [
+            0.1869885088,
+            0.0083731177,
+            0.0891935069
+          ],
+          [
+            0.6054842999,
+            0.0103978023,
+            0.1112994148
+          ],
+          [
+            0.9322768503,
+            0.0563740976,
+            0.2271365255
+          ],
+          [
+            1.0,
+            0.3111804991,
+            0.541798356
+          ]
+        ],
+        "contrast": 1.1,
+        "dithering": {
+          "type": "bayer",
+          "params": {
+            "amount": 0.1125,
+            "levels": 2,
+            "size": 4
+          }
+        }
       }
     },
     {
@@ -450,69 +555,66 @@
   ]
 }
 {
-  "name": "Cartridge 8",
-  "description": "Retro Console · Bold 8-bit colors, big pixel blocks and a striped TV mask.",
+  "name": "Game Boy Original",
+  "description": "Retro Console · Gameboy style with four olive tones inspired by the original Game Boy LCD.",
   "pipeline": [
     {
-      "filter": "retroConsole",
+      "filter": "pixelate",
       "params": {
-        "palette": "Cartridge 8",
-        "size": 8,
-        "dither": 0.32,
-        "contrast": 1.25
+        "size": 8
       }
     },
     {
-      "filter": "crt",
+      "filter": "gradientMap",
       "params": {
-        "pitch": 4,
-        "scanlines": 0.35,
-        "mask": 0.15
-      }
-    }
-  ]
-}
-{
-  "name": "Pocket Color",
-  "description": "Retro Console · A bright 12-color handheld palette with pastel highlights.",
-  "pipeline": [
-    {
-      "filter": "retroConsole",
-      "params": {
-        "palette": "Pocket Color",
-        "size": 6,
-        "dither": 0.55,
-        "contrast": 1.05
-      }
-    }
-  ]
-}
-{
-  "name": "Pocket Green",
-  "description": "Retro Console · Four olive tones inspired by the original Game Boy LCD.",
-  "pipeline": [
-    {
-      "filter": "retroConsole",
-      "params": {
-        "palette": "Pocket Green",
-        "size": 8,
-        "dither": 0.74,
-        "contrast": 1.15
-      }
-    }
-  ]
-}
-{
-  "name": "Pocket Silver",
-  "description": "Retro Console · A pale monochrome handheld with crisp graphite shadows.",
-  "pipeline": [
-    {
-      "filter": "retroConsole",
-      "params": {
-        "palette": "Pocket Silver",
-        "size": 6,
-        "dither": 0.45,
-        "contrast": 1.2
+        "contrast": 1.15,
+        "gradient": [
+          {
+            "position": 0.0,
+            "color": [
+              0.0022629532,
+              0.0220129937,
+              0.0134733971
+            ]
+          },
+          {
+            "position": 0.3333333333333333,
+            "color": [
+              0.0315513909,
+              0.124740943,
+              0.0619074777
+            ]
+          },
+          {
+            "position": 0.6666666666666666,
+            "color": [
+              0.288816005,
+              0.48195225,
+              0.063814871
+            ]
+          },
+          {
+            "position": 1.0,
+            "color": [
+              0.694080532,
+              0.819963694,
+              0.219519734
+            ]
+          }
+        ],
+        "interpolation": {
+          "type": "nearest",
+          "params": {
+            "dithering": {
+              "type": "bayer",
+              "params": {
+                "amount": 0.74,
+                "levels": 2,
+                "size": 8
+              }
+            }
+          }
+        }
       }
     }
   ]
@@ -522,12 +624,62 @@
   "description": "Retro Console · Four luminous reds over black with fine scanlines.",
   "pipeline": [
     {
-      "filter": "retroConsole",
+      "filter": "pixelate",
       "params": {
-        "palette": "Virtual Red",
-        "size": 6,
-        "dither": 0.75,
-        "contrast": 1.15
+        "size": 6
+      }
+    },
+    {
+      "filter": "gradientMap",
+      "params": {
+        "contrast": 1.15,
+        "gradient": [
+          {
+            "position": 0.0,
+            "color": [
+              0.000367136206,
+              0.0,
+              0.000107187356
+            ]
+          },
+          {
+            "position": 0.3333333333333333,
+            "color": [
+              0.111299418,
+              0.0,
+              0.000638182799
+            ]
+          },
+          {
+            "position": 0.6666666666666666,
+            "color": [
+              0.511397839,
+              0.00049250375,
+              0.00411617709
+            ]
+          },
+          {
+            "position": 1.0,
+            "color": [
+              1.0,
+              0.0356143676,
+              0.0169880521
+            ]
+          }
+        ],
+        "interpolation": {
+          "type": "nearest",
+          "params": {
+            "dithering": {
+              "type": "bayer",
+              "params": {
+                "amount": 0.75,
+                "levels": 2,
+                "size": 6
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -574,39 +726,6 @@
 	"output_extension": "auto"
 }
 {
-	"name": "Sobel Edge Detection (Pre-smoothed)",
-	"description": "A preset for applying Sobel edge detection after pre-smoothing the image.",
-	"pipeline": [
-		{
-			"filter": "blur",
-			"params": {
-				"size": 3,
-				"stride": 1,
-				"scale": 1.0,
-				"offset": 0.0,
-				"border": "clamp"
-			}
-		},
-		{
-			"filter": "sobel",
-			"params": {
-				"greyscale": true,
-				"scharr": false,
-				"stride": 1,
-				"scale": 0.25,
-				"offset": 0.0,
-				"border": "clamp"
-			}
-		}
-	],
-	"statistics": {
-		"histograms": {
-			"greyscale": true
-		}
-	},
-	"output_extension": "auto"
-}
-{
 	"name": "Soft glow",
 	"description": "Dreamy highlight diffusion with gentle warmth and softened fine detail.",
 	"pipeline": [
@@ -614,17 +733,7 @@
 			"filter": "gaussianBlur",
 			"params": {
 				"size": 7,
-				"sigma": 1.2
-			}
-		},
-		{
-			"filter": "alphaBlending",
-			"params": {
-				"alpha": [
-					0.35,
-					0.35,
-					0.35
-				]
+				"sigma": 0.5
 			}
 		},
 		{
@@ -660,12 +769,25 @@
 			}
 		},
 		{
-			"filter": "atkinson",
+			"filter": "posterize",
 			"params": {
-				"depth": 2,
-				"amount": 1,
-				"serpentine": true,
-				"noise": 0
+				"quantization": {
+					"type": "uniform",
+					"params": {
+						"depth": 2
+					}
+				},
+				"perceptual": true,
+				"dithering": {
+					"type": "atkinson",
+					"params": {
+						"amount": 1,
+						"serpentine": true,
+						"noiseSettings": {
+							"noise": 0
+						}
+					}
+				}
 			}
 		},
 		{

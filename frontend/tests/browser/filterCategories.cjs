@@ -14,15 +14,15 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	await select.waitFor();
 	const groups = await select.locator("optgroup").evaluateAll(nodes => nodes.map(g => g.label));
 	assert.deepEqual(groups, ["Color & Tone", "Blur & Sharpen", "Edge Detection",
-		"Dithering & Quantization", "Artistic Effects", "Transform", "Blending"]);
+		"Quantization", "Artistic Effects", "Transform"]);
 	const filters = await select.locator("option").evaluateAll(options =>
 		options.map(o => ({ id: o.value, label: o.textContent, category: o.parentElement.label })));
 	assert.deepEqual(filters.map(f => f.id).sort(), [
-		"FSDithering", "alphaBlending", "atkinson", "bayerDithering", "bloom",
-		"blur", "bnw", "chromaticAberration", "duotone", "emboss",
-		"filmGrain", "gamma", "gaussianBlur", "halftone", "invert",
+		"bloom",
+		"blur", "bnw", "chromaticAberration", "crt", "duotone", "emboss",
+		"filmGrain", "gamma", "gaussianBlur", "gradientMap", "halftone", "invert",
 		"linearAdjustment", "lofg", "median", "mirror", "motionblur",
-		"pixelate", "posterize", "saturation", "sepia", "sharpen",
+		"paletteMapping", "pixelate", "posterize", "saturation", "sepia", "sharpen",
 		"sobel", "threshold", "unsharpMask", "vignette", "whiteBalance",
 	]);
 	for (const { id, label } of filters) {
@@ -30,9 +30,11 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 		await click("+ Add filter");
 		assert.equal(await page.locator(".friendly-title strong").last().innerText(), label);
 	}
-	const floyd = page.locator(".friendly-title").filter({ hasText: "Floyd-Steinberg" });
-	if (await floyd.getAttribute("aria-expanded") === "false") await floyd.click();
-	const card = page.locator(".friendly-card").filter({ has: floyd });
+	const posterize = page.locator(".friendly-title").filter({ hasText: "Posterize" });
+	if (await posterize.getAttribute("aria-expanded") === "false") await posterize.click();
+	const card = page.locator(".friendly-card").filter({ has: posterize });
+	await card.getByLabel("Dithering", { exact: true }).selectOption("floydSteinberg");
+	await card.getByRole("button", { name: "Noise settings", exact: true }).click();
 	const mode = card.getByLabel("seed mode");
 	assert.equal(await mode.inputValue(), "random");
 	await mode.selectOption("fixed");
@@ -55,7 +57,7 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	await page.keyboard.press("ControlOrMeta+c");
 	const text = await page.evaluate(() => navigator.clipboard.readText());
 	const { pipeline } = JSON.parse(text);
-	assert.equal(pipeline.find(step => step.filter === "FSDithering").params.seed, 42);
+	assert.equal(pipeline.find(step => step.filter === "posterize").params.dithering.params.noiseSettings.seed, 42);
 	assert.equal(pipeline.find(step => step.filter === "mirror").params.direction, "vertical");
 	assert.deepEqual(pipeline.map(step => step.filter), filters.map(f => f.id));
 	await click("Help");
@@ -82,7 +84,7 @@ test("Friendly edits colors, seeds and gradients without rewriting untouched pre
 	const original = [0.123456789, 0.02, 0.4];
 	const preset = { pipeline: [
 		{ filter: "duotone", params: { shadows: original, highlights: [1, 1, 1] } },
-		{ filter: "whiteBalance" }, { filter: "filmGrain" }, { filter: "alphaBlending" },
+		{ filter: "whiteBalance" }, { filter: "filmGrain" },
 	] };
 	await field("Filter").waitFor();
 	await click("JSON");
@@ -113,7 +115,7 @@ test("Friendly edits colors, seeds and gradients without rewriting untouched pre
 	await click("Generate another fixed seed");
 	const rolled = Number(await field("seed").inputValue());
 	assert.ok(rolled > 1 && rolled <= 2147483647);
-	assert.equal(await page.locator(".friendly-array .dial").count(), 3);
+	assert.equal(await page.locator(".friendly-array .dial").count(), 0);
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 844 });
 		assert.ok(await page.locator(".friendly-hint").evaluateAll(rows =>

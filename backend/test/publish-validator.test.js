@@ -26,9 +26,13 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	});
 
 	for (const pipeline of [
+		'[{"filter":"bayerDithering"}]',
+		'[{"filter":"posterize","params":{"quantization":{"type":"custom","params":{"levels":[0,0.2,0.2]}}}}]',
+		'[{"filter":"posterize","params":{"dithering":{"type":"bayer","params":{"serpentine":true}}}}]',
+		'[{"filter":"gradientMap","params":{"interpolation":{"type":"linear","params":{"dithering":{"type":"none"}}}}}]',
 		'[{"filter":"invert"}]\0extra', "not JSON", "null", "[]", "{}", '[{"filter":"unknown"}]',
-		'[{"filter":"FSDithering","params":{"seed":-1}}]',
-		'[{"filter":"FSDithering","params":{"seed":0.5}}]',
+		'[{"filter":"posterize","params":{"dithering":{"type":"floydSteinberg","params":{"noiseSettings":{"seed":-1}}}}}]',
+		'[{"filter":"posterize","params":{"dithering":{"type":"floydSteinberg","params":{"noiseSettings":{"seed":0.5}}}}}]',
 		'[{"filter":"vignette","params":{"center":[0.2,0.4,0.6]}}]',
 		'[{"filter":"duotone","params":{"shadows":[0,1,3]}}]',
 		'[{"filter":"motionblur","params":{"size":8}}]',
@@ -36,8 +40,8 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 		'[{"filter":"blur","params":{"size":257}}]',
 		'[{"filter":"blur","params":{"size":3.0}}]',
 		'[{"filter":"bnw","params":{"scale":1}}]',
-		'[{"filter":"FSDithering","params":{"amount":1.00000001}}]',
-		'[{"filter":"alphaBlending","params":{"alpha":[1,1]}}]',
+		'[{"filter":"posterize","params":{"dithering":{"type":"floydSteinberg","params":{"amount":1.00000001}}}}]',
+		'[{"filter":"duotone","params":{"shadows":[1,1]}}]',
 		[{ filter: "invert" }], " ".repeat(50 * 1024) + '[{"filter":"invert"}]',
 		"[".repeat(40) + "]".repeat(40),
 	]) {
@@ -46,21 +50,43 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	}
 	const bad = await publish(JSON.stringify([
 		{ filter: "blur", params: { stride: 0 } },
-		{ filter: "alphaBlending", params: { alpha: [3, 0.18, 1] } },
+		{ filter: "duotone", params: { shadows: [3, 0.18, 1] } },
 	]));
 	assert.equal(bad.statusCode, 400);
-	assert.deepEqual(bad.json().issues.map(i => [i.step, i.parameter]), [[1, "stride"], [2, "alpha[0]"]]);
-	const mismatch = await publish(JSON.stringify([
+	assert.deepEqual(bad.json().issues.map(i => [i.step, i.parameter]), [[1, "stride"], [2, "shadows[0]"]]);
+	const nested = await publish(JSON.stringify([
+		{ filter: "paletteMapping", params: { palette: [[0, 0, 0], [1, -1, 1]] } },
+		{ filter: "gradientMap", params: { gradient: [
+			{ position: 0, color: [0, 0, 0] }, { position: 0, color: [1, 1, false] },
+		] } },
+	]));
+	assert.equal(nested.statusCode, 400);
+	assert.deepEqual(nested.json().issues.map(i => i.parameter),
+		["palette[1][1]", "gradient[1].color[2]", "gradient[1].position"]);
+	const branches = await publish(JSON.stringify([
+		{ filter: "threshold", params: {
+			mode: { type: "absolute", params: { center: 0.4 } },
+			outputRange: { maxVal: "bad" },
+		} },
+	]));
+	assert.equal(branches.statusCode, 400);
+	assert.deepEqual(branches.json().issues.map(issue => issue.parameter),
+		["mode.params.center", "outputRange.maxVal"]);
+	const retired = await publish(JSON.stringify([
 		{ filter: "sobel", params: { stride: 2 } },
 		{ filter: "invert" },
 		{ filter: "alphaBlending" },
 	]));
-	assert.equal(mismatch.statusCode, 400);
-	assert.equal(mismatch.json().issues[0].step, 3);
-	assert.match(mismatch.json().issues[0].message, /stride to 1 at step 1/);
+	assert.equal(retired.statusCode, 400);
+	assert.equal(retired.json().issues[0].step, 3);
+	assert.match(retired.json().issues[0].message, /Unknown filter/);
 	assert.equal(rows.length, 0);
 
 	const catalog = [
+		{ filter: "threshold", params: {
+			mode: { type: "magnitude", params: { center: 0.4 } },
+			outputRange: { maxVal: 0.8 },
+		} },
 		{ filter: "median", params: { size: 3 } },
 		{ filter: "motionblur", params: { size: 9, angle: 35 } },
 		{ filter: "unsharpMask", params: { sigma: 1, amount: 0.5 } },
@@ -71,24 +97,24 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 		{ filter: "chromaticAberration", params: { amount: 3 } },
 		{ filter: "filmGrain", params: { seed: 42 } },
 		{ filter: "halftone", params: { size: 8 } },
-		{ filter: "atkinson", params: { noise: 0.1, seed: 42 } },
+		{ filter: "threshold", params: { dithering: { type: "atkinson", params: { noiseSettings: { noise: 0.1, seed: 42 } } } } },
 		{ filter: "gaussianBlur", params: { size: 7, sigma: 1 } },
 		{ filter: "saturation", params: { amount: 1.2 } },
 		{ filter: "gamma", params: { gamma: 0.8 } },
 		{ filter: "whiteBalance", params: { temperature: 0.2, tint: -0.1 } },
 		{ filter: "pixelate", params: { size: 8 } },
-		{ filter: "posterize", params: { depth: 4, perceptual: true } },
+		{ filter: "posterize", params: { quantization: { type: "custom", params: { levels: [0, 0.2, 1] } }, perceptual: true } },
 	];
 	const accepted = await publish(JSON.stringify(catalog));
 	assert.equal(accepted.statusCode, 201, accepted.body);
-	const incompatible = await publish(JSON.stringify([
-		{ filter: "gaussianBlur", params: { stride: 2 } }, { filter: "alphaBlending" },
+	const downsampled = await publish(JSON.stringify([
+		{ filter: "gaussianBlur", params: { stride: 2 } }, { filter: "invert" },
 	]));
-	assert.equal(incompatible.statusCode, 400);
+	assert.equal(downsampled.statusCode, 201);
 
-	const seeded = await publish('[{"filter":"FSDithering","params":{"noise":0.1,"seed":42}}]');
+	const seeded = await publish('[{"filter":"posterize","params":{"dithering":{"type":"floydSteinberg","params":{"noiseSettings":{"noise":0.1,"seed":42}}}}}]');
 	assert.equal(seeded.statusCode, 201);
-	assert.equal(JSON.parse(rows.at(-1).pipeline)[0].params.seed, 42);
+	assert.equal(JSON.parse(rows.at(-1).pipeline)[0].params.dithering.params.noiseSettings.seed, 42);
 
 	const largestBlur = await publish('[{"filter":"blur","params":{"size":255}}]');
 	assert.equal(largestBlur.statusCode, 201);

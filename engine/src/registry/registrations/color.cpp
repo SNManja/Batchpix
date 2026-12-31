@@ -12,11 +12,13 @@ void registerColorFilters(FilterRegistry& r) {
         auto d = makeDescriptor<thresholdingFilter>("threshold", "Threshold",
             "Produce two tones by testing brightness or distance from a reference value. Follow Sobel to isolate strong outlines.");
         d->addCategory(FilterCategory::Dithering);
-        d->addParam(parameters::maxVal.clone());
-        d->addParam(parameters::minVal.clone());
+        d->addParam(parameters::outputRange.clone());
         d->addParam(parameters::thresholdValue.clone());
         d->addParam(parameters::mode.clone());
-        d->addParam(parameters::center.clone());
+        d->addParam(parameters::dithering.clone());
+#ifndef BATCHPIX_VALIDATOR_ONLY
+        d->setPreparation(prepareThreshold);
+#endif
         r.addDescriptor(std::move(d));
     }
     {

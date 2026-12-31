@@ -74,12 +74,17 @@ TEST_CASE("Radial effects keep their center and move channels independently", "[
 
 TEST_CASE("Grain and Atkinson restart fixed seeds, halftone preserves black and white", "[filters]") {
     const image<float> grey(32, 32, std::vector<pixel<float>>(1024, {0.4f,0.4f,0.4f}));
-    for (const std::string id : {"filmGrain", "atkinson"}) {
+    for (const std::string id : {"filmGrain", "posterize"}) {
         json params = {{"seed", 42}};
-        if (id == "atkinson") params["noise"] = 0.5;
+        auto& settings = id == "posterize" ? params["dithering"]["params"]["noiseSettings"] : params;
+        if (id == "posterize") {
+            params.erase("seed");
+            params["dithering"]["type"] = "atkinson";
+            settings = {{"seed",42},{"noise",.5}};
+        }
         const auto a = runEffect(grey, id, params);
         REQUIRE(runEffect(grey, id, params) == a);
-        params["seed"] = 43;
+        settings["seed"] = 43;
         REQUIRE(runEffect(grey, id, params) != a);
     }
     const auto mono = runEffect(grey, "filmGrain", {{"seed", 4}});
@@ -95,7 +100,7 @@ TEST_CASE("Grain and Atkinson restart fixed seeds, halftone preserves black and 
 
 TEST_CASE("Atkinson diffuses one eighth to both following horizontal pixels", "[filters]") {
     const image<float> src(3, 1, {{0.4f,0,0}, {0.46f,0,0}, {0.52f,0,0}});
-    const auto out = runEffect(src, "atkinson", {{"perceptual", false}});
+    const auto out = runEffect(src, "posterize", {{"dithering",{{"type","atkinson"}}}, {"perceptual", false}});
     REQUIRE(out.data[0].r == 0);
     REQUIRE(out.data[1].r == 1);
     REQUIRE(out.data[2].r == 1);
@@ -117,5 +122,5 @@ TEST_CASE("Invalid effect parameters fail before processing", "[registry][filter
     reject("vignette", "center", {-1,0});
     reject("filmGrain", "seed", -1);
     reject("duotone", "shadows", {1,0,2});
-    reject("atkinson", "depth", 1);
+    reject("posterize", "dithering", {{"type","atkinson"},{"params",{{"amount",2}}}});
 }
