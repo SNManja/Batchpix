@@ -16,6 +16,11 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
   - Ejecutar en CLI y WASM. Comparar dimensiones, alfa y hash de los píxeles decodificados en un formato sin pérdida. Ante diferencias, mostrar referencia, resultado y mapa de diferencias con el porcentaje de píxeles afectados y el error máximo por canal.
   - Verificar que un cambio deliberado de un parámetro haga fallar la prueba y que restaurarlo la haga pasar. Revisar visualmente cualquier actualización de referencias antes de aceptarla. Conservar pruebas específicas de capacidades aunque ningún preset las use.
 
+## [PRIORIDAD MEDIA] Documentación en Filter reference
+
+- [ ] **Organizar la referencia en tres pestañas.** Conservar el catálogo y sus acciones en Filters. Documentar en Pipeline la estructura de la receta, los pasos, los campos opcionales, la salida y las estadísticas con ejemplos copiables. Explicar en Publish qué campos se envían, cuáles se conservan y cuáles quedan fuera del preset publicado.
+  - Reutilizar el registro y los schemas disponibles. Probar los ejemplos en Friendly y JSON y contrastar el ejemplo de publicación con la solicitud real y el preset recuperado.
+
 ## Threshold automático y adaptativo
 
 - [ ] **Separar la señal evaluada del cálculo del umbral.** Mantener luminosidad y magnitud respecto de un centro configurable. Conservar el umbral fijo y evaluar tres estrategias adicionales en el mismo filtro.
