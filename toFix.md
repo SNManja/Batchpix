@@ -7,6 +7,7 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
 ## [PRIORIDAD ALTA] Parámetros relativos al tamaño de la imagen
 
 - [ ] **Permitir elegir entre píxeles y porcentaje del lado menor.** Empezar por Pixelate, tamaño de celda de Bayer, Halftone, Blur y aberración cromática. Evaluar también el paso de las líneas del CRT. Mantener los píxeles como opción predeterminada para las recetas existentes.
+  - **Avance sobre `c11133f` en `feature/relative-lengths`.** Pixelate, Bayer y Halftone admiten cinco referencias porcentuales. Se verificaron conversiones y límites, cambios de resolución por stride, un lote mixto en CLI, Friendly, JSON, vista previa WASM y validación de Publish. Quedan Blur, aberración cromática y la evaluación de CRT. Ver [reglas de conversión](engine/src/registry/REGISTRY.md#image-relative-lengths).
   - Resolver el porcentaje por imagen con las dimensiones de entrada del paso, incluso después de un cambio de resolución. Documentar redondeo, límites y tamaños impares. Mantener alineados Pixelate y Bayer cuando se elija el mismo porcentaje.
   - Probar la misma escena a distintas resoluciones, en vertical y horizontal y en un lote mixto. Verificar que se conserve la escala visual y que Friendly, JSON, CLI y WASM respeten las unidades elegidas.
 

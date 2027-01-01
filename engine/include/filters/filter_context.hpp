@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/image.hpp"
+#include "core/length.hpp"
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -18,6 +19,11 @@ struct filterContext {
     template<typename P>
     auto read(const P& parameter) const {
         return parameter.readFrom(data.contains("params") ? &data.at("params") : nullptr, validated_);
+    }
+
+    template<typename P>
+    int resolve(const P& parameter, const image<float>& src) const {
+        return parameter.restriction().resolve(read(parameter), Length(src.width, src.height));
     }
 
     const json& data;

@@ -5,7 +5,7 @@
 #include <algorithm>
 
 void pixelateFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::pixelateSize);
+    const int size = ctx.resolve(parameters::pixelateSize, src);
     if (size == 1) {
         dst = src.rgbCopy();
         return;

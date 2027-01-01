@@ -15,6 +15,7 @@ std::string toString(RestrictionMode mode) {
 std::string toString(ParamType type) {
     switch (type) {
         case ParamType::String: return "string";
+        case ParamType::Length: return "length";
         case ParamType::Int:    return "int";
         case ParamType::Float:  return "float";
         case ParamType::Bool:   return "bool";

@@ -102,7 +102,27 @@ void validateValue(const nlohmann::json& value, const typename RestrictionTraits
                    const std::string& path, std::vector<ParameterIssue>& issues) {
     constexpr auto type = RestrictionTraits<T>::paramType;
     using Status = ParameterValidation;
-    if constexpr (type == ParamType::Array) {
+    if constexpr (type == ParamType::Length) {
+        if (value.is_object()) {
+            for (const auto& item : value.items())
+                if (item.key() != "value" && item.key() != "unit")
+                    issues.push_back({Status::UnknownField, type, path + "." + item.key()});
+            if (!value.contains("unit") || !value.at("unit").is_string() ||
+                !parseLengthUnit(value.at("unit").get_ref<const std::string&>())) {
+                issues.push_back({Status::RestrictionViolation, type, path + ".unit"});
+                return;
+            }
+            if (!value.contains("value") || !value.at("value").is_number()) {
+                issues.push_back({Status::InvalidType, ParamType::Float, path + ".value"});
+                return;
+            }
+        } else if (!value.is_number()) {
+            issues.push_back({Status::InvalidType, type, path});
+            return;
+        }
+        if (!rule.validate(value.get<LengthValue>()))
+            issues.push_back({Status::RestrictionViolation, type, path + (value.is_object() ? ".value" : "")});
+    } else if constexpr (type == ParamType::Array) {
         if (!value.is_array()) {
             issues.push_back({Status::InvalidType, type, path});
             return;

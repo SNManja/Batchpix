@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "filter_restrictions.hpp"
+#include "length_restriction.hpp"
 /*
 The restriction system is designed to be extensible.
 
@@ -22,6 +23,12 @@ template<>
 struct RestrictionTraits<std::string> {
     using type = StringRestriction;
     static constexpr ParamType paramType = ParamType::String;
+};
+
+template<>
+struct RestrictionTraits<LengthValue> {
+    using type = LengthRestriction;
+    static constexpr ParamType paramType = ParamType::Length;
 };
 
 template<>

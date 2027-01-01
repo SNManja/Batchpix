@@ -1,6 +1,7 @@
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
-import { useImperativeHandle, useState } from "react";
+import { LengthContext } from "../../../imageDimensions";
+import { useContext, useImperativeHandle, useState } from "react";
 import { createFilterStep, displayParams, getFilterCategories, type Filter } from "../../../filterRegistry";
 import { OutputSettings, type SettingsProps } from "./OutputSettings";
 import type { Step } from "../../../hooks/usePipelineEditor";
@@ -117,6 +118,18 @@ export function FriendlyEditor({
 	const [announcement, setAnnouncement] = useState("");
 	const { list, handle, marker } = useCardReorder(move);
 	const categories = getFilterCategories(filters);
+	const lengths = useContext(LengthContext);
+	// Convolution steps sample every nth pixel. Each subsequent step sees the smaller image.
+	let size = lengths?.size;
+	const inputs = steps.map(step => {
+		const input = size;
+		const stride = step.params?.stride;
+		if (size && step.enabled !== false && typeof stride === "number" && Number.isInteger(stride) && stride > 1 &&
+			filters.find(f => f.name === step.filter)?.params.some(p => p.name === "stride")) {
+			size = { width: Math.ceil(size.width / stride), height: Math.ceil(size.height / stride) };
+		}
+		return input;
+	});
 
 	function reveal(index: number) {
 		requestAnimationFrame(() => list.current?.children[index]?.firstElementChild?.scrollIntoView({ block: "nearest" }));
@@ -181,16 +194,18 @@ export function FriendlyEditor({
 						</div>
 					)}
 					{steps.map((step, index) => (
-						<FilterCard key={ids[index]} index={index} step={step}
-							grip={handle(index)} marker={marker(index)} single={steps.length === 1}
-							onDuplicate={() => insert(index + 1, structuredClone(step), "Duplicate " + nameOf(step))}
-							filter={filters.find(f => f.name === step.filter)}
-							onEdit={next => onChange(steps.map((s, i) => i === index ? next : s),
-								describeEdit(step, next))}
-							onRemove={() => {
-								onChange(steps.filter((_, i) => i !== index), "Remove " + nameOf(step), ids.filter((_, i) => i !== index));
-							}}
-						/>
+						<LengthContext.Provider key={ids[index]} value={lengths && { ...lengths, size: inputs[index] }}>
+							<FilterCard index={index} step={step}
+								grip={handle(index)} marker={marker(index)} single={steps.length === 1}
+								onDuplicate={() => insert(index + 1, structuredClone(step), "Duplicate " + nameOf(step))}
+								filter={filters.find(f => f.name === step.filter)}
+								onEdit={next => onChange(steps.map((s, i) => i === index ? next : s),
+									describeEdit(step, next))}
+								onRemove={() => {
+									onChange(steps.filter((_, i) => i !== index), "Remove " + nameOf(step), ids.filter((_, i) => i !== index));
+								}}
+							/>
+						</LengthContext.Provider>
 					))}
 				</div>
 			</div>

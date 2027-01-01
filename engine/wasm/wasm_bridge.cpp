@@ -3,6 +3,7 @@
 #include <emscripten/proxying.h>
 #include "io/formats.hpp"
 #include "registry/filter_registry.hpp"
+#include "registry/length_restriction.hpp"
 #include "pipeline/pipeline.hpp"
 #include <thread>
 #ifdef BATCHPIX_THREAD_BENCHMARK
@@ -78,6 +79,9 @@ void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val 
 }
 
 EMSCRIPTEN_BINDINGS(batchpix) {
+    emscripten::function("lengthScale", +[](int width, int height, const std::string& unit) {
+        return Length(width, height).scale(parseLengthUnit(unit).value());
+    });
     emscripten::class_<Pipeline>("Pipeline").smart_ptr<std::shared_ptr<Pipeline>>("PipelinePtr");
     emscripten::function("createPipeline", &createPipeline);
     emscripten::function("processImage", &processImage);

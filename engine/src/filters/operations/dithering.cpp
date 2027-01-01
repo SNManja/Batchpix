@@ -9,8 +9,8 @@ Plan prepare(const SelectedOption& choice) {
     if (choice.type == "halftone") {
         plan.amount = fields.read(parameters::bayerAmount);
         if (plan.amount > 0) {
-            plan.screen.emplace(fields.read(parameters::dotSize), fields.read(parameters::dotAngle),
-                                fields.read(parameters::dotShape));
+            plan.size = fields.read(parameters::dotSize);
+            plan.screen = Plan::ScreenSettings{fields.read(parameters::dotAngle), fields.read(parameters::dotShape)};
         }
         return plan;
     }

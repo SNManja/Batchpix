@@ -25,6 +25,7 @@ import { Header } from "./components/ui/header";
 import { usePreviewController } from "./hooks/usePreviewController";
 import { useEngineController } from "./hooks/useEngineController";
 import type { AuthStatus, User } from "./types";
+import { LengthContext, ReportOriginalSize, type Dimensions } from "./imageDimensions";
 import type { EngineModule } from "./wasm";
 
 function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: EnableAutosave; restored: RestoredBatch; engine: EngineModule; workspace: Workspace }) {
@@ -51,6 +52,8 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 		setSelectedImageId(images[0].id);
 	}
 	const selected = images.find(image => image.id === selectedImageId) ?? images[0];
+	const [dimensions, setDimensions] = useState<{ source: typeof selected.original; size: Dimensions }>();
+	if (dimensions && dimensions.source !== selected?.original) setDimensions(undefined);
 	const preview = usePreviewController(engine, selected, showToast);
 	useSourcePersistence(source, images, selected?.id ?? selectedImageId, showToast, engineStatus === "processing");
 	const [activeModal, setActiveModal] = useState<ActiveModal>(null);
@@ -123,65 +126,68 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 				onOpenPresets={() => setActiveModal({ type: "presets" })}
 			/>
 			<main className="workspace">
-				<ImagePanel
-					enableAutosave={enableAutosave}
-					preview={preview.preview}
-					discardPreview={preview.discard}
-					reconnect={reconnect && workspace.source.mode === "upload" ? {
-						message: "", run: async () => setRestoreModalOpen(true),
-					} : reconnect}
-					source={{
-						folderMode: source.mode === "folder",
-						folder: source.mode === "folder" ? source.session : null,
-						switchSource: async options => {
-							await switchSource(options);
-							setSelectedImageId(null);
-						},
-						refreshFolder,
-						setConflictPolicy,
-					}}
-					completed={completed}
-					download={download}
-					onCancel={cancelOperation}
-					images={images}
-					selectedImageId={selectedImageId}
-					onSelectImage={setSelectedImageId}
-					onRemoveImage={handleRemoveImage}
-					busy={busy || preview.running}
-					engineStatus={engineStatus}
-					onOpenClearModal={() => {
-						if (source.mode === "folder") {
-							void deleteAllImages().then(ok => { if (ok) setSelectedImageId(null); });
-						}
-						else setActiveModal({ type: "clear-images" });
-					}}
-					onUploadFiles={handleUploadFiles}
-				/>
-
+				<ReportOriginalSize.Provider value={size => { if (selected) setDimensions({ source: selected.original, size }); }}>
+					<ImagePanel
+						enableAutosave={enableAutosave}
+						preview={preview.preview}
+						discardPreview={preview.discard}
+						reconnect={reconnect && workspace.source.mode === "upload" ? {
+							message: "", run: async () => setRestoreModalOpen(true),
+						} : reconnect}
+						source={{
+							folderMode: source.mode === "folder",
+							folder: source.mode === "folder" ? source.session : null,
+							switchSource: async options => {
+								await switchSource(options);
+								setSelectedImageId(null);
+							},
+							refreshFolder,
+							setConflictPolicy,
+						}}
+						completed={completed}
+						download={download}
+						onCancel={cancelOperation}
+						images={images}
+						selectedImageId={selectedImageId}
+						onSelectImage={setSelectedImageId}
+						onRemoveImage={handleRemoveImage}
+						busy={busy || preview.running}
+						engineStatus={engineStatus}
+						onOpenClearModal={() => {
+							if (source.mode === "folder") {
+								void deleteAllImages().then(ok => { if (ok) setSelectedImageId(null); });
+							}
+							else setActiveModal({ type: "clear-images" });
+						}}
+						onUploadFiles={handleUploadFiles}
+					/>
+				</ReportOriginalSize.Provider>
 				<WorkspaceDivider />
-				<PipelinePanel
-					initialEditor={workspace.editor}
-					selectedId={selected?.id}
-					folderMode={source.mode === "folder"}
-					imageCount={images.length}
-					onCancel={cancelOperation}
-					potentialNameConflict={potentialNameConflict}
-					engine={engine}
-					showToast={showToast}
-					onPreview={preview.start}
-					previewing={preview.running}
-					onCancelPreview={preview.discard}
-					handleEngineStart={document => {
-						preview.discard();
-						return handleEngineStart(document);
-					}}
-					busy={busy || preview.running}
-					engineStatus={engineStatus}
-					engineError={engineError}
-					editorRef={editorRef}
-					onOpenHelp={onAdd => setActiveModal({ type: "help", onAdd, filters: getFilterRegistry(engine) })}
-					onOpenPublish={() => setActiveModal({ type: "publish" })}
-				/>
+				<LengthContext.Provider value={{ size: dimensions?.size, engine }}>
+					<PipelinePanel
+						initialEditor={workspace.editor}
+						selectedId={selected?.id}
+						folderMode={source.mode === "folder"}
+						imageCount={images.length}
+						onCancel={cancelOperation}
+						potentialNameConflict={potentialNameConflict}
+						engine={engine}
+						showToast={showToast}
+						onPreview={preview.start}
+						previewing={preview.running}
+						onCancelPreview={preview.discard}
+						handleEngineStart={document => {
+							preview.discard();
+							return handleEngineStart(document);
+						}}
+						busy={busy || preview.running}
+						engineStatus={engineStatus}
+						engineError={engineError}
+						editorRef={editorRef}
+						onOpenHelp={onAdd => setActiveModal({ type: "help", onAdd, filters: getFilterRegistry(engine) })}
+						onOpenPublish={() => setActiveModal({ type: "publish" })}
+					/>
+				</LengthContext.Provider>
 			</main>
 
 			<ToastStack {...stack} />

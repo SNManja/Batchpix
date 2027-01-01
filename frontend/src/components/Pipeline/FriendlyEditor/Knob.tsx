@@ -7,6 +7,8 @@ type Props = {
 	min?: number;
 	max?: number;
 	step?: number;
+	// Allow a continuous dial to stop before zero without limiting precise manual input.
+	dialMin?: number;
 	onChange: (next: number) => void;
 };
 
@@ -16,13 +18,13 @@ function displayDefault(value: number) {
 	return Math.fround(compact) === value ? compact : value;
 }
 
-export function Knob({ name, value, initial, min, max, step, onChange }: Props) {
+export function Knob({ name, value, initial, min, max, step, dialMin = min, onChange }: Props) {
 	const [draft, setDraft] = useState<string | null>(null);
 	const drag = useRef<{ x: number; y: number; position: number } | null>(null);
 	const bounded = min != null && max != null && max > min;
 	const unit = step ?? (bounded ? (max - min) / 100 : 0.01);
 	const base = min ?? 0;
-	const clamp = (n: number) => Math.max(min ?? -Infinity, Math.min(max ?? Infinity, n));
+	const clamp = (n: number) => Math.max(dialMin ?? -Infinity, Math.min(max ?? Infinity, n));
 	// An endless dial makes one revolution per 24 integer steps or two float units.
 	const turns = (value - base) / (step ? step * 24 : 2);
 	const fraction = bounded ? (clamp(value) - min) / (max - min) : turns - Math.floor(turns);

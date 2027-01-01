@@ -13,6 +13,7 @@ interface PipelineHandle {
 }
 
 export interface EngineModule {
+	lengthScale(width: number, height: number, unit: string): number;
 	createPipeline(document: string, names: string[]):
 		| { error: string }
 		| { pipeline: PipelineHandle; outputs: string[]; warnings: string };

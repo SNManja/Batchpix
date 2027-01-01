@@ -2,7 +2,7 @@
 #include "filters/basic_filter.hpp"
 #include "filters/operations/point_transform.hpp"
 #include "execution/parallel_for_rows.hpp"
-#include "registry/parameter_group.hpp"
+#include "registry/parameters.hpp"
 #include <optional>
 #include <random>
 #include "filters/operations/halftone.hpp"
@@ -17,9 +17,11 @@ template<class Signal> struct Sample {
 struct Tap { int dx, dy; float weight; };
 struct Plan {
     float amount = 0, noise = 0;
-    int size = 1, seed = 0;
+    LengthValue size{1};
+    int seed = 0;
     bool serpentine = false;
-    std::optional<Screen> screen;
+    struct ScreenSettings { float angle; std::string shape; };
+    std::optional<ScreenSettings> screen;
     std::vector<Tap> taps;
     std::vector<std::vector<float>> matrix;
 };
@@ -72,19 +74,25 @@ BasicFilter compose(Q q, Plan plan) {
     return [q = std::move(q), plan = std::move(plan)]
            (const image<float>& src, image<float>& dst, const filterContext&) {
         resizeToMatchSrc(src, dst);
-        if (plan.screen) return halftone(src, dst, q, *plan.screen, plan.amount);
+        const Length length(src.width, src.height);
+        if (plan.screen) {
+            const int spacing = parameters::dotSize.restriction().resolve(plan.size, length);
+            const Screen screen(spacing, plan.screen->angle, plan.screen->shape);
+            return halftone(src, dst, q, screen, plan.amount);
+        }
         if (!plan.taps.empty()) return diffuse(src, dst, q, plan);
         const int side = int(plan.matrix.size());
+        const int size = side ? parameters::ditherSize.restriction().resolve(plan.size, length) : 1;
         parallelForRows(src.height, 0, [&](int first, int last) {
             for (int y = first; y < last; ++y) {
                 const auto* in = src.data.data() + y * src.width;
                 auto* out = dst.data.data() + y * src.width;
                 for (int x = 0; x < src.width; ++x) {
-                    if (x && (!side || x % plan.size) && in[x] == in[x - 1]) {
+                    if (x && (!side || x % size) && in[x] == in[x - 1]) {
                         out[x] = out[x - 1];
                         continue;
                     }
-                    const float bias = side ? plan.matrix[y / plan.size % side][x / plan.size % side] : 0.f;
+                    const float bias = side ? plan.matrix[y / size % side][x / size % side] : 0.f;
                     out[x] = q.quantize(q.encode(in[x]), bias).color;
                 }
             }

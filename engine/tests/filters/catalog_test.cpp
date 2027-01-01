@@ -314,3 +314,61 @@ TEST_CASE("Halftone shapes rotate and choose only gradient stops", "[dithering]"
     screen["params"] = {{"shape","line"},{"angle",90},{"size",12}};
     CHECK(filtered(src, "gradientMap", params).data[6] == pixel<float>(1,0,0));
 }
+
+TEST_CASE("Image lengths convert from all units and validate before processing", "[length]") {
+    const Length scale(400, 300);
+    for (auto unit : {LengthUnit::Pixels, LengthUnit::PercentWidth, LengthUnit::PercentHeight,
+                      LengthUnit::PercentMin, LengthUnit::PercentMax, LengthUnit::PercentDiagonal}) {
+        const LengthValue value{1.5, unit};
+        const auto copy = json(value).get<LengthValue>();
+        CHECK(copy.value == value.value);
+        CHECK(copy.unit == unit);
+        CHECK(scale.fromPixels(scale.toPixels(value), unit) == value.value);
+    }
+    CHECK(scale.toPixels({1, LengthUnit::PercentDiagonal}) == 5);
+    CHECK(scale.toPixels({1, LengthUnit::PercentMin}) == 3);
+    CHECK(scale.toPixels({1, LengthUnit::PercentMax}) == 4);
+    const auto& rule = parameters::pixelateSize.restriction();
+    CHECK(rule.resolve({1.5, LengthUnit::PercentMin}, scale) == 5);
+    CHECK(rule.resolve({0.0001, LengthUnit::PercentWidth}, scale) == 1);
+    CHECK(rule.resolve({1e300, LengthUnit::PercentMax}, scale) == 4096);
+    CHECK(parameters::dotSize.restriction().resolve({0.1, LengthUnit::PercentMin}, scale) == 2);
+    CHECK(parameters::dotSize.restriction().resolve({100, LengthUnit::PercentMin}, scale) == 256);
+    CHECK(parameters::pixelateSize.validateJson({{"unit","px"},{"value",8}}).empty());
+    for (const auto& bad : json::parse(R"([0,1.2,4097,"12%",null,{},{"unit":"percentMin","value":0},
+        {"unit":"px","value":1.25},{"unit":"percentWidth","value":"2"},{"unit":"x","value":4},
+        {"unit":"percentMin","value":1,"typo":true}])")) {
+        CHECK_FALSE(parameters::pixelateSize.validateJson(bad).empty());
+    }
+}
+
+TEST_CASE("One prepared pipeline resolves block and screen sizes per image and after stride", "[length]") {
+    const json relative = {{"unit","percentMin"},{"value",25}};
+    for (const std::string mode : {"pixelate", "bayer", "halftone"}) {
+        CAPTURE(mode);
+        const auto recipe = [&](const json& size) {
+            json step = {{"filter","pixelate"},{"params",{{"size",size}}}};
+            if (mode != "pixelate") {
+                step = {{"filter","threshold"},{"params",{{"dithering",{
+                    {"type",mode},{"params",{{"size",size}}}
+                }}}}};
+            }
+            return json{{"pipeline", json::array({
+                {{"filter","blur"},{"params",{{"size",1},{"stride",2}}}}, step
+            })}};
+        };
+        const Pipeline reusable(recipe(relative));
+        for (const int width : {15, 41}) {
+            image<float> input(width, 31);
+            for (int i = 0; i < width * 31; ++i) {
+                const float v = float(i * 13 % 31) / 30;
+                input.data[i] = {v,v,v};
+            }
+            auto expected = input;
+            const int pixels = width == 15 ? 2 : 4;
+            Pipeline(recipe(pixels)).apply(expected);
+            reusable.apply(input);
+            CHECK(input == expected);
+        }
+    }
+}

@@ -25,6 +25,7 @@ function ParameterRow({ param }: { param: Parameter }) {
 				<span className="help-default">Default <code>{JSON.stringify(param.defaultValue)}</code></span>
 			</div>
 			<p>{param.description}</p>
+			{rule.units && <p>Use whole pixels or a positive percentage of the image at this step. Example <code>{JSON.stringify({ value: 1.5, unit: "percentMin" })}</code>. Relative sizes round to the nearest pixel and stay within the pixel limits below. Units {rule.units.join(", ")}.</p>}
 			{rule.mode !== "none" && (
 				<div className="help-rules">
 					<span>{rule.mode}</span>

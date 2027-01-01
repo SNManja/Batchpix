@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { ReportOriginalSize } from "../../imageDimensions";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { EngineStatus } from "../../types";
 import "./ImageSlot.css";
 
@@ -40,6 +41,7 @@ export default function ImageSlot({
 	isOriginal,
 	temporary,
 }: ImageSlotProps) {
+	const reportSize = useContext(ReportOriginalSize);
 	const dialog = useRef<HTMLDialogElement>(null);
 	const canvas = useRef<HTMLDivElement>(null);
 	const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
@@ -110,8 +112,10 @@ export default function ImageSlot({
 			{src && !error && !pending ? (
 				<button type="button" className="image-slot preview-trigger" aria-label={`Enlarge ${alt}`}
 					aria-haspopup="dialog" onClick={() => { setZoom(1); dialog.current?.showModal(); }}>
-					<img className="image-slot-img" data-checkerboard={imageStyle ? "" : undefined} style={imageStyle} src={src} alt={alt} onLoad={({ currentTarget: img }) =>
-						setSize({ url: src, ratio: img.naturalWidth / img.naturalHeight, width: img.naturalWidth, dimensions: `${img.naturalWidth} × ${img.naturalHeight}` })} />
+					<img className="image-slot-img" data-checkerboard={imageStyle ? "" : undefined} style={imageStyle} src={src} alt={alt} onLoad={({ currentTarget: img }) => {
+						if (isOriginal) reportSize({ width: img.naturalWidth, height: img.naturalHeight });
+						setSize({ url: src, ratio: img.naturalWidth / img.naturalHeight, width: img.naturalWidth, dimensions: `${img.naturalWidth} × ${img.naturalHeight}` });
+					}} />
 					<svg className="preview-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 						strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />

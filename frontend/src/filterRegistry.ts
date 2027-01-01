@@ -20,6 +20,7 @@ export type Rule = {
 	step?: number;
 	oddOnly?: boolean;
 	allowedValues?: string[];
+	units?: string[];
 };
 
 export type Parameter = {

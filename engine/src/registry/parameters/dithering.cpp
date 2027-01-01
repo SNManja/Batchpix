@@ -38,9 +38,9 @@ const FilterParameter<int> bayerLevels(
 const FilterParameter<float> bayerAmount(
     "amount", 1.f, "Strength of the ordered pattern. Use zero for plain quantization.",
     FloatRestriction(RestrictionMode::Strict, 0, 1));
-const FilterParameter<int> ditherSize(
-    "size", 1, "Width of a Bayer cell in pixels. Match Pixelate size to align the pattern with blocks.",
-    IntRestriction(RestrictionMode::Strict, 1, 4096));
+const FilterParameter<LengthValue> ditherSize(
+    "size", {1}, "Width of a Bayer cell in pixels. Match Pixelate size to align the pattern with blocks.",
+    LengthRestriction(1, 4096));
 const GroupParameter noiseSettings("noiseSettings", "Noise settings", {noise.clone(), noiseSeed.clone()},
                                    UIHint::Collapsible);
 
@@ -48,9 +48,9 @@ static ParameterGroup diffusionFields() {
     return {diffusionAmount.clone(), serpentine.clone(), noiseSettings.clone()};
 }
 
-const FilterParameter<int> dotSize(
-    "size", 8, "Spacing between dot centers in pixels. Try 8 to 16 for a visible print pattern.",
-    IntRestriction(RestrictionMode::Strict, 2, 256));
+const FilterParameter<LengthValue> dotSize(
+    "size", {8}, "Spacing between dot centers in pixels. Try 8 to 16 for a visible print pattern.",
+    LengthRestriction(2, 256));
 
 const FilterParameter<float> dotAngle(
     "angle", 45, "Clockwise rotation of the dot grid in degrees.",

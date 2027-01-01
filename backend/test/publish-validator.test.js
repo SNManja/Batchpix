@@ -26,6 +26,8 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	});
 
 	for (const pipeline of [
+		'[{"filter":"pixelate","params":{"size":{"value":2,"unit":"meters"}}}]',
+		'[{"filter":"threshold","params":{"dithering":{"type":"halftone","params":{"size":{"unit":"percentMin","value":-1}}}}}]',
 		'[{"filter":"halftone"}]',
 		'[{"filter":"posterize","params":{"dithering":{"type":"halftone","params":{"shape":"invalid"}}}}]',
 		'[{"filter":"bayerDithering"}]',
@@ -105,6 +107,8 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 		{ filter: "gamma", params: { gamma: 0.8 } },
 		{ filter: "whiteBalance", params: { temperature: 0.2, tint: -0.1 } },
 		{ filter: "pixelate", params: { size: 8 } },
+		{ filter: "pixelate", params: { size: { value: 1.25, unit: "percentMin" } } },
+		{ filter: "threshold", params: { dithering: { type: "bayer", params: { size: { value: 1.25, unit: "percentMin" } } } } },
 		{ filter: "posterize", params: { quantization: { type: "custom", params: { levels: [0, 0.2, 1] } }, perceptual: true } },
 	];
 	const accepted = await publish(JSON.stringify(catalog));

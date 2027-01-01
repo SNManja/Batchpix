@@ -1,3 +1,4 @@
+import { LengthControl } from "./controls/LengthControl";
 import { CollectionControl } from "./controls/CollectionControl";
 import type { Parameter } from "../../../filterRegistry";
 import ToggleSwitch from "../../ui/ToggleSwitch";
@@ -46,6 +47,8 @@ function hintedControl({ param, value, initial, onChange }: Props) {
 
 export function ParameterControl({ param, value, initial, onChange, interpolation }: Props) {
 	const { name, type, restriction: rule } = param;
+	if (type === "length" && typeof initial === "number")
+		return <LengthControl param={param} value={value} initial={initial} onChange={onChange} />;
 	if (type === "array" && rule.minLength != null && Array.isArray(value) && Array.isArray(initial))
 		return <CollectionControl param={param} value={value} initial={initial}
 			nearest={interpolation === "nearest"} onChange={onChange} />;

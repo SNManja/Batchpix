@@ -55,6 +55,36 @@ keeps Invert in the recipe while sending the input directly to Duotone.
 Disabled steps still undergo validation and preparation. During execution,
 `Pipeline::apply()` skips them before creating a destination image.
 
+## Image-relative lengths
+
+Pixelate block size and the Bayer and Halftone spacing parameters accept
+whole pixels (`8` or `{"value":8,"unit":"px"}`) or a positive percentage.
+Use the same length in Pixelate and Bayer for aligned blocks on each image.
+
+```json
+{
+  "pipeline": [
+    {"filter":"pixelate","params":{"size":{"value":1.5,"unit":"percentMin"}}},
+    {"filter":"threshold","params":{"dithering":{"type":"bayer","params":{
+      "size":{"value":1.5,"unit":"percentMin"}
+    }}}}
+  ]
+}
+```
+
+The five percentage units use the shorter side (`percentMin`), longer side
+(`percentMax`), width (`percentWidth`), height (`percentHeight`) or diagonal
+(`percentDiagonal`) of the input to that step. A value of 1.5 means 1.5%.
+Converted sizes round to the nearest pixel, with ties up, then clamp to
+1–4096 px for Pixelate and Bayer or 2–256 px for Halftone. Absolute pixel
+inputs must already satisfy the corresponding integer range.
+
+The registry exposes `FilterParameter<LengthValue>` with type `length` and
+`restriction.units`. Keep the unresolved value in prepared plans and use
+`Length` with the current image dimensions once per step, outside pixel loops.
+Direct filters can use `ctx.resolve(parameter, src)`. Changing image selection
+or processing another file in the batch never rewrites the recipe.
+
 ## What lives inside the registry?
 
 [getFilterRegistry()](../../include/registry/filter_registry.hpp) creates

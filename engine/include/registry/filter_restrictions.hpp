@@ -10,7 +10,7 @@ enum class ParamType {
     Int,
     Float,
     Bool,
-    Array, Object, Group, Selector
+    Array, Object, Group, Selector, Length
 };
 
 enum class RestrictionMode {
