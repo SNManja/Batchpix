@@ -33,6 +33,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	single: boolean;
 }) {
 	const [expanded, setExpanded] = useState(true);
+	const enabled = step.enabled !== false;
 	const label = filter?.displayName ?? step.filter;
 	const info = useEditorTooltip(filter?.description);
 	const defaults = filter && createFilterStep(filter).params;
@@ -41,7 +42,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 	const extra = Object.keys(params).filter(key => !Object.hasOwn(defaults ?? {}, key));
 
 	return (
-		<section className="friendly-card" data-drop={marker}>
+		<section className="friendly-card" data-drop={marker} data-enabled={enabled}>
 			<header>
 				<button {...grip} className="friendly-grip" disabled={single}
 					aria-label={"Move " + label} aria-keyshortcuts="ArrowUp ArrowDown"
@@ -62,6 +63,16 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 					<small>{filter?.category}</small>
 				</button>
 				{info.tooltip}
+				<button type="button" aria-label={label + " enabled"} aria-pressed={enabled}
+					title={enabled ? "Disable filter" : "Enable filter"}
+					onClick={() => onEdit({ ...step, enabled: !enabled })}>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						{enabled ? <>
+							<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+							<circle cx="12" cy="12" r="3" />
+						</> : <path d="M3 3l18 18M10 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3 4M6 7C3.4 9.2 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5-1.3M10 10a3 3 0 0 0 4 4" />}
+					</svg>
+				</button>
 				{defaults && !!filter?.params.length && (
 					<button title="Reset parameters" aria-label={"Reset " + label}
 						onClick={() => { setReset(n => n+1); onEdit({ ...step, params: { ...params, ...defaults } }); }}>

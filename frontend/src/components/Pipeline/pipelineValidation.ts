@@ -14,6 +14,8 @@ export function pipelineError(text: string, formats: readonly string[]): string 
 	if (!("pipeline" in value) || !Array.isArray(value.pipeline)) {
 		return 'Expected a "pipeline" array.';
 	}
+	const invalid = value.pipeline.findIndex(step => step?.enabled !== undefined && typeof step.enabled !== "boolean");
+	if (invalid !== -1) return `Step ${invalid + 1}: enabled must be true or false.`;
 	if (value.pipeline.length === 0) {
 		const format = "output_extension" in value ? value.output_extension : undefined;
 		if (typeof format !== "string" || !formats.includes(format)) {

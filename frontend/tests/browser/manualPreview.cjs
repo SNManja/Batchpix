@@ -85,3 +85,34 @@ test("Tooltips explain temporary and batch actions, Live Preview follows selecti
 	await page.getByRole("switch", { name: "Auto Process" }).waitFor();
 	assert.ok(await page.getByRole("switch").isChecked());
 });
+
+test("The eye bypasses a filter in Live Preview and preserves the step in JSON", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(12000);
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page);
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+	await click("+ Add filter");
+	const eye = page.locator(".friendly-card button[aria-pressed]");
+	await page.getByRole("switch", { name: "Live Preview" }).check();
+	await eye.click();
+	const preview = page.locator('img[alt="bridge.png preview"]');
+	const sample = image => image.evaluate(async img => {
+		await img.decode();
+		const ctx = document.createElement("canvas").getContext("2d");
+		ctx.drawImage(img, 0, 0, 8, 8);
+		return Array.from(ctx.getImageData(0, 0, 8, 8).data);
+	});
+	assert.deepEqual(await sample(preview), await sample(page.locator('img[alt="bridge.png original"]')));
+	await click("JSON");
+	assert.deepEqual(JSON.parse(await page.locator(".cm-content").innerText()).pipeline[0].enabled, false);
+	await click("Friendly");
+	assert.equal(await eye.getAttribute("aria-pressed"), "false");
+	const previous = await preview.getAttribute("src");
+	await eye.click();
+	await page.waitForFunction(src => document.querySelector('img[alt="bridge.png preview"]')?.src !== src, previous);
+	assert.notDeepEqual(await sample(preview), await sample(page.locator('img[alt="bridge.png original"]')));
+});

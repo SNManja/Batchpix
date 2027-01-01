@@ -121,6 +121,7 @@ void Pipeline::apply(image<float>& src) const {
     if (filters_.empty()) return;
     const auto& steps = config_.at("pipeline");
     for (std::size_t i = 0; i < filters_.size(); ++i) {
+        if (!steps[i].value("enabled", true)) continue;
         image<float> dst;
         const filterContext ctx(steps[i], filterContext::Validated{});
         filters_[i](src, dst, ctx);

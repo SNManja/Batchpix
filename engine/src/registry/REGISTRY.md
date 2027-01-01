@@ -49,6 +49,12 @@ containing the checked step. The output of Invert becomes the input to
 Duotone. Duotone maps dark pixels toward the specified shadow color and
 bright pixels toward the default highlight color.
 
+Each step accepts an optional boolean `enabled` alongside `filter` and
+`params`. It defaults to `true`. For example, `{"filter":"invert","enabled":false}`
+keeps Invert in the recipe while sending the input directly to Duotone.
+Disabled steps still undergo validation and preparation. During execution,
+`Pipeline::apply()` skips them before creating a destination image.
+
 ## What lives inside the registry?
 
 [getFilterRegistry()](../../include/registry/filter_registry.hpp) creates

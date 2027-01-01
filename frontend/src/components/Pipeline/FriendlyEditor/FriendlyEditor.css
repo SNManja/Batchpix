@@ -404,3 +404,11 @@
 #output-settings .analysis-mode { margin-top: 12px; flex-wrap: wrap; }
 #output-settings .analysis-mode select { max-width: 100%; min-width: 0; flex: 1 1 160px; }
 #output-settings .metrics-toggle { margin-top: 14px; }
+
+.friendly-card[data-enabled="false"] .friendly-title strong {
+	color: var(--text-muted);
+}
+.friendly-card[data-enabled="false"]:not(:hover, :focus-within) .friendly-fields {
+	opacity: .65;
+}
+.friendly-card header button[aria-pressed="false"] { color: var(--accent); }

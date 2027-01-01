@@ -251,3 +251,27 @@ TEST_CASE("Visual sections keep convolution recipes flat and Threshold uses its 
     CHECK(src.data[0].r == .2f);
     CHECK(src.data[1].r == .8f);
 }
+
+TEST_CASE("Disabled filters remain validated and are skipped without shifting steps", "[registry][enabled]") {
+    json steps = json::array({
+        {{"filter", "invert"}, {"enabled", false}},
+        {{"filter", "mirror"}, {"params", {{"direction", "vertical"}}}}
+    });
+    const auto apply = [&] {
+        image<float> src(1, 2);
+        src.data[0] = {0.25f, 0.f, 0.f};
+        src.data[1] = {0.5f, 0.f, 0.f};
+        Pipeline(json{{"pipeline", steps}}).apply(src);
+        return src.data[0].r;
+    };
+    REQUIRE(apply() == 0.5f);
+    steps[1]["enabled"] = false;
+    REQUIRE(apply() == 0.25f);
+    steps[1]["enabled"] = true;
+    REQUIRE(apply() == 0.5f);
+    steps[1]["enabled"] = "false";
+    REQUIRE_THROWS_AS(apply(), std::invalid_argument);
+    steps[1]["enabled"] = false;
+    steps[1]["params"]["direction"] = "diagonal";
+    REQUIRE_THROWS_AS(apply(), std::invalid_argument);
+}

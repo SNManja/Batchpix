@@ -48,6 +48,9 @@ void PipelineValidator::validateStep(const nlohmann::json& step, std::size_t ind
     }
 
     const auto& filter = name->get_ref<const std::string&>();
+    if (step.contains("enabled") && !step.at("enabled").is_boolean()) {
+        result.issues.push_back({index, filter, "enabled", "Expected enabled to be a boolean."});
+    }
     const auto descriptor = registry_.getDescriptor(filter);
     if (!descriptor) {
         result.issues.push_back({index, filter, "", "Unknown filter."});

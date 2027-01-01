@@ -11,7 +11,7 @@ export type EditorHandle = {
 	setValue: (value: string) => void;
 };
 
-export type Step = { filter: string; params?: Record<string, unknown> };
+export type Step = { filter: string; enabled?: boolean; params?: Record<string, unknown> };
 export type HistogramName = keyof typeof schema.properties.histograms.properties;
 export type OutputConfig = {
 	output_prefix?: string;
@@ -30,6 +30,9 @@ function parseDocument(text: string): Document {
 	const doc = JSON.parse(text);
 	if (!Array.isArray(doc?.pipeline)) throw new Error('Expected a "pipeline" array.');
 	for (const step of doc.pipeline) {
+		if (step?.enabled !== undefined && typeof step.enabled !== "boolean") {
+			throw new Error("Filter enabled must be true or false.");
+		}
 		if (typeof step?.filter !== "string" || !step.filter ||
 			("params" in step && (!step.params || typeof step.params !== "object" || Array.isArray(step.params)))) {
 			throw new Error("Each step needs a filter name and an optional params object.");
