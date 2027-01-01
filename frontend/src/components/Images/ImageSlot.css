@@ -181,7 +181,7 @@ html:has(.image-preview[open]) {
 	user-select: none;
 }
 
-.preview-canvas[data-zoomed], .viewer-stage:has(.image-preview[open] .preview-canvas[data-zoomed]) { touch-action: pan-x pan-y; }
+.image-preview .preview-canvas { touch-action: none; }
 .preview-canvas[data-zoomed] { cursor: grab; }
 .preview-canvas[data-zoomed]:active { cursor: grabbing; }
 .preview-zoom-controls {

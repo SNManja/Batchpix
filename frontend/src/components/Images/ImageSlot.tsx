@@ -2,6 +2,25 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { EngineStatus } from "../../types";
 import "./ImageSlot.css";
 
+function touchPair(touches: React.TouchList) {
+	const first = touches[0], second = touches[1];
+	return {
+		x: (first.clientX + second.clientX) / 2,
+		y: (first.clientY + second.clientY) / 2,
+		distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+	};
+}
+
+type ImageAnchor = { u: number; v: number; x: number; y: number };
+
+function restoreAnchor(node: HTMLDivElement, anchor: ImageAnchor) {
+	const image = node.querySelector("img");
+	if (!image) return;
+	const bounds = image.getBoundingClientRect();
+	node.scrollLeft += bounds.left + anchor.u * bounds.width - anchor.x;
+	node.scrollTop += bounds.top + anchor.v * bounds.height - anchor.y;
+}
+
 type ImageSlotProps = {
 	src: string | null;
 	loading: boolean;
@@ -24,6 +43,10 @@ export default function ImageSlot({
 	const dialog = useRef<HTMLDialogElement>(null);
 	const canvas = useRef<HTMLDivElement>(null);
 	const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+	const pinch = useRef<{ distance: number; zoom: number; anchor: ImageAnchor } | null>(null);
+	const touchPan = useRef<{ x: number; y: number } | null>(null);
+	const pendingAnchor = useRef<ImageAnchor | null>(null);
+	const touchMoved = useRef(false);
 	const [zoom, setZoom] = useState(1);
 	const [viewport, setViewport] = useState({ width: 0, height: 0 });
 	useLayoutEffect(() => {
@@ -53,7 +76,10 @@ export default function ImageSlot({
 	const enlarged = imageWidth > fitWidth + 1;
 	useLayoutEffect(() => {
 		const node = canvas.current;
-		if (node) {
+		if (node && pendingAnchor.current) {
+			restoreAnchor(node, pendingAnchor.current);
+			pendingAnchor.current = null;
+		} else if (node) {
 			node.scrollLeft = (node.scrollWidth - node.clientWidth) / 2;
 			node.scrollTop = (node.scrollHeight - node.clientHeight) / 2;
 		}
@@ -118,7 +144,62 @@ export default function ImageSlot({
 						</button>
 					</div>
 					<div ref={canvas} className="preview-canvas" data-zoomed={enlarged || undefined}
+						onTouchStart={event => {
+							if (event.touches.length === 1) {
+								touchMoved.current = false;
+								touchPan.current = enlarged ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+							} else if (event.touches.length === 2) {
+								const pair = touchPair(event.touches);
+								const image = event.currentTarget.querySelector("img");
+								if (!image || !pair.distance) return;
+								const bounds = image.getBoundingClientRect();
+								if (!bounds.width || !bounds.height) return;
+								pinch.current = { distance: pair.distance, zoom: currentZoom, anchor: {
+									u: (pair.x - bounds.left) / bounds.width,
+									v: (pair.y - bounds.top) / bounds.height,
+									x: pair.x, y: pair.y,
+								} };
+								touchPan.current = null;
+								touchMoved.current = true;
+							} else {
+								pinch.current = null;
+								touchPan.current = null;
+								touchMoved.current = true;
+							}
+						}}
+						onTouchMove={event => {
+							const node = event.currentTarget;
+							const start = pinch.current;
+							if (event.touches.length === 2 && start) {
+								const pair = touchPair(event.touches);
+								const next = Math.max(minZoom, Math.min(maxZoom, start.zoom * pair.distance / start.distance));
+								const anchor = { ...start.anchor, x: pair.x, y: pair.y };
+								if (next === currentZoom) restoreAnchor(node, anchor);
+								else {
+									pendingAnchor.current = anchor;
+									setZoom(next);
+								}
+							} else if (event.touches.length === 1 && touchPan.current) {
+								const point = event.touches[0];
+								const dx = touchPan.current.x - point.clientX;
+								const dy = touchPan.current.y - point.clientY;
+								if (dx || dy) touchMoved.current = true;
+								node.scrollLeft += dx;
+								node.scrollTop += dy;
+								touchPan.current = { x: point.clientX, y: point.clientY };
+							}
+						}}
+						onTouchEnd={event => {
+							pinch.current = null;
+							touchPan.current = event.touches.length === 1 && enlarged
+								? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+						}}
+						onTouchCancel={() => {
+							pinch.current = null;
+							touchPan.current = null;
+						}}
 						onPointerDown={event => {
+							if (event.pointerType !== "touch") touchMoved.current = false;
 							if (!enlarged || event.pointerType === "touch" || event.button !== 0) return;
 							const node = event.currentTarget;
 							drag.current = { x: event.clientX, y: event.clientY, left: node.scrollLeft, top: node.scrollTop };
@@ -131,7 +212,7 @@ export default function ImageSlot({
 							event.currentTarget.scrollTop = start.top - event.clientY + start.y;
 						}}
 						onLostPointerCapture={() => { drag.current = null; }}
-						onClick={() => { if (zoom === 1) dialog.current?.close(); }}>
+						onClick={() => { if (zoom === 1 && !touchMoved.current) dialog.current?.close(); }}>
 						<div className="preview-image-area">
 							{src && !error && !pending ? <img data-checkerboard={imageStyle ? "" : undefined}
 								style={{ width: imageWidth || undefined, height: "auto" }} draggable={false} src={src} alt="" /> : placeholder}

@@ -188,7 +188,8 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 - [x] **Zoom en el visor de imagen ampliada (fullscreen).** Controles +/−, rueda, desplazamiento, ajuste a pantalla y escala 1:1 para Original y Processed. Restablecer el zoom al cambiar de imagen. En móvil, desplazar la imagen ampliada sin navegar entre fotos.
   - **Verificado en Chromium.** Zoom, rueda, arrastre, ajuste, escala 1:1 y cierre con Escape. Pasaron las cuatro pruebas existentes de transparencia y navegación móvil.
-- [ ] Evaluar zoom táctil con gesto de pellizco dentro del visor.
+- [x] **Zoom táctil con gesto de pellizco dentro del visor.** Ampliar y reducir alrededor del punto medio de los dedos. Permitir el desplazamiento con un dedo mientras la imagen está ampliada y conservar la navegación por swipe al ajustar a pantalla.
+  - **Verificado en Chromium con emulación táctil.** Dos contactos amplían y reducen la imagen, el arrastre conserva la foto seleccionada y Fit recupera la navegación. Pasaron las tres pruebas de mobileWorkspace. Falta comprobar en dispositivos físicos.
 
 - **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
 - **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.

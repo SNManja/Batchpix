@@ -94,3 +94,46 @@ test("Swipes select adjacent photos in the viewer and fullscreen without changin
 	await swipe(-110);
 	assert.equal(await button("thinking.jpeg").getAttribute("aria-pressed"), "true");
 });
+
+test("Fullscreen pinch zooms around the gesture and pans without navigating", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+	page.setDefaultTimeout(12000);
+	const session = await page.context().newCDPSession(page);
+	const touch = (type, touchPoints) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page, ["bridge.png", "capuchin.png", "thinking.jpeg"]);
+	await page.getByRole("button", { name: "Enlarge bridge.png original" }).tap();
+	const dialog = page.locator("dialog[open]");
+	const image = dialog.locator(".preview-canvas img");
+	const canvas = dialog.locator(".preview-canvas");
+	await page.waitForFunction(() => document.querySelector("dialog[open] img")?.getBoundingClientRect().width > 300);
+	const fit = await image.boundingBox();
+	const x = fit.x + fit.width * .65, y = fit.y + fit.height * .5;
+	async function pinch(start, end) {
+		const points = radius => [{ x: x - radius, y, id: 0 }, { x: x + radius, y, id: 1 }];
+		await touch("touchStart", points(start));
+		for (let i = 1; i <= 6; i++)
+			await touch("touchMove", points(start + (end - start) * i / 6));
+		await touch("touchEnd", []);
+	}
+	await pinch(35, 85);
+	await page.waitForFunction(width => document.querySelector("dialog[open] img")?.getBoundingClientRect().width > 2 * width, fit.width);
+	const zoomed = await image.boundingBox();
+	assert.ok(Math.abs(zoomed.x + zoomed.width * .65 - x) < 12);
+	const before = await canvas.evaluate(e => e.scrollLeft);
+	await touch("touchStart", [{ x: 210, y, id: 0 }]);
+	await touch("touchMove", [{ x: 140, y, id: 0 }]);
+	await touch("touchEnd", []);
+	assert.ok(await canvas.evaluate(e => e.scrollLeft) > before + 30);
+	assert.equal(await page.getByRole("button", { name: "bridge.png", exact: true }).getAttribute("aria-pressed"), "true");
+	await pinch(85, 35);
+	await page.waitForFunction(width => Math.abs(document.querySelector("dialog[open] img")?.getBoundingClientRect().width - width) < 8, fit.width);
+	await dialog.getByRole("button", { name: "Fit to screen" }).tap();
+	await touch("touchStart", [{ x: 220, y, id: 0 }]);
+	await touch("touchMove", [{ x: 110, y, id: 0 }]);
+	await touch("touchEnd", []);
+	await dialog.getByText("capuchin.png", { exact: true }).waitFor();
+	assert.ok(await dialog.isVisible());
+});
