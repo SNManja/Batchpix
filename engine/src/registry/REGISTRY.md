@@ -75,9 +75,30 @@ Use the same length in Pixelate and Bayer for aligned blocks on each image.
 The five percentage units use the shorter side (`percentMin`), longer side
 (`percentMax`), width (`percentWidth`), height (`percentHeight`) or diagonal
 (`percentDiagonal`) of the input to that step. A value of 1.5 means 1.5%.
-Converted sizes round to the nearest pixel, with ties up, then clamp to
-1–4096 px for Pixelate and Bayer, 2–256 px for Halftone, or 2–32 px for CRT. Absolute pixel
-inputs must already satisfy the corresponding integer range.
+
+| Parameter | Effective pixels |
+|---|---|
+| Pixelate size and Bayer cell size | 1–4096, nearest integer |
+| Halftone spacing and CRT pitch | 2–256 and 2–32 respectively, nearest integer |
+| Blur, Gaussian Blur, Motion Blur, Unsharp Mask and Bloom size | 1–255, nearest odd integer |
+| Median size | 1–15, nearest odd integer |
+| Gaussian Blur, Unsharp Mask and Bloom sigma | 0.1–100, fractional |
+| Chromatic Aberration amount | −100 to 100, fractional and signed |
+| Convolution stride | Positive integer, nearest pixel |
+
+Ties round up. Relative values are clamped to the pixel limits per image.
+Explicit pixels must already satisfy the limits and oddness constraints.
+Percentages must be positive except for chromatic aberration, where zero
+disables the shift and negative values reverse it. A positive stride of
+2 px changes a 1001 px input edge to 501 px. Downstream steps use 501 px
+when converting percentages. Disabled steps never change dimensions.
+
+Kernel width and sigma can use different units. To keep a similar Gaussian
+profile across resolutions, scale both and allow about three standard
+deviations on each side. The kernel limits still apply on large inputs.
+Vignette radius and softness already use a fraction of the half-diagonal.
+Effect centers are normalized coordinates. These controls retain their
+existing units.
 
 The registry exposes `FilterParameter<LengthValue>` with type `length` and
 `restriction.units`. Keep the unresolved value in prepared plans and use

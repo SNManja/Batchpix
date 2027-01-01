@@ -147,9 +147,9 @@ void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& 
     }
 }
 
-convolutionConfig::convolutionConfig(const filterContext& ctx)
+convolutionConfig::convolutionConfig(const filterContext& ctx, const image<float>& src)
     : scale(ctx.read(parameters::scale)),
       offset(ctx.read(parameters::offset)),
-      stride(ctx.read(parameters::stride)),
+      stride(ctx.resolve(parameters::stride, src)),
       borderStrategy(ctx.read(parameters::border)),
       splitKernelEnabled(ctx.read(parameters::splitKernelEnabled)) {}

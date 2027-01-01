@@ -3,7 +3,7 @@
 #include "registry/parameters.hpp"
 
 void laplacianOfGaussianFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
+    const convolutionConfig config(ctx, src);
     static const Kernel k({
         {0, 0, -1, 0, 0},
         {0, -1, -2, -1, 0},

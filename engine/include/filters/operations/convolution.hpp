@@ -14,7 +14,7 @@ struct convolutionConfig
     bool splitKernelEnabled = true; // Mainly for comparison and testing
 
     convolutionConfig() = default;
-    explicit convolutionConfig(const filterContext& ctx);
+    convolutionConfig(const filterContext& ctx, const image<float>& src);
 };
 
 void applyConvolution(const image<float>& src, image<float>& dst, const Kernel& kernel, const convolutionConfig& config={},

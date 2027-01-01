@@ -25,7 +25,14 @@ function ParameterRow({ param }: { param: Parameter }) {
 				<span className="help-default">Default <code>{JSON.stringify(param.defaultValue)}</code></span>
 			</div>
 			<p>{param.description}</p>
-			{rule.units && <p>Use whole pixels or a positive percentage of the image at this step. Example <code>{JSON.stringify({ value: 1.5, unit: "percentMin" })}</code>. Relative sizes round to the nearest pixel and stay within the pixel limits below. Units {rule.units.join(", ")}.</p>}
+			{rule.units && <p>
+				Use pixels or a percentage of the image entering this step, e.g. <code>{JSON.stringify({ value: 1.5, unit: "percentMin" })}</code>.{" "}
+				{rule.continuous ? "Fractional pixels are supported." : rule.oddOnly ?
+					"Relative sizes round to the nearest odd pixel count, with ties rounded up." :
+					"Relative sizes round to the nearest pixel."}{" "}
+				{rule.min != null && rule.min < 0 ? "Negative values reverse the direction." : "Percentages must be positive."}{" "}
+				The limits below apply in pixels. Units {rule.units.join(", ")}.
+			</p>}
 			{rule.mode !== "none" && (
 				<div className="help-rules">
 					<span>{rule.mode}</span>

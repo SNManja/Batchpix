@@ -21,6 +21,8 @@ export type Rule = {
 	oddOnly?: boolean;
 	allowedValues?: string[];
 	units?: string[];
+	continuous?: boolean;
+	stride?: boolean;
 };
 
 export type Parameter = {

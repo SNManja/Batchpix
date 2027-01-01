@@ -6,7 +6,7 @@
 #include <algorithm>
 
 void medianFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::medianSize);
+    const int size = ctx.resolve(parameters::medianSize, src);
     const auto border = ctx.read(parameters::border);
     const auto sample = getPixelFunction(border);
     const bool filterAlpha = ctx.read(parameters::filterAlpha) && src.hasAlpha();

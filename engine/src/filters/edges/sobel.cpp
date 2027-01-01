@@ -8,7 +8,7 @@
 void sobelOperatorFilter(const image<float>& src, image<float>& dst, const filterContext& cfg) {
     const bool greyscale = cfg.read(parameters::greyscale);
     const bool scharr = cfg.read(parameters::scharr);
-    const convolutionConfig convConfig(cfg);
+    const convolutionConfig convConfig(cfg, src);
     image<float> grey;
     if (greyscale) {
         blackAndWhiteFilter(src, grey, cfg);

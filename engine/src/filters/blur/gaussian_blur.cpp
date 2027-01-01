@@ -3,9 +3,9 @@
 #include "registry/parameters.hpp"
 
 void gaussianBlurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::blurSize);
-    const double sigma = ctx.read(parameters::gaussianSigma);
-    convolutionConfig config(ctx);
+    const int size = ctx.resolve(parameters::blurSize, src);
+    const float sigma = ctx.resolve(parameters::gaussianSigma, src);
+    convolutionConfig config(ctx, src);
     config.blurAlpha = ctx.read(parameters::blurAlpha);
     applyConvolution(src, dst, gaussianKernel(size, sigma), config);
 }

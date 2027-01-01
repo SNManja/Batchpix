@@ -7,8 +7,8 @@
 void bloomFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const float threshold = ctx.read(parameters::bloomThreshold);
     const float amount = ctx.read(parameters::bloomAmount);
-    const int size = ctx.read(parameters::bloomSize);
-    const float sigma = ctx.read(parameters::bloomSigma);
+    const int size = ctx.resolve(parameters::bloomSize, src);
+    const float sigma = ctx.resolve(parameters::bloomSigma, src);
     const bool extend = ctx.read(parameters::extendAlpha) && src.hasAlpha();
     image<float> bright(src.width, src.height);
     applyPointTransform(src, bright, [threshold](const auto& input, auto& output, int x, int y) {

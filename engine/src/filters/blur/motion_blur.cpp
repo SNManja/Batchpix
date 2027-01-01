@@ -4,7 +4,7 @@
 #include <cmath>
 
 void motionblurFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::motionSize);
+    const int size = ctx.resolve(parameters::motionSize, src);
     const double angle = ctx.read(parameters::motionAngle);
     const double radians = angle * std::acos(-1.0) / 180;
     const bool steep = angle > 45 && angle < 135;
@@ -25,7 +25,7 @@ void motionblurFilter(const image<float>& src, image<float>& dst, const filterCo
         add(j, 1 - fraction);
         if (fraction > 0) add(j + 1, fraction);
     }
-    convolutionConfig config(ctx);
+    convolutionConfig config(ctx, src);
     config.blurAlpha = ctx.read(parameters::blurAlpha);
     applyConvolution(src, dst, Kernel(std::move(weights)), config);
 }

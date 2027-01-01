@@ -375,3 +375,35 @@ TEST_CASE("One prepared pipeline resolves block and screen sizes per image and a
         }
     }
 }
+
+TEST_CASE("Relative kernel widths, sampling and fractional offsets match explicit pixels", "[length]") {
+    image<float> src(40, 20);
+    for (int i = 0; i < 800; ++i) {
+        const float v = float(i * 13 % 31) / 30;
+        src.data[i] = {1 - v, v, v / 2};
+    }
+    const auto percent = [](double value) { return json{{"value",value},{"unit","percentMin"}}; };
+    for (const auto* name : {"blur","gaussianBlur","median","motionblur","unsharpMask","bloom"}) {
+        CAPTURE(name);
+        // 4 px is equidistant from 3 and 5, so choose 5. Just below 4 chooses 3.
+        CHECK(filtered(src, name, {{"size",percent(20)}}) == filtered(src, name, {{"size",5}}));
+        CHECK(filtered(src, name, {{"size",percent(19)}}) == filtered(src, name, {{"size",3}}));
+        CHECK_THROWS_AS(filtered(src, name, {{"size",4}}), std::invalid_argument);
+    }
+    for (const auto* name : {"gaussianBlur","unsharpMask","bloom"}) {
+        CAPTURE(name);
+        CHECK(filtered(src, name, {{"sigma",percent(6.25)}}) == filtered(src, name, {{"sigma",1.25}}));
+        CHECK_THROWS_AS(filtered(src, name, {{"sigma",percent(0)}}), std::invalid_argument);
+    }
+    for (const auto* name : {"blur","gaussianBlur","motionblur","emboss","sharpen","lofg","sobel"}) {
+        CAPTURE(name);
+        const auto out = filtered(src, name, {{"stride",percent(10)}});
+        CHECK(out.width == 20);
+        CHECK(out.height == 10);
+        CHECK(out == filtered(src, name, {{"stride",2}}));
+    }
+    for (const double amount : {-1.25, 0., 1.25})
+        CHECK(filtered(src, "chromaticAberration", {{"amount",percent(amount * 5)}}) ==
+              filtered(src, "chromaticAberration", {{"amount",amount}}));
+    CHECK(filtered(src, "median", {{"size",percent(100)}}) == filtered(src, "median", {{"size",15}}));
+}

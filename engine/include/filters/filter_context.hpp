@@ -22,7 +22,7 @@ struct filterContext {
     }
 
     template<typename P>
-    int resolve(const P& parameter, const image<float>& src) const {
+    double resolve(const P& parameter, const image<float>& src) const {
         return parameter.restriction().resolve(read(parameter), Length(src.width, src.height));
     }
 

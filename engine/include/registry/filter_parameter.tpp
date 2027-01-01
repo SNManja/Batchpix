@@ -116,7 +116,7 @@ void validateValue(const nlohmann::json& value, const typename RestrictionTraits
                 issues.push_back({Status::InvalidType, ParamType::Float, path + ".value"});
                 return;
             }
-        } else if (!value.is_number()) {
+        } else if (!value.is_number() || (rule.requiresIntegerToken() && !value.is_number_integer())) {
             issues.push_back({Status::InvalidType, type, path});
             return;
         }

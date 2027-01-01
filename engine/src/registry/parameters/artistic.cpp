@@ -44,17 +44,17 @@ const FilterParameter<float> duotoneAmount(
     "amount", 1, "Blend the two-color map with the input. Use 1 for the full effect.",
     FloatRestriction(RestrictionMode::Strict, 0, 1));
 
-const FilterParameter<float> aberrationAmount(
-    "amount", 4, "Radial red and blue shift in pixels at the corners for a centered image. Negative values swap directions.",
-    FloatRestriction(RestrictionMode::Strict, -100, 100));
+const FilterParameter<LengthValue> aberrationAmount(
+    "amount", {4}, "Radial red and blue shift in pixels at the corners for a centered image. Negative values swap directions.",
+    LengthRestriction(-100, 100, LengthRestriction::Resolution::Continuous));
 
-const FilterParameter<int> bloomSize(
-    "size", 41, "Odd width of the glow window in pixels. Try a width close to six times sigma plus one.",
-    IntRestriction(RestrictionMode::Strict, 1, 255, 2, true));
+const FilterParameter<LengthValue> bloomSize(
+    "size", {41}, "Odd width of the glow window in pixels. Try a width close to six times sigma plus one.",
+    LengthRestriction(1, 255, LengthRestriction::Resolution::Odd));
 
-const FilterParameter<float> bloomSigma(
-    "sigma", 7.f, "Standard deviation in pixels. Larger values spread the glow.",
-    FloatRestriction(RestrictionMode::Strict, 0.1, 100));
+const FilterParameter<LengthValue> bloomSigma(
+    "sigma", {7.f}, "Standard deviation in pixels. Larger values spread the glow.",
+    LengthRestriction(0.1, 100, LengthRestriction::Resolution::Continuous));
 
 const FilterParameter<float> bloomAmount(
     "amount", 2.f, "Strength of the blurred highlight layer. Values above 1 can clip on export.",

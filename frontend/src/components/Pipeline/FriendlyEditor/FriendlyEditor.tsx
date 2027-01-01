@@ -1,6 +1,6 @@
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
-import { LengthContext } from "../../../imageDimensions";
+import { LengthContext, readLength, resolvePixels } from "../../../imageDimensions";
 import { useContext, useImperativeHandle, useState } from "react";
 import { createFilterStep, displayParams, getFilterCategories, type Filter } from "../../../filterRegistry";
 import { OutputSettings, type SettingsProps } from "./OutputSettings";
@@ -123,11 +123,14 @@ export function FriendlyEditor({
 	let size = lengths?.size;
 	const inputs = steps.map(step => {
 		const input = size;
-		const stride = step.params?.stride;
-		if (size && step.enabled !== false && typeof stride === "number" && Number.isInteger(stride) && stride > 1 &&
-			filters.find(f => f.name === step.filter)?.params.some(p => p.name === "stride")) {
-			size = { width: Math.ceil(size.width / stride), height: Math.ceil(size.height / stride) };
-		}
+		if (!size || !lengths || step.enabled === false || step.params?.stride === undefined) return input;
+		const rule = filters.find(f => f.name === step.filter)?.params.find(p => p.restriction.stride)?.restriction;
+		if (!rule) return input;
+		const length = readLength(step.params.stride, rule);
+		if (!length) return input;
+		const scale = lengths.engine.lengthScale(size.width, size.height, length.unit);
+		const { effective: stride } = resolvePixels(length.value * scale, rule);
+		size = { width: Math.ceil(size.width / stride), height: Math.ceil(size.height / stride) };
 		return input;
 	});
 

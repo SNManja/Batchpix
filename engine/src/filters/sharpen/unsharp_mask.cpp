@@ -5,8 +5,8 @@
 #include <cmath>
 
 void unsharpMaskFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int size = ctx.read(parameters::detailSize);
-    const float sigma = ctx.read(parameters::gaussianSigma);
+    const int size = ctx.resolve(parameters::detailSize, src);
+    const float sigma = ctx.resolve(parameters::gaussianSigma, src);
     const float amount = ctx.read(parameters::detailAmount);
     const float threshold = ctx.read(parameters::detailThreshold);
     applyConvolution(src, dst, gaussianKernel(size, sigma));

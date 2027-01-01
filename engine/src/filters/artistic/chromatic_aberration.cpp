@@ -25,7 +25,8 @@ Sample bilinear(const image<float>& src, float x, float y, float pixel<float>::*
 
 void chromaticAberrationFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const RadialFrame frame(src, ctx.read(parameters::effectCenter));
-    const float scale = ctx.read(parameters::aberrationAmount) / frame.halfDiagonal;
+    const float shift = ctx.resolve(parameters::aberrationAmount, src);
+    const float scale = shift / frame.halfDiagonal;
     resizeToMatchSrc(src, dst);
     const bool extend = ctx.read(parameters::extendAlpha) && src.hasAlpha();
     if (extend) dst.allocateAlpha();

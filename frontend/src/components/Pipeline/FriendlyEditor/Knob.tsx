@@ -9,6 +9,7 @@ type Props = {
 	step?: number;
 	// Allow a continuous dial to stop before zero without limiting precise manual input.
 	dialMin?: number;
+	endless?: boolean;
 	onChange: (next: number) => void;
 };
 
@@ -18,10 +19,10 @@ function displayDefault(value: number) {
 	return Math.fround(compact) === value ? compact : value;
 }
 
-export function Knob({ name, value, initial, min, max, step, dialMin = min, onChange }: Props) {
+export function Knob({ name, value, initial, min, max, step, dialMin = min, endless, onChange }: Props) {
 	const [draft, setDraft] = useState<string | null>(null);
 	const drag = useRef<{ x: number; y: number; position: number } | null>(null);
-	const bounded = min != null && max != null && max > min;
+	const bounded = !endless && min != null && max != null && max > min;
 	const unit = step ?? (bounded ? (max - min) / 100 : 0.01);
 	const base = min ?? 0;
 	const clamp = (n: number) => Math.max(dialMin ?? -Infinity, Math.min(max ?? Infinity, n));

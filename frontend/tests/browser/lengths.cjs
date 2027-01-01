@@ -51,13 +51,34 @@ test("Lengths convert, follow the selected image and stride, and persist in nest
 	await editor.click();
 	await page.keyboard.press("ControlOrMeta+a");
 	await page.keyboard.insertText(JSON.stringify({ pipeline: [
-		{ filter: "blur", params: { stride: 2 } },
+		{ filter: "gaussianBlur", params: {
+			stride: { value: 1, unit: "percentWidth" },
+			size: { value: 2, unit: "percentMin" },
+			sigma: { value: 0.625, unit: "percentMin" },
+		} },
 		{ filter: "pixelate", params: { size: { value: 5, unit: "percentMin" } } },
 	]}));
 	await click("Friendly");
-	assert.equal(await control.locator("output").innerText(), "5 px");
-	await page.locator('[title="Disable filter"]').first().click();
-	assert.equal(await control.locator("output").innerText(), "10 px");
+	const blur = page.locator(".friendly-card").first();
+	const pixelSize = page.locator(".friendly-card").nth(1).getByLabel("size in pixels");
+	assert.equal(await blur.getByLabel("size in pixels").innerText(), "5 px");
+	assert.equal(await blur.getByLabel("sigma in pixels").innerText(), "1.25 px");
+	await click("Advanced settings");
+	assert.equal(await blur.getByLabel("stride in pixels").innerText(), "2 px");
+	assert.equal(await pixelSize.innerText(), "5 px");
+	await blur.getByLabel("stride", { exact: true }).fill("2");
+	assert.equal(await pixelSize.innerText(), "3 px");
+	await blur.locator('[title="Disable filter"]').click();
+	assert.equal(await pixelSize.innerText(), "10 px");
+	await add("chromaticAberration");
+	const shift = page.locator(".friendly-card").last();
+	await shift.getByLabel("amount unit").selectOption("percentMin");
+	await shift.getByLabel("amount", { exact: true }).fill("-0.625");
+	assert.equal(await shift.getByLabel("amount in pixels").innerText(), "-1.25 px");
+	await shift.getByLabel("amount unit").selectOption("px");
+	assert.equal(await shift.getByLabel("amount", { exact: true }).inputValue(), "-1.25");
+	await shift.getByLabel("amount unit").selectOption("percentMin");
+	await blur.locator('[title="Enable filter"]').click();
 	await add("threshold");
 	const card = page.locator(".friendly-card").last();
 	const dither = card.getByLabel("Dithering", { exact: true });

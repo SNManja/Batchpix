@@ -3,6 +3,7 @@
 #include "core/length.hpp"
 #include "registry/filter_restrictions.hpp"
 #include <array>
+#include <limits>
 #include <string_view>
 
 inline constexpr std::array lengthUnits{
@@ -16,7 +17,11 @@ inline std::optional<LengthUnit> parseLengthUnit(std::string_view name) {
 }
 
 inline void to_json(nlohmann::json& json, const LengthValue& length) {
-    if (length.unit == LengthUnit::Pixels) json = length.value;
+    if (length.unit == LengthUnit::Pixels) {
+        if (std::trunc(length.value) == length.value && length.value >= std::numeric_limits<int>::min() &&
+            length.value <= std::numeric_limits<int>::max()) json = static_cast<int>(length.value);
+        else json = length.value;
+    }
     else json = {{"value", length.value}, {"unit", lengthUnits.at(static_cast<std::size_t>(length.unit))}};
 }
 
@@ -32,28 +37,45 @@ inline void from_json(const nlohmann::json& json, LengthValue& length) {
 
 class LengthRestriction final : public IRestriction<LengthValue> {
 public:
-    LengthRestriction(int minimum, int maximum) : minimum_(minimum), maximum_(maximum) {
+    enum class Resolution { Whole, Odd, Continuous, Stride };
+
+    LengthRestriction(double minimum, double maximum, Resolution resolution = Resolution::Whole)
+        : minimum_(minimum), maximum_(maximum), resolution_(resolution) {
         if (minimum > maximum) throw std::invalid_argument("Invalid pixel range");
     }
 
     ParamType type() const override { return ParamType::Length; }
     RestrictionMode mode() const override { return RestrictionMode::Strict; }
+    bool continuous() const { return resolution_ == Resolution::Continuous; }
+    // Preserve the original integer JSON contract for kernels and sampling stride.
+    bool requiresIntegerToken() const { return resolution_ == Resolution::Odd || resolution_ == Resolution::Stride; }
+
     bool validate(const LengthValue& length) const override {
-        if (!std::isfinite(length.value)) return false;
-        if (length.unit != LengthUnit::Pixels) return length.value > 0;
-        return length.value >= minimum_ && length.value <= maximum_ && std::trunc(length.value) == length.value;
+        const double n = length.value;
+        if (!std::isfinite(n)) return false;
+        if (length.unit != LengthUnit::Pixels) return minimum_ < 0 || n > 0;
+        if (n < minimum_ || n > maximum_) return false;
+        if (continuous()) return true;
+        return std::trunc(n) == n && (resolution_ != Resolution::Odd || std::fmod(n, 2) != 0);
     }
     bool inSuggestedRange(const LengthValue& length) const override { return validate(length); }
 
-    // A valid percentage may be below one pixel or above a filter's limit for a given image.
-    int resolve(LengthValue value, const Length& converter) const {
-        const double rounded = std::round(converter.toPixels(value));
-        return static_cast<int>(std::clamp(rounded, double(minimum_), double(maximum_)));
+    // Only relative values need snapping. Even pixel counts tie between two odd sizes.
+    double resolve(LengthValue value, const Length& converter) const {
+        const double px = std::clamp(converter.toPixels(value), minimum_, maximum_);
+        if (continuous()) return px;
+        if (resolution_ == Resolution::Odd) return 2 * std::floor(px / 2) + 1;
+        return std::round(px);
     }
 
     nlohmann::json toJson() const override {
-        return {{"mode", toString(mode())}, {"min", minimum_}, {"max", maximum_}, {"units", lengthUnits}};
+        nlohmann::json result = {{"mode", toString(mode())}, {"min", minimum_}, {"max", maximum_}, {"units", lengthUnits}};
+        if (continuous()) result["continuous"] = true;
+        if (resolution_ == Resolution::Stride) result["stride"] = true;
+        if (resolution_ == Resolution::Odd) result["oddOnly"] = true;
+        return result;
     }
 private:
-    int minimum_, maximum_;
+    double minimum_, maximum_;
+    Resolution resolution_;
 };

@@ -30,7 +30,7 @@ test("Built-in photo, document and print presets process through WASM", async t 
 		await card.getByRole("button", { name: "Apply" }).click();
 		await click("Close presets modal");
 		if (relative.has(name)) {
-			const sizes = await page.locator(".length-control").evaluateAll(controls => controls.map(el => [
+			const sizes = await page.locator(".length-control").evaluateAll(controls => controls.filter(el => el.querySelector("select").value !== "px").map(el => [
 				el.querySelector("select").value, Number(el.querySelector("input").value),
 			]));
 			assert.deepEqual(sizes, relative.get(name).map(value => ["percentMin", value]), name);

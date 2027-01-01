@@ -3,7 +3,7 @@
 #include "registry/parameters.hpp"
 
 void sharpenFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const convolutionConfig config(ctx);
+    const convolutionConfig config(ctx, src);
 
     float amountValue = ctx.read(parameters::sharpenAmount);
     //printf("Sharpening with amount: %f\n", amountValue);
