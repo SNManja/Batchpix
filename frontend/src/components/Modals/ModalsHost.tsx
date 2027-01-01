@@ -46,7 +46,7 @@ export function ModalsHost({
 
 	switch (activeModal.type) {
 		case "help":
-			return <HelpModal filters={activeModal.filters} onClose={onClose} showToast={showToast} />;
+			return <HelpModal onAdd={activeModal.onAdd} filters={activeModal.filters} onClose={onClose} showToast={showToast} />;
 		case "clear-images":
 			return (
 				<ClearModal

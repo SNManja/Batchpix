@@ -41,7 +41,7 @@ function ParameterRow({ param }: { param: Parameter }) {
 	);
 }
 
-function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToast }) {
+function FilterCard({ filter, showToast, onAdd }: { filter: Filter } & Actions) {
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(JSON.stringify(createFilterStep(filter), null, 2));
@@ -57,7 +57,10 @@ function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToas
 				<h3>{filter.displayName}</h3>
 				<code>{filter.name}</code>
 				<span className="help-category">{filter.category}</span>
-				<button className="btn btn-secondary" onClick={copy} title="Copy this filter with default values">Copy JSON</button>
+				<div className="help-actions">
+					<button className="btn btn-secondary" onClick={copy} title="Copy this filter with default values">Copy JSON</button>
+					<button className="btn btn-primary" onClick={() => onAdd(filter)}>+ Add to pipeline</button>
+				</div>
 			</div>
 			<p>{filter.description}</p>
 			<h4>{filter.params.length ? "Parameters (" + filter.params.length + ")" : "No parameters"}</h4>
@@ -66,7 +69,7 @@ function FilterCard({ filter, showToast }: { filter: Filter; showToast: ShowToas
 	);
 }
 
-function Reference({ filters, showToast }: { filters: Filter[]; showToast: ShowToast }) {
+function Reference({ filters, showToast, onAdd }: { filters: Filter[] } & Actions) {
 	const [query, setQuery] = useState("");
 	const [category, setCategory] = useState("");
 	const [selected, setSelected] = useState("blur");
@@ -98,7 +101,7 @@ function Reference({ filters, showToast }: { filters: Filter[]; showToast: ShowT
 								onClick={() => setSelected(filter.name)}>{filter.displayName}</button>
 						))}
 					</nav>
-					<FilterCard key={current.name} filter={current} showToast={showToast} />
+					<FilterCard key={current.name} filter={current} onAdd={onAdd} showToast={showToast} />
 				</div>
 			) : (
 				<div className="help-empty">
@@ -110,13 +113,26 @@ function Reference({ filters, showToast }: { filters: Filter[]; showToast: ShowT
 	);
 }
 
+type Actions = { showToast: ShowToast; onAdd: (filter: Filter) => void };
+
 type Props = {
 	filters: Filter[] | null;
 	onClose: () => void;
+	onAdd: (filter: Filter) => boolean;
 	showToast: ShowToast;
 };
 
-export function HelpModal({ filters, onClose, showToast }: Props) {
+export function HelpModal({ filters, onClose, onAdd, showToast }: Props) {
+	const [error, setError] = useState(false);
+	function add(filter: Filter) {
+		if (!onAdd(filter)) {
+			setError(true);
+			return;
+		}
+		onClose();
+		showToast({ type: "success", title: "Added to pipeline", message: filter.displayName });
+	}
+
 	const dialog = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const previous = document.activeElement;
@@ -146,7 +162,8 @@ export function HelpModal({ filters, onClose, showToast }: Props) {
 					<h2 id="help-title">Filter reference</h2>
 					<button className="btn btn-secondary" aria-label="Close help" onClick={onClose}>×</button>
 				</header>
-				{filters ? <Reference filters={filters} showToast={showToast} /> : (
+				{error && <p role="alert">Fix the pipeline array in the JSON editor before adding a filter.</p>}
+				{filters ? <Reference onAdd={add} filters={filters} showToast={showToast} /> : (
 					<div className="help-empty" role="alert">
 						<p>Could not load the filter reference. Close and reopen Help to retry.</p>
 						<button className="btn btn-secondary" onClick={onClose}>Close</button>

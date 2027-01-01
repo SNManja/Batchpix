@@ -246,3 +246,32 @@ test("Clear pipeline keeps images and output settings in both editors", async t 
 		assert.ok(await button("bridge.png").isVisible());
 	}
 });
+
+test("Filter reference appends in both editors and protects unfinished JSON", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(6000);
+	const click = name => page.getByRole("button", { name, exact: true }).click();
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+	await click("+ Add filter");
+	await click("Help");
+	await page.getByLabel("Search filters").fill("invert");
+	await click("+ Add to pipeline");
+	assert.equal(await page.locator(".friendly-card").count(), 2);
+	await click("JSON");
+	await click("Help");
+	await click("+ Add to pipeline");
+	const editor = page.locator(".cm-content");
+	await editor.getByText(/"blur"/).waitFor();
+	assert.deepEqual(JSON.parse(await editor.innerText()).pipeline.map(step => step.filter), ["invert", "invert", "blur"]);
+	await editor.click();
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.insertText('{"pipeline": [');
+	await click("Help");
+	await click("+ Add to pipeline");
+	await page.locator('.help-modal [role="alert"]').waitFor();
+	await click("Close help");
+	assert.equal(await editor.innerText(), '{"pipeline": [');
+});

@@ -179,7 +179,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 					engineStatus={engineStatus}
 					engineError={engineError}
 					editorRef={editorRef}
-					onOpenHelp={() => setActiveModal({ type: "help", filters: getFilterRegistry(engine) })}
+					onOpenHelp={onAdd => setActiveModal({ type: "help", onAdd, filters: getFilterRegistry(engine) })}
 					onOpenPublish={() => setActiveModal({ type: "publish" })}
 				/>
 			</main>

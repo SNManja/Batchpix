@@ -1,6 +1,6 @@
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { createFilterStep, displayParams, getFilterCategories, type Filter } from "../../../filterRegistry";
 import { OutputSettings, type SettingsProps } from "./OutputSettings";
 import type { Step } from "../../../hooks/usePipelineEditor";
@@ -9,6 +9,7 @@ import { useCardReorder } from "./useCardReorder";
 import "./FriendlyEditor.css";
 
 type Props = SettingsProps & {
+	appendRef: React.Ref<(step: Step) => void>;
 	section: "pipeline" | "config";
 	toggleConfig: () => void;
 	filters: Filter[];
@@ -96,7 +97,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 }
 
 export function FriendlyEditor({
-	section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
+	appendRef, section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
 }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
 	const choiceInfo = useEditorTooltip(choice.description);
@@ -116,6 +117,8 @@ export function FriendlyEditor({
 		onChange([...steps.slice(0, index), step, ...steps.slice(index)]);
 		reveal(index);
 	}
+
+	useImperativeHandle(appendRef, () => step => insert(steps.length, step));
 
 	function move(from: number, to: number) {
 		if (to < 0 || to >= steps.length || from === to) return;

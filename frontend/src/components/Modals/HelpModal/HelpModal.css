@@ -30,7 +30,9 @@
 .help-modal header { padding: 14px 18px; }
 .help-modal h2 { margin: 0; font-size: 16px; }
 .help-modal header button { font-size: 20px; width: 34px; padding: 0; }
-.help-line button, .help-default { margin-left: auto; }
+.help-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.help-modal [role="alert"] { margin: 0 18px 12px; }
+.help-line > button, .help-actions, .help-default { margin-left: auto; }
 .help-modal button:active { transform: translateY(1px); }
 .help-tools { padding: 0 18px 14px; }
 .help-tools input, .help-tools select {

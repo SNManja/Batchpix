@@ -8,7 +8,8 @@ import { pipelineError } from "./pipelineValidation";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { EngineModule } from "../../wasm";
 import type { ShowToast } from "../../hooks/useToast";
-import { usePipelineEditor, type EditorHandle } from "../../hooks/usePipelineEditor";
+import { createFilterStep, type Filter } from "../../filterRegistry";
+import { type Step, usePipelineEditor, type EditorHandle } from "../../hooks/usePipelineEditor";
 import { FriendlyEditor } from "./FriendlyEditor/FriendlyEditor";
 import type { EngineStatus } from "../../types.ts";
 
@@ -51,7 +52,7 @@ export type PipelinePanelProps = {
 	engine: EngineModule;
 	showToast: ShowToast;
 	editorRef: React.RefObject<EditorHandle | null>;
-	onOpenHelp: () => void;
+	onOpenHelp: (onAdd: (filter: Filter) => boolean) => void;
 	onOpenPublish: () => void;
 };
 
@@ -71,7 +72,7 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, revision, friendly, clearSteps, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
+	const { text, setText, revision, friendly, appendStep, clearSteps, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
 	const advanced = !friendly;
 	const [section, setSection] = useState<"pipeline" | "config">("pipeline");
 	const toggleSection = () => setSection(current => current === "pipeline" ? "config" : "pipeline");
@@ -84,6 +85,16 @@ export default function PipelinePanel({
 	const saveStatus = useEditorPersistence(initialEditor, text, advanced, live, mode);
 	const selection = mode === "preview" ? selectedId : undefined;
 	const handled = useRef({ text, selection });
+
+	const appendRef = useRef<((step: Step) => void) | null>(null);
+
+	function addFromReference(filter: Filter) {
+		const step = createFilterStep(filter);
+		if (!appendRef.current) return appendStep(step);
+		setSection("pipeline");
+		appendRef.current(step);
+		return true;
+	}
 
 	function clearPipeline() {
 		if (!clearSteps || !window.confirm("Remove all filters from the pipeline? Images and output settings will be kept.")) return;
@@ -257,7 +268,7 @@ export default function PipelinePanel({
 						<button
 							className="btn pipeline-tool"
 							title="Filter reference"
-							onClick={onOpenHelp}
+							onClick={() => onOpenHelp(addFromReference)}
 							aria-label="Help"
 						>
 							<svg viewBox="0 0 20 20" aria-hidden="true">
@@ -278,7 +289,7 @@ export default function PipelinePanel({
 					}
 				>
 					{friendly ? (
-						<FriendlyEditor key={revision} {...friendly} section={section}
+						<FriendlyEditor appendRef={appendRef} key={revision} {...friendly} section={section}
 							toggleConfig={toggleSection} />
 					) : (
 						<PipelineEditor jsonError={text.trim() ? error : null} value={text} onChange={setText} />

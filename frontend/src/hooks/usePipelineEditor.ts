@@ -39,6 +39,7 @@ function parseDocument(text: string): Document {
 }
 
 function readSteps(text: string): Document | null {
+	if (!text.trim()) return { pipeline: [] };
 	try {
 		const doc = JSON.parse(text);
 		return Array.isArray(doc?.pipeline) ? doc : null;
@@ -104,7 +105,15 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 	}, [resetFormat, doc, showToast]);
 	return {
 		text, setText, revision,
-		clearSteps: source?.pipeline.length ? () => JSON.stringify({ ...source, pipeline: [] }, null, 2) : null,
+		appendStep: (step: Step) => {
+			if (!source) return false;
+			setText(JSON.stringify({ ...source, pipeline: [...source.pipeline, step] }, null, 2));
+			return true;
+		},
+		clearSteps: source?.pipeline.length ? () => {
+			setRevision(n => n + 1);
+			return JSON.stringify({ ...source, pipeline: [] }, null, 2);
+		} : null,
 		setAdvanced: (advanced: boolean) => advanced ? setFilters(null) : openFriendly(text),
 		friendly: filters && doc ? {
 			filters,
