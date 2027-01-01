@@ -80,7 +80,7 @@ export async function readFolder(options: FolderOptions, memfs: MemfsAccessor, {
 		items.push({ ...item, id: path, name: unique + item.name.slice(dot), original: handle });
 	}
 	if (!items.length && !restoring)
-		throw new Error("No supported images found. Choose a folder with PNG, JPEG or PPM files.");
+		throw new Error("No supported images found. Choose a folder with PNG, JPEG, BMP, TGA, PGM or PPM files.");
 	return items;
 }
 

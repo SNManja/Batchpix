@@ -73,7 +73,7 @@ JSON pipeline format:
   },
   "output_prefix": (string),
   "output_suffix": (string),
-  "output_extension": (string) <= "auto" | "jpg" | "jpeg" | "png" | "ppm"
+  "output_extension": (string) <= "auto" | "jpg" | "jpeg" | "jpe" | "jfif" | "png" | "ppm" | "pgm" | "bmp" | "tga"
 }
 
 Notes:

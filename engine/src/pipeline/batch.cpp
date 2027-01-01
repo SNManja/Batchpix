@@ -1,3 +1,4 @@
+#include "io/formats.hpp"
 #include "pipeline/batch.hpp"
 #include <chrono>
 #include <dirent.h>
@@ -40,8 +41,7 @@ double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::s
     while ((dirEntry = readdir(directory)) != NULL) {
         if (dirEntry->d_type == DT_REG) {
             std::string fileName = dirEntry->d_name;
-            std::string ext = fileName.substr(fileName.find_last_of(".") + 1);
-            if (ext == "ppm" || ext == "jpg" || ext == "jpeg" || ext == "png") {
+            if (supportedImageExtension(imageExtension(fileName))) {
                 imgQueue.push_back(fileName);
             }
         }

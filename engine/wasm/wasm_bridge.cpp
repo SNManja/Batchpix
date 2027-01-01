@@ -1,3 +1,4 @@
+#include "stb_image.h"
 #include <emscripten.h>
 #include <emscripten/bind.h>
 #include <emscripten/proxying.h>
@@ -79,6 +80,20 @@ void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val 
 }
 
 EMSCRIPTEN_BINDINGS(batchpix) {
+    // Decode browser-unsupported formats without touching the batch filesystem.
+    emscripten::function("decodePreview", +[](const std::string& bytes) {
+        int w, h, channels;
+        std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
+            stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), bytes.size(),
+                                  &w, &h, &channels, 4), stbi_image_free);
+        if (!pixels) return val::null();
+        auto result = val::object();
+        result.set("width", w);
+        result.set("height", h);
+        auto view = emscripten::typed_memory_view(size_t(w) * h * 4, pixels.get());
+        result.set("rgba", val::global("Uint8ClampedArray").new_(view));
+        return result;
+    });
     emscripten::function("lengthScale", +[](int width, int height, const std::string& unit) {
         return Length(width, height).scale(parseLengthUnit(unit).value());
     });

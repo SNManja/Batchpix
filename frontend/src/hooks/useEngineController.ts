@@ -105,7 +105,7 @@ export function useEngineController(
 				showToast({
 					type: "warning",
 					title: unsupported.length === 1 ? "Unsupported file skipped" : `${unsupported.length} unsupported files skipped`,
-					message: `${unsupported.slice(0, 3).join(", ")}${unsupported.length > 3 ? "…" : ""}. Use PNG, JPEG or PPM.`,
+					message: `${unsupported.slice(0, 3).join(", ")}${unsupported.length > 3 ? "…" : ""}. Use PNG, JPEG, BMP, TGA, PGM or PPM.`,
 				});
 			}
 			if (duplicates.length) {

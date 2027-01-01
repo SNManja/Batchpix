@@ -15,6 +15,7 @@ import { fetchMe } from "./api/user";
 import { checkBackendHealth, checkDatabaseHealth } from "./api/health";
 import "./App.css";
 import WorkspaceDivider from "./components/WorkspaceDivider";
+import { PreviewEngine } from "./hooks/useImagePreview";
 import ImagePanel from "./components/Images/ImagePanel";
 import { ModalsHost } from "./components/Modals/ModalsHost";
 import type { ActiveModal } from "./components/Modals/types";
@@ -125,6 +126,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 				onLogout={handleLogout}
 				onOpenPresets={() => setActiveModal({ type: "presets" })}
 			/>
+			<PreviewEngine.Provider value={engine}>
 			<main className="workspace">
 				<ReportOriginalSize.Provider value={size => { if (selected) setDimensions({ source: selected.original, size }); }}>
 					<ImagePanel
@@ -189,6 +191,7 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 					/>
 				</LengthContext.Provider>
 			</main>
+			</PreviewEngine.Provider>
 
 			<ToastStack {...stack} />
 			{reconnect && restoreModalOpen && <RestoreSessionModal

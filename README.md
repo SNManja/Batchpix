@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 28 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 28 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG, BMP, TGA, binary PGM and PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
 
 The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
@@ -57,7 +57,7 @@ The [live demo](https://snmanja.github.io/Batchpix/) and the full application sh
 | Local workspace recovery | With browser storage and file permissions | With browser storage and file permissions |
 | ZIP export | Requires a file save picker | Requires a file save picker |
 | Local folder and folder export | Requires a directory picker | Requires a directory picker |
-| PNG, JPEG and binary PPM (P6) previews | Yes | Yes |
+| PNG, JPEG, BMP, TGA, binary PGM (P5) and PPM (P6) previews | Yes | Yes |
 | Built-in presets | 8 | 8 |
 | Google sign-in, personal and community presets | Unavailable | Available with the API |
 | Local requirements | Node.js 22.12+ and npm | Node.js 22.12+, npm and Docker Compose |
@@ -231,12 +231,12 @@ Switch between the 21 species to see the same expression, accessories and colors
 
 ### Batch format conversion
 
-Convert a mixed batch of PNG, JPEG and binary PPM (P6) images **with or without filters**. For example, choosing PNG converts `mountain.jpg` and `gato.ppm` to `mountain.png` and `gato.png` in one run.
+Convert a mixed batch of PNG, JPEG, BMP, TGA, binary PGM (P5) and PPM (P6) images **with or without filters**. For example, choosing PNG converts `mountain.jpg` and `gato.ppm` to `mountain.png` and `gato.png` in one run.
 
 **Friendly**
 
 1. Load your images and leave the filter list empty.
-2. Choose `.png`, `.jpg` or `.ppm` under **Output format**.
+2. Choose `.png`, `.jpg`, `.jpeg`, `.jpe`, `.jfif`, `.bmp`, `.tga`, `.pgm` or `.ppm` under **Output format**.
 3. Click **Process**. In **Upload files**, choose a [download method](#download-and-export). In **Local folder**, open the output directory to see the results.
 
 **JSON and CLI**
@@ -250,7 +250,7 @@ Paste this example into **JSON** or save it as `pipeline.json` for the [native C
 }
 ```
 
-An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jpeg` or `ppm`, without a leading dot. With one or more filters, you can also use `auto` or omit `output_extension` to keep each image’s original format.
+An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jpeg`, `jpe`, `jfif`, `bmp`, `tga`, `pgm` or `ppm`, without a leading dot. With one or more filters, you can also use `auto` or omit `output_extension` to keep each image’s original format.
 
 > [!NOTE]
 > If **Output format** is locked to **Auto**, check for files such as `photo.jpg` and `photo.png`. Converting both to PNG would produce two files named `photo.png`. Remove one or give it a different base name before uploading it again. The CLI and JSON editor also reject conversions that would overwrite another result.
@@ -397,7 +397,9 @@ The [thread scaling paper](benchmarks/threads/batchpix-thread-scaling.pdf) compa
 
 The engine loads 8-bit RGB inputs into floating-point channels using a gamma of 2.2 to approximate linear light. Keeping intermediate results in `image<float>` avoids rounding back to 8 bits after each filter. On export, the engine applies the inverse gamma, clamps the channels to `[0, 1]` and converts them to 8-bit values.
 
-PNG output preserves 8-bit transparency. **Config → Background color** sets the fill for JPEG and PPM. The optional JSON field `background_color` takes three linear RGB values from 0 to 1 and defaults to white (`[1, 1, 1]`). The engine composites in linear light before output gamma.
+JPEG input and output support `.jpg`, `.jpeg`, `.jfif` and `.jpe`. Auto retains the extension. All four options use the same JPEG encoder and differ only in filename extension. PGM export writes 8-bit grayscale using rounded 0.299 R + 0.587 G + 0.114 B on gamma-encoded channels.
+
+PNG and TGA output preserve 8-bit transparency. **Config → Background color** sets the fill for JPEG, BMP, PGM and PPM. The optional JSON field `background_color` takes three linear RGB values from 0 to 1 and defaults to white (`[1, 1, 1]`). The engine composites in linear light before output gamma.
 
 Flip moves opacity with the image. Convolutions with stride sample opacity at the kernel center. Nine filters offer [transparency controls](docs/filters/README.md#transparency) for soft edges, pixelated silhouettes, glow, color fringes and edge detection. Select the raw mode in Analysis to include hidden RGB.
 
@@ -540,7 +542,7 @@ sequenceDiagram
 
 The [workspace coordinator](frontend/src/features/workspace/WorkspaceCoordinator.ts) uses Web Locks for exclusive autosave and BroadcastChannel to request a transfer. The editor waits 500 ms after edits before saving. This delay is independent of automatic processing.
 
-[runPreview](frontend/src/engine/PreviewScheduler.ts) uses the same engine as the batch scheduler and skips statistics. [usePreviewController](frontend/src/hooks/usePreviewController.ts) cancels obsolete work and releases temporary storage. [useImagePreview](frontend/src/hooks/useImagePreview.ts) creates display URLs only for the selected original and result. Switching images releases those URLs. PPM display uses a temporary PNG while exports keep the original output bytes.
+[runPreview](frontend/src/engine/PreviewScheduler.ts) uses the same engine as the batch scheduler and skips statistics. [usePreviewController](frontend/src/hooks/usePreviewController.ts) cancels obsolete work and releases temporary storage. [useImagePreview](frontend/src/hooks/useImagePreview.ts) creates display URLs only for the selected original and result. Switching images releases those URLs. PPM, PGM and TGA display uses a temporary PNG while exports keep the original output bytes.
 
 ### Streaming export
 

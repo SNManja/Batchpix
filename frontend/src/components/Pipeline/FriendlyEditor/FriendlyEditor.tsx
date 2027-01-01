@@ -1,3 +1,4 @@
+import { formatGroups } from "../../../imageFormats";
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
 import { LengthContext, readLength, resolvePixels } from "../../../imageDimensions";
@@ -228,8 +229,14 @@ export function FriendlyEditor({
 						aria-describedby={potentialNameConflict ? "format-conflict" : undefined}
 						onChange={event => onFormatChange(event.target.value)}>
 						<option value="auto">Auto (original format)</option>
-						{formats.map(ext => ext === "jpeg" && formats.includes("jpg") && format !== "jpeg"
-							? null : <option key={ext} value={ext}>.{ext}</option>)}
+						{Object.entries(formatGroups).map(([label, extensions]) => {
+							const supported = extensions.filter(ext => formats.includes(ext));
+							return supported.length > 0 && (
+								<optgroup key={label} label={label}>
+									{supported.map(ext => <option key={ext} value={ext}>.{ext}</option>)}
+								</optgroup>
+							);
+						})}
 					</select>
 				</label>
 				{potentialNameConflict && (

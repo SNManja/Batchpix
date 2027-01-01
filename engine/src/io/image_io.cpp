@@ -1,3 +1,4 @@
+#include "io/formats.hpp"
 #include "io/image_io.hpp"
 #include "core/compositing.hpp"
 #include "orientation.hpp"
@@ -28,9 +29,8 @@ struct Output {
 }
 
 void write_image(const image<float>& img, std::string output_path, pixel<float> background) {
-    const auto dot = output_path.find_last_of('.');
-    const auto ext = dot == std::string::npos ? "" : output_path.substr(dot + 1);
-    if (ext != "ppm" && ext != "jpg" && ext != "jpeg" && ext != "png")
+    const auto ext = imageExtension(output_path);
+    if (!supportedImageExtension(ext))
         throw std::runtime_error("Unsupported output format: " + output_path);
 
     const int width = img.width, height = img.height;
@@ -40,8 +40,10 @@ void write_image(const image<float>& img, std::string output_path, pixel<float> 
     if (img.hasAlpha() && img.alpha().size() != img.data.size())
         throw std::runtime_error("Invalid alpha dimensions: " + output_path);
 
-    const bool rgba = img.hasAlpha() && ext == "png";
-    const int channels = rgba ? 4 : 3;
+    const bool rgba = img.hasAlpha() && (ext == "png" || ext == "tga");
+    if (ext == "tga" && (width > 65535 || height > 65535))
+        throw std::runtime_error("TGA dimensions exceed 65535 pixels");
+    const int channels = ext == "pgm" ? 1 : (rgba ? 4 : 3);
     std::vector<unsigned char> pixels(img.data.size() * channels);
     for (size_t i = 0; i < img.data.size(); ++i) {
         auto rgb = img.data[i];
@@ -52,6 +54,10 @@ void write_image(const image<float>& img, std::string output_path, pixel<float> 
         applyGamma(rgb, kPerceptualGamma);
         const pixel<unsigned char> encoded = rgb;
         auto* out = pixels.data() + i * channels;
+        if (channels == 1) {
+            out[0] = (299 * encoded.r + 587 * encoded.g + 114 * encoded.b + 500) / 1000;
+            continue;
+        }
         out[0] = encoded.r;
         out[1] = encoded.g;
         out[2] = encoded.b;
@@ -62,9 +68,13 @@ void write_image(const image<float>& img, std::string output_path, pixel<float> 
 
     Output output{file.get()};
     bool encoded = true;
-    if (ext == "ppm") {
-        output.ok = fprintf(file.get(), "P6\n%d %d\n255\n", width, height) > 0 &&
+    if (ext == "ppm" || ext == "pgm") {
+        output.ok = fprintf(file.get(), "P%d\n%d %d\n255\n", channels == 1 ? 5 : 6, width, height) > 0 &&
             fwrite(pixels.data(), 1, pixels.size(), file.get()) == pixels.size();
+    } else if (ext == "bmp") {
+        encoded = stbi_write_bmp_to_func(Output::write, &output, width, height, channels, pixels.data());
+    } else if (ext == "tga") {
+        encoded = stbi_write_tga_to_func(Output::write, &output, width, height, channels, pixels.data());
     } else if (ext == "png") {
         encoded = stbi_write_png_to_func(Output::write, &output, width, height, channels, pixels.data(), 0);
     } else {

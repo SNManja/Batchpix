@@ -251,7 +251,7 @@ export default function ImagePanel({
 						<strong>{source.folderMode ? "Choose folders" : "Choose images"}</strong>
 						<span>{source.folderMode
 							? source.folder ? "No images in this batch" : "Select input and output folders to start"
-							: mobile ? "JPG, PNG or PPM" : "or drop JPG, PNG or PPM files here"}</span>
+							: mobile ? "JPG, PNG, BMP, TGA, PGM or PPM" : "or drop JPG, PNG, BMP, TGA, PGM or PPM files here"}</span>
 					</button>
 				)}
 			</div>

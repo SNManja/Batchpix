@@ -1,5 +1,6 @@
 #include "io/analysis_export.hpp"
 #include "io/image_io.hpp"
+#include "pipeline/batch.hpp"
 #include "pipeline/pipeline.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
@@ -25,7 +26,7 @@ TEST_CASE("Image output reports invalid paths, formats and full devices", "[io]"
         REQUIRE_THROWS_AS(write_image(img, path.string()), std::runtime_error);
         CHECK(fs::file_size(path) == 4);
     }
-    for (const auto name : {"out.ppm", "out.png", "out.jpg", "out.jpeg"}) {
+    for (const auto name : {"out.ppm", "out.png", "out.jpg", "out.jpeg", "out.jpe", "out.jfif", "out.bmp", "out.tga", "out.pgm"}) {
         CAPTURE(name);
         REQUIRE_THROWS_AS(write_image(img, (dir / "missing" / name).string()), std::runtime_error);
 #ifdef __linux__
@@ -66,4 +67,50 @@ TEST_CASE("Histogram plots keep their shape for concentrated multi-megapixel ima
     bins[180] = 8000000;
     graphicHistogram(bins, path);
     REQUIRE(read_image(path) == reference);
+}
+
+TEST_CASE("Mixed batch decodes JPEG aliases, BMP, TGA and binary PGM", "[io]") {
+    const auto dir = fs::path(TEST_OUTPUT) / "mixed_formats";
+    const auto input = dir / "in";
+    const auto output = dir / "out";
+    fs::create_directories(input);
+    fs::create_directories(output);
+    image<float> img(3, 1);
+    img.data = {{1,0,0}, {0,1,0}, {0,0,1}};
+    write_image(img, (input / "gray.PGM").string());
+    std::ifstream pgm(input / "gray.PGM", std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(pgm)), {});
+    CHECK(bytes == "P5\n3 1\n255\n\x4c\x96\x1d");
+    write_image(img, (input / "color.bmp").string());
+    CHECK(read_image((input / "color.bmp").string()) == img);
+    img.allocateAlpha();
+    img.setAlpha(1, 0.f);
+    write_image(img, (input / "alpha.tga").string());
+    CHECK(read_image((input / "alpha.tga").string()).alphaAt(1) == 0.f);
+    write_image(img, (input / "photo.JFIF").string());
+    write_image(img, (input / "photo.jpe").string());
+    std::ofstream(dir / "recipe.json") << R"({"pipeline":[{"filter":"invert"}]})";
+    batchPipelineViaJson(input.string(), output.string(), (dir / "recipe.json").string());
+    for (const auto name : {"gray.PGM", "color.bmp", "alpha.tga", "photo.JFIF", "photo.jpe"}) {
+        CAPTURE(name);
+        CHECK(read_image((output / name).string()).width == 3);
+    }
+}
+
+TEST_CASE("All explicit JPEG extensions produce identical encoded bytes", "[io]") {
+    const auto dir = fs::path(TEST_OUTPUT) / "jpeg_extensions";
+    fs::create_directories(dir);
+    std::ofstream(dir / "sample.ppm", std::ios::binary) << "P6\n2 1\n255\nabcdef";
+    std::string reference;
+    for (const std::string ext : {"jpg", "jpeg", "jpe", "jfif"}) {
+        CAPTURE(ext);
+        const Pipeline pipeline(json{{"pipeline", json::array()}, {"output_extension", ext}});
+        REQUIRE(pipeline.outputName("sample.ppm") == "sample." + ext);
+        processSingleImage("sample.ppm", dir.string(), dir.string(), pipeline);
+        std::ifstream file(dir / ("sample." + ext), std::ios::binary);
+        const std::string bytes((std::istreambuf_iterator<char>(file)), {});
+        REQUIRE(bytes.substr(6, 4) == "JFIF");
+        if (ext == "jpg") reference = bytes;
+        CHECK(bytes == reference);
+    }
 }

@@ -76,7 +76,7 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				</div>
 				{background !== undefined && !validColor &&
 					<p role="alert">Use three linear RGB values from 0 to 1, or reset to white.</p>}
-				<p>JPEG and PPM fill transparent areas with this color. PNG keeps transparency.</p>
+				<p>PNG and TGA keep transparency. Other formats fill transparent areas with this color.</p>
 			</fieldset>
 			<fieldset>
 				<legend>{schema.title}</legend>

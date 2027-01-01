@@ -36,7 +36,7 @@ export const zipExporter: Exporter = {
 				const file = await handle.getFile();
 				signal.throwIfAborted();
 				await zip.add(path, file.stream(), {
-					level: /\.(png|jpe?g)$/i.test(path) ? 0 : 6,
+					level: /\.(png|jpe?g|jfif|jpe)$/i.test(path) ? 0 : 6,
 					signal,
 				});
 				onProgress(++completed);

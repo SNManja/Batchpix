@@ -14,7 +14,14 @@ export function getOutputFormats(engine: EngineModule): readonly string[] {
 	return formats;
 }
 
-export const imageExtensions = [".jpg", ".jpeg", ".png", ".ppm"];
+export const formatGroups = {
+	JPEG: ["jpg", "jpeg", "jpe", "jfif"],
+	PNG: ["png"],
+	Bitmap: ["bmp", "tga"],
+	Netpbm: ["ppm", "pgm"],
+};
+
+export const imageExtensions = Object.values(formatGroups).flat().map(ext => "." + ext);
 
 // A fixed output format replaces only the last extension, preserving case.
 export function hasPotentialNameConflict(images: readonly { name: string }[]): boolean {

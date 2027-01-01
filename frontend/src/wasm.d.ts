@@ -13,6 +13,7 @@ interface PipelineHandle {
 }
 
 export interface EngineModule {
+	decodePreview(bytes: Uint8Array): { width: number; height: number; rgba: Uint8ClampedArray<ArrayBuffer> } | null;
 	lengthScale(width: number, height: number, unit: string): number;
 	createPipeline(document: string, names: string[]):
 		| { error: string }

@@ -142,7 +142,7 @@ Si el navegador supera la verificación, [initEngine](frontend/src/engineInitial
 | [MemfsAccessor](frontend/src/memfs/MemfsAccessor.ts) | Encapsula el acceso a `engine.FS` y entrega las salidas temporales una por una. |
 | [OutputStorage](frontend/src/storage/OutputStorage.ts) | Escribe archivos privados, conserva sus identificadores, elimina resultados y expone rutas y referencias para exportar. |
 | [workspace](frontend/src/storage/workspace.ts) | Crea carpetas de sesión en OPFS y protege las sesiones activas de otras pestañas mediante Web Locks. |
-| [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM y administra la URL temporal de cada vista. |
+| [useImagePreview](frontend/src/hooks/useImagePreview.ts) | Resuelve la fuente seleccionada, convierte PPM, PGM y TGA y administra la URL temporal de cada vista. |
 | [ImagePanel](frontend/src/components/Images/ImagePanel.tsx) | Gestiona la selección de archivos, la descarga y la comparación del original con el resultado. |
 | [PipelinePanel](frontend/src/components/Pipeline/PipelinePanel.tsx) | Alterna entre User friendly y Advanced, valida el documento al procesar y abre Help y Publish. |
 | [ModalsHost](frontend/src/components/Modals/ModalsHost.tsx) | Abre la referencia de filtros, la biblioteca de presets, la publicación o la confirmación de limpieza. El alta de nombre de usuario se controla desde App. |
@@ -190,7 +190,7 @@ La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contien
 
 La conversión usa la misma lectura RGB en coma flotante y la misma escritura que los filtros. Una recodificación puede cambiar los valores RGB. La lectura separa la opacidad de 8 bits en un plano float opcional, sin gamma y con la misma orientación que el RGB. El color se almacena sin premultiplicar. La primera muestra no opaca reserva el plano inicializado a unos.
 
-`Pipeline::apply` mueve el plano al destino si el filtro no escribió uno y las dimensiones coinciden. Flip mueve RGB y alpha con las mismas coordenadas. Con stride, el destino toma la opacidad del centro muestreado salvo que se active `blurAlpha`. PNG escribe RGBA cuando hay plano. JPEG y PPM componen sobre `background_color` en luz lineal antes de la gamma de salida. Analysis usa `weighted` por defecto. `visible` descarta los píxeles invisibles, `raw` conserva todos los RGB y `composite` comparte la composición en luz lineal con el exportador. Alpha se mide siempre antes de componer. Los histogramas acumulan frecuencias en double. Sin peso efectivo, el resumen de color es null.
+`Pipeline::apply` mueve el plano al destino si el filtro no escribió uno y las dimensiones coinciden. Flip mueve RGB y alpha con las mismas coordenadas. Con stride, el destino toma la opacidad del centro muestreado salvo que se active `blurAlpha`. PNG y TGA escriben RGBA cuando hay plano. JPEG, BMP, PGM y PPM componen sobre `background_color` en luz lineal antes de la gamma de salida. Analysis usa `weighted` por defecto. `visible` descarta los píxeles invisibles, `raw` conserva todos los RGB y `composite` comparte la composición en luz lineal con el exportador. Alpha se mide siempre antes de componer. Los histogramas acumulan frecuencias en double. Sin peso efectivo, el resumen de color es null.
 
 Los [controles de transparencia](docs/filters/README.md#transparency) son booleanos del registro, todos desactivados por defecto. Los kernels positivos ponderan el color por opacidad. En la ruta separable se normaliza la cobertura de cada pasada por la suma de sus pesos y se conserva la ganancia RGB. Los kernels con signo sustituyen la fracción invisible del vecino por el color del centro. Sobel combina las magnitudes de color y opacidad por máximo. LoG conserva el signo de la respuesta más fuerte antes del offset.
 
@@ -318,7 +318,7 @@ La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Co
 
 | Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
 |---|---|---|
-| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG y JPEG. |
+| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG, BMP y JPEG. |
 | Resultado disponible | `FileSystemFileHandle` | Obtiene el archivo de OPFS mediante `getFile()`. |
 
 [ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
@@ -353,7 +353,7 @@ Al copiar, cada archivo se lee con `File.stream()`. La escritura se cierra despu
 
 Al elegir .zip, [zipExporter](frontend/src/export/ZipExporter.ts) vuelve a comprobar la API y abre `showSaveFilePicker` durante el clic. Cerrar el selector cancela la operación sin mostrar un error.
 
-zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
+zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM, PGM, BMP, TGA y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
 
 El contador incluye estadísticas. Cancel interrumpe la exportación antes del cierre final. El controlador bloquea cambios al lote durante la escritura. El exportador cierra el destino después de completar el directorio central y solicita abortar la escritura ante error o cancelación. Las pruebas sustituyen el selector por un destino OPFS real y verifican el ZIP con JSZip.
 
@@ -375,7 +375,9 @@ classDiagram
 
 El [plan de exportación a carpeta](docs/exportacion-a-carpeta.md) detalla los escenarios de prueba y las decisiones ante conflictos.
 
-### Archivos PPM y vistas previas
+### Formatos de imagen y vistas previas
+
+JPEG admite tanto para entrada como para salida las extensiones `.jpg`, `.jpeg`, `.jpe` y `.jfif`. El modo automático conserva la extensión. Para TGA y PGM binario (P5), `decodePreview` decodifica los bytes con stb_image en WASM sin usar las carpetas del lote. El visor convierte el resultado RGBA en un PNG temporal. La exportación PGM guarda gris de 8 bits.
 
 El selector de archivos y `MemfsAccessor` comparten las extensiones de [imageFormats.ts](frontend/src/imageFormats.ts). Los PPM incluidos en el motor y los que se cargan desde el dispositivo tienen una entrada en la lista. El motor lee los bytes P6 desde MEMFS y el ZIP conserva el formato de salida solicitado.
 
