@@ -218,3 +218,31 @@ test("Only one tab autosaves, takeover preserves the old tab and closing never p
 	await first.locator(".cm-content").waitFor();
 	assert.equal(await first.locator(".cm-content").innerText(), "old tab draft");
 });
+
+test("Clear pipeline keeps images and output settings in both editors", async t => {
+	const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+	t.after(() => browser.close());
+	const page = await browser.newPage();
+	page.setDefaultTimeout(6000);
+	const button = name => page.getByRole("button", { name, exact: true });
+	const clear = button("Clear pipeline");
+	await page.goto(process.env.BATCHPIX_URL || "http://localhost:5173/");
+	await loadImages(page);
+	await page.locator(".friendly-output select").selectOption({ label: ".jpg" });
+	for (const mode of ["Friendly", "JSON"]) {
+		assert.ok(await clear.isDisabled());
+		await page.getByLabel("Filter", { exact: true }).selectOption("invert");
+		await button("+ Add filter").click();
+		await button(mode).click();
+		page.once("dialog", dialog => dialog.dismiss());
+		await clear.click();
+		assert.ok(await clear.isEnabled());
+		page.once("dialog", dialog => dialog.accept());
+		await clear.click();
+		await button("Friendly").click();
+		assert.ok(await clear.isDisabled());
+		assert.equal(await page.locator(".friendly-card").count(), 0);
+		assert.equal(await page.locator(".friendly-output option:checked").innerText(), ".jpg");
+		assert.ok(await button("bridge.png").isVisible());
+	}
+});

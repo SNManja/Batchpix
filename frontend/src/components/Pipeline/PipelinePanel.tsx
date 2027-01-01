@@ -71,7 +71,7 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, revision, friendly, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
+	const { text, setText, revision, friendly, clearSteps, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
 	const advanced = !friendly;
 	const [section, setSection] = useState<"pipeline" | "config">("pipeline");
 	const toggleSection = () => setSection(current => current === "pipeline" ? "config" : "pipeline");
@@ -84,6 +84,14 @@ export default function PipelinePanel({
 	const saveStatus = useEditorPersistence(initialEditor, text, advanced, live, mode);
 	const selection = mode === "preview" ? selectedId : undefined;
 	const handled = useRef({ text, selection });
+
+	function clearPipeline() {
+		if (!clearSteps || !window.confirm("Remove all filters from the pipeline? Images and output settings will be kept.")) return;
+		const cleared = clearSteps();
+		handled.current = { text: cleared, selection };
+		setText(cleared);
+		setSection("pipeline");
+	}
 	const hasImages = imageCount > 0;
 	const [timing, setTiming] = useState({ imageCount, slow: 0, ms: 0, dismissed: false });
 	const session = useRef(0);
@@ -235,7 +243,19 @@ export default function PipelinePanel({
 					</div>
 					<>
 						<button
-							className="btn help-tool"
+							type="button"
+							className="btn pipeline-tool"
+							title="Clear pipeline"
+							aria-label="Clear pipeline"
+							disabled={!clearSteps || busy}
+							onClick={clearPipeline}
+						>
+							<svg viewBox="0 0 20 20" aria-hidden="true">
+								<path d="M18 2l-7 7M9 7l4 4-2 2-4-4zM7 9c-1 3-3 4-6 5 3 3 7 4 11 4l-1-5M7 16l1-2" />
+							</svg>
+						</button>
+						<button
+							className="btn pipeline-tool"
 							title="Filter reference"
 							onClick={onOpenHelp}
 							aria-label="Help"

@@ -1,5 +1,5 @@
 .header-actions .header-tool,
-#pipeline-panel .panel-toolbar .help-tool {
+#pipeline-panel .panel-toolbar .pipeline-tool {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -10,7 +10,7 @@
 	border: 1px solid transparent;
 }
 
-.header-tool svg, .help-tool svg {
+.header-tool svg, .pipeline-tool svg {
 	width: 17px;
 	height: 17px;
 	fill: none;
@@ -21,21 +21,21 @@
 }
 
 .header-actions .header-auth,
-#pipeline-panel .panel-toolbar .help-tool {
+#pipeline-panel .panel-toolbar .pipeline-tool {
 	color: var(--text-muted);
 }
 
-#pipeline-panel .panel-toolbar .help-tool { padding: 0; }
+#pipeline-panel .panel-toolbar .pipeline-tool { padding: 0; }
 
 .header-actions .header-tool:is(:hover, :focus-visible),
-#pipeline-panel .panel-toolbar .help-tool:is(:hover, :focus-visible) {
+#pipeline-panel .panel-toolbar .pipeline-tool:is(:hover, :focus-visible) {
 	color: var(--text);
 	background: var(--panel-soft);
 	border-color: var(--border);
 }
 
 .header-actions .header-tool:active,
-#pipeline-panel .panel-toolbar .help-tool:active {
+#pipeline-panel .panel-toolbar .pipeline-tool:active {
 	background: var(--selection);
 	color: var(--accent-hover);
 }

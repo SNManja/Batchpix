@@ -38,6 +38,15 @@ function parseDocument(text: string): Document {
 	return doc;
 }
 
+function readSteps(text: string): Document | null {
+	try {
+		const doc = JSON.parse(text);
+		return Array.isArray(doc?.pipeline) ? doc : null;
+	} catch {
+		return null;
+	}
+}
+
 export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>, potentialNameConflict: boolean, initial: EditorSettings) {
 	const [revision, setRevision] = useState(0);
 	const [text, setText] = useState(initial.text);
@@ -78,6 +87,7 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 
 	// Keep the original text (including formatting) until a visual edit is made.
 	const doc = filters ? parseDocument(text) : null;
+	const source = doc ?? readSteps(text);
 	const formats = getOutputFormats(engine);
 	const extension = doc?.output_extension;
 	const format = typeof extension === "string" && formats.includes(extension) ? extension : "auto";
@@ -94,6 +104,7 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 	}, [resetFormat, doc, showToast]);
 	return {
 		text, setText, revision,
+		clearSteps: source?.pipeline.length ? () => JSON.stringify({ ...source, pipeline: [] }, null, 2) : null,
 		setAdvanced: (advanced: boolean) => advanced ? setFilters(null) : openFriendly(text),
 		friendly: filters && doc ? {
 			filters,
