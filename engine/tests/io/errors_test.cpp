@@ -20,13 +20,13 @@ TEST_CASE("Image output reports invalid paths, formats and full devices", "[io]"
     const auto dir = fs::path(TEST_OUTPUT) / "write_errors";
     fs::create_directories(dir);
     image<float> img(4, 4);
-    for (const auto name : {"no_extension", "unsupported.webp"}) {
+    for (const auto name : {"no_extension", "unsupported.xyz"}) {
         const auto path = dir / name;
         std::ofstream(path) << "keep";
         REQUIRE_THROWS_AS(write_image(img, path.string()), std::runtime_error);
         CHECK(fs::file_size(path) == 4);
     }
-    for (const auto name : {"out.ppm", "out.png", "out.jpg", "out.jpeg", "out.jpe", "out.jfif", "out.bmp", "out.tga", "out.pgm"}) {
+    for (const auto name : {"out.ppm", "out.png", "out.jpg", "out.jpeg", "out.jpe", "out.jfif", "out.bmp", "out.tga", "out.pgm", "out.webp"}) {
         CAPTURE(name);
         REQUIRE_THROWS_AS(write_image(img, (dir / "missing" / name).string()), std::runtime_error);
 #ifdef __linux__

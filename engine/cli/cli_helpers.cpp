@@ -1,3 +1,4 @@
+#include "io/format_registry.hpp"
 #include <map>
 #include <string>
 #include "cli_helpers.hpp"
@@ -73,7 +74,14 @@ JSON pipeline format:
   },
   "output_prefix": (string),
   "output_suffix": (string),
-  "output_extension": (string) <= "auto" | "jpg" | "jpeg" | "jpe" | "jfif" | "png" | "ppm" | "pgm" | "bmp" | "tga"
+  "webp_mode": "lossy" (default) | "lossless",
+  "webp_quality": (integer) 0 to 100, default 80 (lossy only),
+  "jpeg_quality": (integer) 1 to 100, default 90,
+  "output_extension": (string) <= "auto")";
+    std::cout << HELP_TEXT;
+    for (const auto& ext : image_io::ImageFormatRegistry::instance().outputExtensions())
+        std::cout << " | \"" << ext << "\"";
+    const char* helpEnd = R"(
 }
 
 Notes:
@@ -91,7 +99,7 @@ Info commands:
 - --list : Lists all available filters, with their respective descriptions and parameters.
 - --histograms: List all available histograms and output format
 )";
-    std::puts(HELP_TEXT);
+    std::puts(helpEnd);
 }
 
 

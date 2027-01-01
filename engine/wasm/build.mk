@@ -25,10 +25,15 @@ WASM_FLAGS += -s ALLOW_MEMORY_GROWTH=1
 WASM_FLAGS += -s MAXIMUM_MEMORY=2048MB
 WASM_FLAGS += -fwasm-exceptions
 
+WEBP_DIR = $(WASM_OUT_DIR)/webp
+WEBP_LIBS = $(WEBP_DIR)/libwebp.a $(WEBP_DIR)/libsharpyuv.a
+
 wasm:
+	emcmake $(CMAKE) -S engine/third_party/webp -B $(WEBP_DIR) -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-pthread -DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=$(abspath $(WEBP_DIR))
+	$(CMAKE) --build $(WEBP_DIR) --target webp --parallel $(JOBS)
 	mkdir -p $(WASM_OUT_DIR)
 	python3 engine/tools/analysis_schema.py $(WASM_OUT_DIR)/generated/analysis/channels.hpp
-	$(EMCC) $(WASM_BRIDGE) $(CORE_SRCS) $(WASM_FLAGS) -o $(WASM_OUT)
+	$(EMCC) $(WASM_BRIDGE) $(CORE_SRCS) -I$(WEBP_DIR)/_deps/libwebp-src/src $(WEBP_LIBS) $(WASM_FLAGS) -o $(WASM_OUT)
 
 # Node-only preset validator. No image codecs, worker pool, MEMFS or sample assets.
 VALIDATOR_OUT_DIR ?= backend/src/wasm

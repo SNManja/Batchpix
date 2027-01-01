@@ -176,6 +176,12 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ## Formatos de salida y conversión por lotes
 
+- [x] **Centralizar los formatos de imagen en un `ImageFormatRegistry`.** El [registro](engine/src/io/format_registry.cpp) define seis formatos y nueve extensiones. La CLI y React usan los mismos descriptores. [Despacho de códecs](ARCHITECTURE.md#registro-y-selección-de-códecs).
+  - **Verificado sobre `871f729` con cambios locales.** Pasaron 89 pruebas nativas y las pruebas Node, incluida la exclusión de entradas de solo lectura del selector de salida. Chromium comprobó los cuatro grupos, la conversión sin filtros, la igualdad de los cuatro alias JPEG a calidad 42, el bloqueo en Auto por colisión y las vistas previas. En CLI, cambiar la calidad en Auto modificó solo el JPEG y se rechazó la colisión al convertir a JPG.
+
+- [x] **Incorporar WebP al registro.** El [códec](engine/src/io/codecs/webp.cpp) admite imágenes estáticas RGB y RGBA. Los descriptores definen los campos de modo y calidad que usan el pipeline y Friendly. JPEG y WebP mantienen parámetros independientes.
+  - **Verificado sobre `871f729` con cambios locales.** Pasaron 92 pruebas nativas, incluidas la orientación EXIF, la validación de los parámetros y la conservación de los 256 niveles, el alfa y los colores ocultos en modo sin pérdida. En Chromium se verificaron los modos, el control de calidad, la lectura de los archivos exportados y la transparencia de PNG → WebP → PNG. En CLI, el PNG obtenido desde una foto JPEG mediante WebP sin pérdida coincidió byte a byte con la conversión directa.
+
 - [x] **36 · Elegir el formato de salida desde Friendly.** El selector usa los formatos expuestos por WASM y conserva los campos del documento. Al detectar nombres base repetidos, Friendly bloquea el selector en Auto. Advanced, la CLI y WASM rechazan las rutas de imagen duplicadas antes de procesar.
   - **Verificado en `afa5509` y `b9bbafc`.** Con `foto.jpg` y `foto.png`, Auto conservó ambas salidas. La CLI rechazó conversiones a PNG, JPG, JPEG y PPM. React y WASM conservaron las salidas anteriores al rechazar una conversión. En Chromium se probaron los cuatro modos de Friendly, el sufijo, la extensión `jpeg` desde Advanced, el regreso a Auto con aviso al agregar una imagen, el candado con mouse y teclado y el desbloqueo al quitarla. Ver también 07 y 14.
 

@@ -175,11 +175,21 @@ Los parámetros de longitud variable usan `std::vector<T>` y publican `minLength
 3. **User friendly → Advanced.** [PipelineEditor](frontend/src/components/Pipeline/PipelineEditor.tsx) monta CodeMirror con el texto vigente. Alternar conserva el texto original hasta una edición visual o un cambio automático a `auto` por conflicto de nombres. El historial de deshacer de CodeMirror se reinicia al desmontar el componente.
 4. **Presets.** `editorRef.getValue()` devuelve el documento actual. `setValue()` reemplaza el documento y vuelve a comprobar si se puede representar visualmente. El cambio de revisión vuelve a montar las tarjetas para que un preset nuevo tenga su propio estado de interfaz.
 
+### Registro y selección de códecs
+
+[ImageFormatRegistry](engine/src/io/format_registry.cpp) mantiene una tabla inmutable de [descriptores](engine/include/io/format_descriptor.hpp). Una entrada agrupa las extensiones que comparten nombre, categoría, MIME, canales de salida, límites, compresión, estrategia de vista previa y funciones de lectura y escritura. La presencia de cada función determina si el formato se puede leer o escribir. La CLI consulta esta tabla para enumerar las salidas y filtrar el directorio de entrada.
+
+[image_io.cpp](engine/src/io/image_io.cpp) normaliza la extensión y busca el descriptor. Para leer, llama a `decode`. Seis formatos usan [stb](engine/src/io/codecs/stb.cpp) y [WebP](engine/src/io/codecs/webp.cpp) usa libwebp. Ambos normalizan la orientación mediante [orientedImage](engine/src/io/codecs/oriented_image.hpp). Tras aplicar los filtros, `Pipeline::outputName` resuelve Auto o la extensión explícita. Al escribir, se busca el descriptor del destino, se prepara el buffer de gris, RGB o RGBA y se invoca `encode`. PNG, JPEG, BMP y TGA usan las funciones de stb. [Netpbm](engine/src/io/codecs/netpbm.cpp) escribe P5 o P6 según los canales. Los cuatro alias JPEG comparten descriptor y codificador. El campo opcional `jpeg_quality` admite enteros de 1 a 100 y usa 90 por defecto. En Auto solo afecta a las salidas JPEG.
+
+El descriptor WebP declara `webp_mode` (lossy o lossless) y `webp_quality` (0 a 100, predeterminado 80). El pipeline valida las opciones antes de iniciar el lote y resuelve las de cada salida por extensión. El codificador recibe un `Raster` con dimensiones, canales y bytes contiguos más un `EncodeOptions` con modo y calidad. Libwebp escribe directamente al archivo con un callback. En modo sin pérdida, `exact` conserva el RGB bajo alfa cero. El decodificador rechaza animaciones y aplica la misma gamma de entrada que stb.
+
+El [bridge](engine/wasm/wasm_bridge.cpp) exporta los metadatos mediante `get_image_formats_json()` y conserva `get_output_formats_json()` para clientes anteriores. Al iniciar el motor, [imageFormats.ts](frontend/src/imageFormats.ts) genera las extensiones de entrada, los grupos de salida, los datos para vistas previas y los límites de calidad antes de montar React.
+
+Para agregar un códec, implementar las funciones en `engine/src/io/codecs/`, declararlas en [codecs.hpp](engine/src/io/codecs/codecs.hpp) y registrar el descriptor. Si el navegador no puede mostrarlo y stb tampoco puede decodificarlo, agregar la ruta de vista previa correspondiente. Las dependencias externas también requieren integración con CMake y Emscripten.
+
 ### Formato de salida y conversión sin filtros
 
-La lista `outputFormats` de [formats.hpp](engine/include/io/formats.hpp) contiene `png`, `jpg`, `jpeg` y `ppm`. El bridge la expone con `get_output_formats_json()`. [getOutputFormats](frontend/src/imageFormats.ts) guarda el resultado en un `WeakMap` por instancia de WASM. El selector y la validación de React consultan esa misma lista. C++ devuelve los nombres definitivos al scheduler.
-
-**Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto**, **.png**, **.jpg** y **.ppm**. Si el documento usa `jpeg`, también muestra esa extensión para conservarla. Config edita `output_prefix` y `output_suffix` en el mismo documento. El motor añade el prefijo antes del nombre base y el sufijo antes de la extensión.
+**Output format** edita `output_extension` en el JSON. Friendly ofrece **Auto** y agrupa las extensiones de salida por categoría. Config edita `output_prefix` y `output_suffix` en el mismo documento. El motor añade el prefijo antes del nombre base y el sufijo antes de la extensión.
 
 | Documento | Resultado de Process |
 |---|---|
@@ -318,7 +328,7 @@ La CLI conserva su propio recorrido del directorio en `batchPipelineViaJson`. Co
 
 | Fuente | Qué conserva el catálogo | Qué hace el visor al seleccionarla |
 |---|---|---|
-| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG, BMP y JPEG. |
+| Original del usuario | El `File` del selector | Usa ese archivo directamente para PNG, WebP, BMP y JPEG. |
 | Resultado disponible | `FileSystemFileHandle` | Obtiene el archivo de OPFS mediante `getFile()`. |
 
 [ImageViewer](frontend/src/components/Images/ImageViewer.tsx) llama a `useImagePreview` para cada lado de la comparación. Cada llamada conserva la URL de su propia fuente. La vista ampliada reutiliza la misma URL. Al cambiar de selección o desmontar el visor, React revoca la URL y descarta las conversiones pendientes que terminen tarde. Una nueva ejecución crea fuentes nuevas aunque se repitan los nombres de salida. Esto evita reutilizar una vista anterior al reprocesar.
@@ -353,7 +363,7 @@ Al copiar, cada archivo se lee con `File.stream()`. La escritura se cierra despu
 
 Al elegir .zip, [zipExporter](frontend/src/export/ZipExporter.ts) vuelve a comprobar la API y abre `showSaveFilePicker` durante el clic. Cerrar el selector cancela la operación sin mostrar un error.
 
-zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG y PNG y DEFLATE con nivel solicitado 6 para PPM, PGM, BMP, TGA y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
+zip.js escribe una entrada por vez desde `File.stream()` al destino. Usa STORE para JPEG, WebP y PNG y DEFLATE con nivel solicitado 6 para PPM, PGM, BMP, TGA y JSON. El directorio central crece con la cantidad de archivos. La aplicación evita reunir todos los bytes en RAM o crear otro ZIP en OPFS.
 
 El contador incluye estadísticas. Cancel interrumpe la exportación antes del cierre final. El controlador bloquea cambios al lote durante la escritura. El exportador cierra el destino después de completar el directorio central y solicita abortar la escritura ante error o cancelación. Las pruebas sustituyen el selector por un destino OPFS real y verifican el ZIP con JSZip.
 

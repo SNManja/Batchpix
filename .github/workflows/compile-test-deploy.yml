@@ -22,7 +22,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - run: make build
+      - run: make build && cp engine/third_party/webp/COPYING build/libwebp-license.txt
       - name: Run Catch2
         run: |
           mkdir -p build/test_output
@@ -40,6 +40,7 @@ jobs:
           path: |
             build/imgengine
             build/imgengine_tests
+            build/libwebp-license.txt
 
   web:
     name: WASM, React and API tests
@@ -77,6 +78,7 @@ jobs:
       - name: Build WASM and package the full React app for Fastify
         run: |
           make dist
+          cp engine/third_party/webp/COPYING build/web/libwebp-license.txt
           test -s backend/dist/index.html
           cmp build/web/engine.wasm backend/dist/wasm/engine.wasm
       - name: Test authentication, PostgreSQL and Publish with the rebuilt validator
@@ -95,7 +97,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wasm-binaries
-          path: build/web/
+          path: |
+            build/web/engine.js
+            build/web/engine.wasm
+            build/web/engine.data
+            build/web/libwebp-license.txt
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

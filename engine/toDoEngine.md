@@ -84,7 +84,7 @@ Hoy `PipelineValidator` recibe el array de pasos. Un resultado válido significa
 ### Responsabilidades para evaluar
 
 1. **PipelineValidator (pasos, actual).** Reutilizar las reglas del registro para CLI, Process y Publish. Falta comprobar claves del paso fuera de `params`. Por ejemplo, `{"filter":"blur","param":{"size":4}}` pasa incluso en modo estricto y usa el default de 3. Considerar advertencia en Process y error en Publish, preservando metadatos admitidos. Dentro de `params`, una clave desconocida ya es aviso en Process y error en Publish.
-2. **DocumentValidator (documento completo, pendiente).** Incorporar las comprobaciones de estructura y opciones de salida en una API compartida que delegue los pasos al validador actual. Reutilizar `outputFormats` y el [esquema de estadísticas](schemas/analysis.schema.json). Casos comprobados:
+2. **DocumentValidator (documento completo, pendiente).** Incorporar las comprobaciones de estructura y opciones de salida en una API compartida que delegue los pasos al validador actual. Reutilizar `ImageFormatRegistry` y el [esquema de estadísticas](schemas/analysis.schema.json). Casos comprobados:
    - Un array vacío pasa la validación de pasos. El motor rechaza el documento sin conversión explícita y acepta `output_extension: "png"`. Publish recibe solo pasos y necesita al menos uno.
    - Con filtros, `output_extension: "webp"` conserva la extensión original silenciosamente. Definir el diagnóstico para extensiones desconocidas y validar tipo y contenido de `output_suffix`.
    - La construcción de Pipeline ya valida la estructura, los nombres y los booleanos de estadísticas antes de procesar. Ver las [pruebas de análisis](tests/analysis/analysis_test.cpp).

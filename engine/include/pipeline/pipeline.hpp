@@ -3,6 +3,7 @@
 #include "filters/basic_filter.hpp"
 #include "analysis/analysis.hpp"
 #include <optional>
+#include "io/format_descriptor.hpp"
 
 // A Pipeline owns the complete configuration. Construction either resolves
 // every filter against its checked step or throws before any image is read.
@@ -14,6 +15,7 @@ public:
     std::vector<std::string> validateOutputNames(const std::vector<std::string>& inputs) const;
     const std::optional<analysis::Config>& statistics() const { return statistics_; }
     pixel<float> backgroundColor() const { return background_; }
+    image_io::EncodeOptions encoding(const std::string& output) const;
     void apply(image<float>& src) const;
 
 private:

@@ -74,6 +74,31 @@ int image_io::orientation(const std::string& path) {
     Byte magic[2];
     if (!read(input, magic)) return 1;
     if (u16(magic) == 0xffd8) return jpegOrientation(input);
+    if (u16(magic) == 0x5249) {
+        Byte header[10];
+        if (!read(input, header) || std::memcmp(header, "FF", 2) ||
+            std::memcmp(header + 6, "WEBP", 4)) return 1;
+        uint32_t remaining = u32(header + 2, true);
+        if (remaining < 4) return 1;
+        remaining -= 4;
+        Byte chunk[8];
+        while (remaining >= 8 && read(input, chunk)) {
+            const auto length = u32(chunk + 4, true);
+            if (length > remaining - 8) break;
+            if (!std::memcmp(chunk, "EXIF", 4)) {
+                Byte prefix[6];
+                if (length < 6 || !read(input, prefix)) return 1;
+                if (!std::memcmp(prefix, "Exif\0\0", 6)) return tiffOrientation(input, length - 6);
+                input.seekg(-6, std::ios::cur);
+                return tiffOrientation(input, length);
+            }
+            const auto padded = length + (length & 1);
+            if (padded > remaining - 8) break;
+            remaining -= 8 + padded;
+            input.seekg(padded, std::ios::cur);
+        }
+        return 1;
+    }
     Byte signature[6];
     if (u16(magic) != 0x8950 || !read(input, signature) ||
         std::memcmp(signature, "NG\r\n\x1a\n", 6) != 0) return 1;

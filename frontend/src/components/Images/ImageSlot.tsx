@@ -1,3 +1,4 @@
+import { formatForPath } from "../../imageFormats";
 import { ReportOriginalSize } from "../../imageDimensions";
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { EngineStatus } from "../../types";
@@ -98,7 +99,7 @@ export default function ImageSlot({
 		return () => node.removeEventListener("wheel", wheel);
 	}, [currentZoom, minZoom, maxZoom]);
 	// Limit the checkerboard to the image, excluding the letterbox margins.
-	const imageStyle = dimensions && /\.(png|tga)$/i.test(filename)
+	const imageStyle = dimensions && formatForPath(filename)?.alpha
 		? { width: `min(100%, ${size.ratio * 100}cqh)`, height: "auto" }
 		: undefined;
 	const label = isOriginal ? "Original" : temporary ? "Preview" : "Processed";

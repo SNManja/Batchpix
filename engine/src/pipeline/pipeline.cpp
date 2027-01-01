@@ -1,5 +1,5 @@
 #include "pipeline/pipeline.hpp"
-#include "io/formats.hpp"
+#include "io/format_registry.hpp"
 #include "registry/filter_registry.hpp"
 #include "validation/pipeline_validator.hpp"
 #include <algorithm>
@@ -10,8 +10,8 @@ static std::string explicitOutputFormat(const json& data) {
     if (it == data.end() || !it->is_string()) return "";
 
     const auto format = it->get<std::string>();
-    return std::find(outputFormats.begin(), outputFormats.end(), format) != outputFormats.end()
-        ? format : "";
+    const auto* descriptor = image_io::ImageFormatRegistry::instance().find(format);
+    return descriptor && descriptor->encode ? format : "";
 }
 
 static std::size_t channelIndex(const std::string& name) {
@@ -81,6 +81,21 @@ Pipeline::Pipeline(json config) : config_(std::move(config)) {
     if (!steps.is_array()) throw std::invalid_argument("Invalid JSON: pipeline is not an array");
     if (steps.empty() && explicitOutputFormat(config_).empty())
         throw std::invalid_argument("An empty pipeline requires a supported output_extension other than auto.");
+    for (const auto& format : image_io::ImageFormatRegistry::instance().formats()) {
+        if (format.quality && config_.contains(format.quality->field)) {
+            const auto& range = *format.quality;
+            const auto& quality = config_.at(range.field);
+            if (!quality.is_number_integer() || quality < range.min || quality > range.max)
+                throw std::invalid_argument(range.field + " must be an integer from " +
+                    std::to_string(range.min) + " to " + std::to_string(range.max));
+        }
+        if (!format.modeField.empty() && config_.contains(format.modeField)) {
+            const auto& mode = config_.at(format.modeField);
+            if (!mode.is_string() || std::find(format.compression.begin(), format.compression.end(),
+                    mode.get_ref<const std::string&>()) == format.compression.end())
+                throw std::invalid_argument("Unsupported " + format.modeField);
+        }
+    }
     for (const auto* partName : {"prefix", "suffix"}) {
         const auto key = std::string("output_") + partName;
         const auto it = config_.find(key);
@@ -128,6 +143,16 @@ void Pipeline::apply(image<float>& src) const {
         if (src.hasAlpha() && !dst.hasAlpha()) dst.takeAlphaFrom(src);
         std::swap(src, dst);
     }
+}
+
+image_io::EncodeOptions Pipeline::encoding(const std::string& output) const {
+    const auto* format = image_io::ImageFormatRegistry::instance().find(image_io::imageExtension(output));
+    image_io::EncodeOptions options;
+    if (format && format->quality)
+        options.quality = config_.value(format->quality->field, format->quality->defaultValue);
+    if (format && !format->modeField.empty())
+        options.lossless = config_.value(format->modeField, format->compression.front()) == "lossless";
+    return options;
 }
 
 std::string Pipeline::outputName(const std::string& fileName) const {

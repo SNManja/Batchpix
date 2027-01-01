@@ -2,7 +2,7 @@ import type { Destination } from "../features/history/history";
 import { usePipelineHistory } from "./usePipelineHistory";
 import type schema from "../../../engine/schemas/analysis.schema.json";
 import type { EditorSettings } from "../features/workspace/types";
-import { getOutputFormats } from "../imageFormats";
+import { imageFormats } from "../imageFormats";
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { getFilterRegistry, type Filter } from "../filterRegistry";
 import type { EngineModule } from "../wasm";
@@ -19,6 +19,9 @@ export type OutputConfig = {
 	output_prefix?: string;
 	output_suffix?: string;
 	background_color?: number[];
+	jpeg_quality?: number;
+	webp_quality?: number;
+	webp_mode?: "lossy" | "lossless";
 	statistics?: {
 		alpha_mode?: string;
 		histograms?: Partial<Record<HistogramName, boolean>>;
@@ -93,7 +96,7 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 	// Keep the original text (including formatting) until a visual edit is made.
 	const doc = filters ? parseDocument(text) : null;
 	const source = doc ?? readSteps(text);
-	const formats = getOutputFormats(engine);
+	const formats = imageFormats.output;
 	const extension = doc?.output_extension;
 	const format = typeof extension === "string" && formats.includes(extension) ? extension : "auto";
 	const resetFormat = potentialNameConflict && format !== "auto";
@@ -137,7 +140,6 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 			ids: history.ids, newId: history.newId,
 			config: doc,
 			onConfigChange: (patch: OutputConfig) => commit(JSON.stringify({ ...doc, ...patch }, null, 2), "Edit output settings", history.ids, true),
-			formats,
 			format: potentialNameConflict ? "auto" : format,
 			potentialNameConflict,
 			onFormatChange: (output_extension: string) => commit(JSON.stringify({ ...doc, output_extension }, null, 2), "Change output format"),

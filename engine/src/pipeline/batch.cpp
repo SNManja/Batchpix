@@ -1,4 +1,4 @@
-#include "io/formats.hpp"
+#include "io/format_registry.hpp"
 #include "pipeline/batch.hpp"
 #include <chrono>
 #include <dirent.h>
@@ -41,7 +41,8 @@ double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::s
     while ((dirEntry = readdir(directory)) != NULL) {
         if (dirEntry->d_type == DT_REG) {
             std::string fileName = dirEntry->d_name;
-            if (supportedImageExtension(imageExtension(fileName))) {
+            const auto* format = image_io::ImageFormatRegistry::instance().find(image_io::imageExtension(fileName));
+            if (format && format->decode) {
                 imgQueue.push_back(fileName);
             }
         }

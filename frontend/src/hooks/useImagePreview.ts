@@ -1,6 +1,6 @@
 import type { EngineModule } from "../wasm";
 import { createContext, useContext, useEffect, useState } from "react";
-import { isPpm } from "../imageFormats";
+import { formatForPath } from "../imageFormats";
 import { parsePpm, ppmPreview } from "../ppmDecoder";
 import type { PreviewSource } from "../types";
 
@@ -40,12 +40,13 @@ export function useImagePreview(source?: PreviewSource | null) {
 			const file = input instanceof File ? input : await input.getFile();
 			if (cancelled) return;
 			let blob: Blob = file;
-			if (/\.(tga|pgm)$/i.test(file.name)) {
+			const mode = formatForPath(file.name)?.preview;
+			if (mode === "wasm") {
 				if (!engine) throw new Error("Preview engine unavailable");
 				const bytes = await file.arrayBuffer();
 				if (cancelled) return;
 				blob = await enginePreview(engine, new Uint8Array(bytes));
-			} else if (isPpm(file.name)) {
+			} else if (mode === "ppm") {
 				const bytes = await file.arrayBuffer();
 				if (cancelled) return;
 				blob = await ppmPreview(parsePpm(new Uint8Array(bytes)));

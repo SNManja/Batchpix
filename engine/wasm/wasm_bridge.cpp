@@ -2,7 +2,7 @@
 #include <emscripten.h>
 #include <emscripten/bind.h>
 #include <emscripten/proxying.h>
-#include "io/formats.hpp"
+#include "io/format_registry.hpp"
 #include "registry/filter_registry.hpp"
 #include "registry/length_restriction.hpp"
 #include "pipeline/pipeline.hpp"
@@ -104,8 +104,33 @@ EMSCRIPTEN_BINDINGS(batchpix) {
 
 extern "C" {
     EMSCRIPTEN_KEEPALIVE
+    const char* get_image_formats_json() {
+        using namespace image_io;
+        static const std::string formats = [] {
+            auto items = nlohmann::json::array();
+            for (const auto& f : ImageFormatRegistry::instance().formats()) {
+                nlohmann::json item{
+                    {"name", f.name}, {"category", f.category}, {"mime", f.mime},
+                    {"extensions", f.extensions}, {"canRead", f.decode != nullptr},
+                    {"canWrite", f.encode != nullptr}, {"alpha", f.layout == Layout::RGBA},
+                    {"compression", f.compression}, {"maxDimension", f.maxDimension},
+                    {"preview", f.preview == Preview::Browser ? "browser" :
+                                f.preview == Preview::Wasm ? "wasm" : "ppm"}
+                };
+                if (!f.modeField.empty()) item["modeField"] = f.modeField;
+                if (f.quality) item["quality"] = {
+                    {"field", f.quality->field}, {"min", f.quality->min}, {"max", f.quality->max}, {"default", f.quality->defaultValue}
+                };
+                items.push_back(std::move(item));
+            }
+            return items.dump();
+        }();
+        return formats.c_str();
+    }
+
+    EMSCRIPTEN_KEEPALIVE
     const char* get_output_formats_json() {
-        static const std::string formats = nlohmann::json(outputFormats).dump();
+        static const std::string formats = nlohmann::json(image_io::ImageFormatRegistry::instance().outputExtensions()).dump();
         return formats.c_str();
     }
 

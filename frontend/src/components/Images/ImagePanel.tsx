@@ -5,7 +5,7 @@ import { SourceButton, type SourceControls } from "./SourceButton";
 import type { useExport } from "../../hooks/useExport";
 import { ConflictDialog } from "../Modals/ConflictDialog";
 import { DownloadButton } from "./DownloadButton";
-import { imageExtensions } from "../../imageFormats";
+import { imageFormats } from "../../imageFormats";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus, ImageItem } from "../../types";
 import "./ImagePanel.css";
@@ -152,7 +152,7 @@ export default function ImagePanel({
 						ref={fileInputRef}
 						type="file"
 						disabled={busy || source.folderMode}
-						accept={imageExtensions.join(",")}
+						accept={imageFormats.input.join(",")}
 						style={{ display: "none" }}
 						onChange={onFilesSelected}
 						multiple
@@ -251,7 +251,7 @@ export default function ImagePanel({
 						<strong>{source.folderMode ? "Choose folders" : "Choose images"}</strong>
 						<span>{source.folderMode
 							? source.folder ? "No images in this batch" : "Select input and output folders to start"
-							: mobile ? "JPG, PNG, BMP, TGA, PGM or PPM" : "or drop JPG, PNG, BMP, TGA, PGM or PPM files here"}</span>
+							: mobile ? imageFormats.inputNames : `or drop ${imageFormats.inputNames} files here`}</span>
 					</button>
 				)}
 			</div>

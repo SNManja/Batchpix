@@ -1,4 +1,4 @@
-import { imageExtensions } from "../../imageFormats";
+import { imageFormats } from "../../imageFormats";
 
 // Keep File snapshots usable by the existing preview and processing paths.
 const handles = new WeakMap<File, FileSystemFileHandle>();
@@ -25,7 +25,7 @@ export async function pickUploads(): Promise<File[]> {
 	if (!picker) throw new DOMException("Picker unavailable", "NotSupportedError");
 	const selected = await picker.call(window, {
 		multiple: true,
-		types: [{ description: "Images", accept: { "image/*": imageExtensions } }],
+		types: [{ description: "Images", accept: { "image/*": imageFormats.input } }],
 	});
 	return Promise.all(selected.map(openFile));
 }

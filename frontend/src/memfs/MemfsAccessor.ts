@@ -1,5 +1,5 @@
 import { parsePpm } from "../ppmDecoder";
-import { imageExtensions, isPpm } from "../imageFormats";
+import { imageFormats, formatForPath } from "../imageFormats";
 import type { ImageItem, PreviewSource } from "../types";
 import type { EngineModule } from "../wasm";
 
@@ -31,7 +31,7 @@ export class MemfsAccessor {
 		for (const file of Array.from(files)) {
 			const dot = file.name.lastIndexOf(".");
 			const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
-			if (!imageExtensions.includes(ext)) {
+			if (!imageFormats.input.includes(ext)) {
 				unsupported.push(file.name);
 				continue;
 			}
@@ -42,7 +42,7 @@ export class MemfsAccessor {
 				continue;
 			}
 
-			if (isPpm(name)) {
+			if (formatForPath(name)?.preview === "ppm") {
 				try {
 					parsePpm(new Uint8Array(await file.arrayBuffer()));
 				} catch (error) {

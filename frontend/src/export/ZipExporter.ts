@@ -1,3 +1,4 @@
+import { formatForPath } from "../imageFormats";
 import { ZipWriter } from "@zip.js/zip.js";
 import type { Exporter } from "./Exporter";
 
@@ -36,7 +37,7 @@ export const zipExporter: Exporter = {
 				const file = await handle.getFile();
 				signal.throwIfAborted();
 				await zip.add(path, file.stream(), {
-					level: /\.(png|jpe?g|jfif|jpe)$/i.test(path) ? 0 : 6,
+					level: formatForPath(path)?.compression.some(mode => mode === "lossy" || mode === "lossless") ? 0 : 6,
 					signal,
 				});
 				onProgress(++completed);

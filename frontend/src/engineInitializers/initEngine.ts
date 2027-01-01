@@ -1,4 +1,5 @@
 // src/engineInitializers/initEngine.ts
+import { initImageFormats } from "../imageFormats";
 import type { EngineInitOptions, EngineModule } from "../wasm.d";
 
 // Initialize the Emscripten engine bundle and return a typed Module.
@@ -17,8 +18,10 @@ export async function initEngine(): Promise<EngineModule> {
 		createEngine?: (options: EngineInitOptions) => Promise<EngineModule>;
 	};
 	if (!createEngine) throw new Error("Engine factory unavailable.");
-	return createEngine({
+	const engine = await createEngine({
 		mainScriptUrlOrBlob: script,
 		locateFile: (path) => new URL(path, base).href,
 	});
+	initImageFormats(engine);
+	return engine;
 }

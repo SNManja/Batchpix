@@ -1,5 +1,5 @@
 import { alternative, lookup, unchanged, validatePaths, type Target } from "../export/folderPlan";
-import { imageExtensions } from "../imageFormats";
+import { imageFormats } from "../imageFormats";
 import type { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { OutputFile } from "./OutputStorage";
 
@@ -39,7 +39,7 @@ async function* scan(
 	for await (const [name, handle] of root) {
 		if (handle.kind === "directory") {
 			if (recursive) yield* scan(handle as Directory, true, prefix + name + "/");
-		} else if (imageExtensions.some((ext) => name.toLowerCase().endsWith(ext))) {
+		} else if (imageFormats.input.some((ext) => name.toLowerCase().endsWith(ext))) {
 			yield [prefix + name, handle as FileSystemFileHandle];
 		}
 	}
@@ -80,7 +80,7 @@ export async function readFolder(options: FolderOptions, memfs: MemfsAccessor, {
 		items.push({ ...item, id: path, name: unique + item.name.slice(dot), original: handle });
 	}
 	if (!items.length && !restoring)
-		throw new Error("No supported images found. Choose a folder with PNG, JPEG, BMP, TGA, PGM or PPM files.");
+		throw new Error(`No supported images found. Choose a folder with supported files (${imageFormats.inputNames}).`);
 	return items;
 }
 

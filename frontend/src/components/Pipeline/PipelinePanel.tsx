@@ -3,7 +3,7 @@ import { HistoryPopover } from "./HistoryPopover";
 import { automationMode, type AutomationMode, type EditorSettings } from "../../features/workspace/types";
 import { useEditorPersistence } from "../../features/workspace/useWorkspacePersistence";
 import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
-import { getOutputFormats } from "../../imageFormats";
+import { imageFormats } from "../../imageFormats";
 import { features } from "../../config";
 import { FeatureButton } from "../ui/FeatureButton";
 import { pipelineError } from "./pipelineValidation";
@@ -80,7 +80,7 @@ export default function PipelinePanel({
 	const toggleSection = () => setSection(current => current === "pipeline" ? "config" : "pipeline");
 	const processing = engineStatus === "processing";
 	const actionDisabled = busy && !processing;
-	const error = pipelineError(text, getOutputFormats(engine));
+	const error = pipelineError(text, imageFormats.output);
 
 	const [live, setLive] = useState(initialEditor.live);
 	const [mode, setMode] = useState<AutomationMode>(() => automationMode(initialEditor));
@@ -105,7 +105,7 @@ export default function PipelinePanel({
 		const next = restore(direction);
 		// Restoring a recipe should never start a batch that writes files.
 		if (mode === "process") handled.current = { text: next, selection };
-		if (live && mode === "preview" && pipelineError(next, getOutputFormats(engine))) onCancelPreview();
+		if (live && mode === "preview" && pipelineError(next, imageFormats.output)) onCancelPreview();
 		if (input instanceof HTMLInputElement) input.focus({ preventScroll: true });
 	}
 

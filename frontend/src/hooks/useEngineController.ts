@@ -7,7 +7,7 @@ import { PipelineError, StorageError, runBatch } from "../engine/BatchScheduler"
 import type { OutputStorage } from "../storage/OutputStorage";
 import { cleanAbandonedSessions } from "../storage/workspace";
 import type { ShowToast } from "./useToast";
-import { hasPotentialNameConflict } from "../imageFormats";
+import { hasPotentialNameConflict, imageFormats } from "../imageFormats";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MemfsAccessor } from "../memfs/MemfsAccessor";
 import type { EngineStatus, ImageItem } from "../types";
@@ -105,7 +105,7 @@ export function useEngineController(
 				showToast({
 					type: "warning",
 					title: unsupported.length === 1 ? "Unsupported file skipped" : `${unsupported.length} unsupported files skipped`,
-					message: `${unsupported.slice(0, 3).join(", ")}${unsupported.length > 3 ? "…" : ""}. Use PNG, JPEG, BMP, TGA, PGM or PPM.`,
+					message: `${unsupported.slice(0, 3).join(", ")}${unsupported.length > 3 ? "…" : ""}. Supported formats include ${imageFormats.inputNames}.`,
 				});
 			}
 			if (duplicates.length) {

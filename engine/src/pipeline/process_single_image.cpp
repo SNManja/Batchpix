@@ -13,6 +13,6 @@ double processSingleImage(const std::string& filename, const std::string& inputD
     if (const auto& stats = pipeline.statistics()) {
         exportAnalysis(analysis::analyze(src, *stats), outputDir, output);
     }
-    write_image(src, outputDir + "/" + output, pipeline.backgroundColor());
+    write_image(src, outputDir + "/" + output, pipeline.backgroundColor(), pipeline.encoding(output));
     return std::chrono::duration<double>(elapsed).count();
 }

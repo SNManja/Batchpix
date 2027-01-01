@@ -1,3 +1,4 @@
+import { imageFormats } from "../../../imageFormats";
 import { modes } from "../../../features/analysis/data";
 import { ColorControl } from "./controls/ColorControl";
 import schema from "../../../../../engine/schemas/analysis.schema.json";
@@ -66,6 +67,31 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				{invalid ? <p role="alert">Remove slashes from the file name.</p> :
 					<p>Example <code>{prefix}photo{suffix}.{format === "auto" ? "jpg" : format}</code></p>}
 			</fieldset>
+			{imageFormats.encoders.map(({ name, extensions, quality, compression, modeField }) => {
+				if (format !== "auto" && !extensions.includes(format)) return null;
+				const mode = modeField ? config[modeField] ?? compression[0] : compression[0];
+				const value = quality && config[quality.field];
+				const effective = typeof value === "number" ? value : quality?.default;
+				return <fieldset key={name}>
+					<legend>{name} {modeField ? "compression" : "quality"}</legend>
+					{modeField && <label className="codec-mode">Mode
+						<select aria-label={name + " mode"} value={mode}
+							onChange={e => onConfigChange({ [modeField]: e.target.value as OutputConfig[typeof modeField] })}>
+							{compression.map(option => <option key={option} value={option}>
+								{option[0].toUpperCase() + option.slice(1)}
+							</option>)}
+						</select>
+					</label>}
+					{quality && mode === "lossy" && <label className="codec-quality">Quality
+						<input type="range" aria-label={name + " quality"} min={quality.min} max={quality.max}
+							value={effective} onChange={e => onConfigChange({ [quality.field]: e.target.valueAsNumber })} />
+						<output>{effective}</output>
+					</label>}
+					<p>{mode === "lossless" ? "Preserves the processed pixels exactly." :
+						"Higher values preserve more detail and usually increase file size."}
+						{format === "auto" && ` Applies only to ${name} files.`}</p>
+				</fieldset>;
+			})}
 			<fieldset>
 				<legend>Background color</legend>
 				<div className="output-background">
@@ -76,7 +102,7 @@ export function OutputSettings({ config, onConfigChange, format }: SettingsProps
 				</div>
 				{background !== undefined && !validColor &&
 					<p role="alert">Use three linear RGB values from 0 to 1, or reset to white.</p>}
-				<p>PNG and TGA keep transparency. Other formats fill transparent areas with this color.</p>
+				<p>{imageFormats.alphaNames} keep transparency. Other formats fill transparent areas with this color.</p>
 			</fieldset>
 			<fieldset>
 				<legend>{schema.title}</legend>

@@ -1,4 +1,4 @@
-import { formatGroups } from "../../../imageFormats";
+import { imageFormats } from "../../../imageFormats";
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
 import { LengthContext, readLength, resolvePixels } from "../../../imageDimensions";
@@ -16,7 +16,6 @@ type Props = SettingsProps & {
 	toggleConfig: () => void;
 	filters: Filter[];
 	steps: Step[];
-	formats: readonly string[];
 	format: string;
 	potentialNameConflict: boolean;
 	onFormatChange: (format: string) => void;
@@ -112,7 +111,7 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 }
 
 export function FriendlyEditor({
-	appendRef, ids, newId, section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
+	appendRef, ids, newId, section, toggleConfig, config, onConfigChange, steps, filters, onChange, format, potentialNameConflict, onFormatChange,
 }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
 	const choiceInfo = useEditorTooltip(choice.description);
@@ -229,14 +228,11 @@ export function FriendlyEditor({
 						aria-describedby={potentialNameConflict ? "format-conflict" : undefined}
 						onChange={event => onFormatChange(event.target.value)}>
 						<option value="auto">Auto (original format)</option>
-						{Object.entries(formatGroups).map(([label, extensions]) => {
-							const supported = extensions.filter(ext => formats.includes(ext));
-							return supported.length > 0 && (
-								<optgroup key={label} label={label}>
-									{supported.map(ext => <option key={ext} value={ext}>.{ext}</option>)}
-								</optgroup>
-							);
-						})}
+						{Array.from(imageFormats.groups, ([label, extensions]) => (
+							<optgroup key={label} label={label}>
+								{extensions.map(ext => <option key={ext} value={ext}>.{ext}</option>)}
+							</optgroup>
+						))}
 					</select>
 				</label>
 				{potentialNameConflict && (
