@@ -5,7 +5,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 4
+        "size": {"value": 0.7, "unit": "percentMin"}
       }
     },
     {
@@ -54,7 +54,7 @@
               "params": {
                 "amount": 0.74,
                 "levels": 2,
-                "size": 4
+                "size": {"value": 0.7, "unit": "percentMin"}
               }
             }
           }

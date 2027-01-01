@@ -198,6 +198,9 @@ TEST_CASE("CRT stripes and scanlines preserve opacity and can be disabled", "[fi
     CHECK(out.data[0] == out.data[3]);
     CHECK(out.data[0] == out.data[16]);
     CHECK(out.data[8].r < out.data[0].r);
+    CHECK(filtered(src, "crt", {{"pitch", {{"value", 100}, {"unit", "percentMin"}}}}) == out);
+    CHECK(filtered(src, "crt", {{"pitch", {{"value", 1}, {"unit", "percentMin"}}}}) ==
+          filtered(src, "crt", {{"pitch", 2}}));
 }
 
 TEST_CASE("Movable stops clamp endpoints and interpolate by position", "[mapping]") {

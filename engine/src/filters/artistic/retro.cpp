@@ -120,7 +120,7 @@ void paletteMappingFilter(const image<float>& src, image<float>& dst, const filt
 }
 
 void crtFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
-    const int pitch = ctx.read(parameters::crtPitch);
+    const int pitch = ctx.resolve(parameters::crtPitch, src);
     const float lines = ctx.read(parameters::crtLines);
     const float dim = 1.f - ctx.read(parameters::crtMask);
     resizeToMatchSrc(src, dst);

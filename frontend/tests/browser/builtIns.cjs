@@ -15,13 +15,26 @@ test("Built-in photo, document and print presets process through WASM", async t 
 	await page.locator(".thumb").first().waitFor();
 	const results = new Set();
 	let previous = { src: "" };
-	for (const name of ["Document scan", "Cinematic teal & orange", "Newspaper print"]) {
+	// The embedded presets should scale their blocks, dither cells and scanlines together.
+	const relative = new Map([
+		["Newspaper print", [0.875]],
+		["Arcade CRT", [0.7, 0.7, 0.7]],
+		["Game Boy Original", [0.7, 0.7]],
+		["Virtual Red", [1.05, 1.05, 0.525]],
+	]);
+	for (const name of ["Document scan", "Cinematic teal & orange", ...relative.keys()]) {
 		await click("Presets");
 		const cards = page.locator(".preset-card");
 		assert.equal(await cards.count(), 16);
 		const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
 		await card.getByRole("button", { name: "Apply" }).click();
 		await click("Close presets modal");
+		if (relative.has(name)) {
+			const sizes = await page.locator(".length-control").evaluateAll(controls => controls.map(el => [
+				el.querySelector("select").value, Number(el.querySelector("input").value),
+			]));
+			assert.deepEqual(sizes, relative.get(name).map(value => ["percentMin", value]), name);
+		}
 		if (name === "Newspaper print") {
 			assert.equal(await page.getByLabel("Dithering", { exact: true }).inputValue(), "halftone");
 			const shape = page.getByLabel("shape", { exact: true });
@@ -43,5 +56,5 @@ test("Built-in photo, document and print presets process through WASM", async t 
 		previous = result;
 		results.add(result.hash);
 	}
-	assert.equal(results.size, 3);
+	assert.equal(results.size, 2 + relative.size);
 });

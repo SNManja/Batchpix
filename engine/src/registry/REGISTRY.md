@@ -57,7 +57,7 @@ Disabled steps still undergo validation and preparation. During execution,
 
 ## Image-relative lengths
 
-Pixelate block size and the Bayer and Halftone spacing parameters accept
+Pixelate block size, CRT scanline pitch, and Bayer and Halftone spacing accept
 whole pixels (`8` or `{"value":8,"unit":"px"}`) or a positive percentage.
 Use the same length in Pixelate and Bayer for aligned blocks on each image.
 
@@ -76,7 +76,7 @@ The five percentage units use the shorter side (`percentMin`), longer side
 (`percentMax`), width (`percentWidth`), height (`percentHeight`) or diagonal
 (`percentDiagonal`) of the input to that step. A value of 1.5 means 1.5%.
 Converted sizes round to the nearest pixel, with ties up, then clamp to
-1–4096 px for Pixelate and Bayer or 2–256 px for Halftone. Absolute pixel
+1–4096 px for Pixelate and Bayer, 2–256 px for Halftone, or 2–32 px for CRT. Absolute pixel
 inputs must already satisfy the corresponding integer range.
 
 The registry exposes `FilterParameter<LengthValue>` with type `length` and

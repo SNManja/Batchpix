@@ -1,6 +1,6 @@
 {
 	"name": "Newspaper print",
-	"description": "A classic black ink dot screen on warm paper. Adjust dot spacing to suit the image size.",
+	"description": "A classic black ink dot screen on warm paper. Dot spacing scales with the shorter side of the image.",
 	"pipeline": [
 		{
 			"filter": "gaussianBlur",
@@ -32,7 +32,7 @@
 				"dithering": {
 					"type": "halftone",
 					"params": {
-						"size": 5,
+						"size": {"value": 0.875, "unit": "percentMin"},
 						"angle": 45,
 						"shape": "circle",
 						"amount": 1

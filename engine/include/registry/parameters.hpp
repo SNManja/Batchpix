@@ -79,7 +79,7 @@ extern const FilterParameter<float> mappingContrast;
 extern const FilterParameter<LengthValue> ditherSize;
 extern const SelectorParameter interpolation;
 extern const FilterParameter<Gradient> gradientStops;
-extern const FilterParameter<int> crtPitch;
+extern const FilterParameter<LengthValue> crtPitch;
 extern const FilterParameter<float> crtLines;
 extern const FilterParameter<float> crtMask;
 } // namespace parameters

@@ -229,7 +229,7 @@
 }
 {
 	"name": "Newspaper print",
-	"description": "A classic black ink dot screen on warm paper. Adjust dot spacing to suit the image size.",
+	"description": "A classic black ink dot screen on warm paper. Dot spacing scales with the shorter side of the image.",
 	"pipeline": [
 		{
 			"filter": "gaussianBlur",
@@ -261,7 +261,7 @@
 				"dithering": {
 					"type": "halftone",
 					"params": {
-						"size": 5,
+						"size": {"value": 0.875, "unit": "percentMin"},
 						"angle": 45,
 						"shape": "circle",
 						"amount": 1
@@ -373,7 +373,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 4
+        "size": {"value": 0.7, "unit": "percentMin"}
       }
     },
     {
@@ -547,7 +547,7 @@
           "params": {
             "amount": 0.1125,
             "levels": 2,
-            "size": 4
+            "size": {"value": 0.7, "unit": "percentMin"}
           }
         }
       }
@@ -555,7 +555,7 @@
     {
       "filter": "crt",
       "params": {
-        "pitch": 4,
+        "pitch": {"value": 0.7, "unit": "percentMin"},
         "scanlines": 0.35,
         "mask": 0.15
       }
@@ -569,7 +569,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 4
+        "size": {"value": 0.7, "unit": "percentMin"}
       }
     },
     {
@@ -618,7 +618,7 @@
               "params": {
                 "amount": 0.74,
                 "levels": 2,
-                "size": 4
+                "size": {"value": 0.7, "unit": "percentMin"}
               }
             }
           }
@@ -634,7 +634,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 6
+        "size": {"value": 1.05, "unit": "percentMin"}
       }
     },
     {
@@ -683,7 +683,7 @@
               "params": {
                 "amount": 0.75,
                 "levels": 2,
-                "size": 6
+                "size": {"value": 1.05, "unit": "percentMin"}
               }
             }
           }
@@ -693,7 +693,7 @@
     {
       "filter": "crt",
       "params": {
-        "pitch": 3,
+        "pitch": {"value": 0.525, "unit": "percentMin"},
         "scanlines": 0.35,
         "mask": 0
       }

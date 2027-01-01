@@ -13,9 +13,9 @@ const FilterParameter<Gradient> gradientStops(
                          {.67f, {0.88f, 0.26f, 0.12f}}, {1, {1.f, 0.92f, 0.58f}}},
     "Two or more colors with increasing positions from 0 to 1. Outside the stops, keep the end colors.",
     VectorRestriction<GradientStop>(GradientStopRestriction{}, 2), {UIHint::GradientEditor});
-const FilterParameter<int> crtPitch(
-    "pitch", 4, "Height of a scanline in output pixels. Match it to the size of a pixel block.",
-    IntRestriction(RestrictionMode::Strict, 2, 32));
+const FilterParameter<LengthValue> crtPitch(
+    "pitch", {4}, "Height of a scanline. Match it to the size of a pixel block.",
+    LengthRestriction(2, 32));
 const FilterParameter<float> crtLines(
     "scanlines", .42f, "Darkening between scanlines. Zero disables the line pattern.",
     FloatRestriction(RestrictionMode::Strict, 0, 1));

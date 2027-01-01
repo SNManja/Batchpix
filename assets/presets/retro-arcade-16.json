@@ -5,7 +5,7 @@
     {
       "filter": "pixelate",
       "params": {
-        "size": 4
+        "size": {"value": 0.7, "unit": "percentMin"}
       }
     },
     {
@@ -179,7 +179,7 @@
           "params": {
             "amount": 0.1125,
             "levels": 2,
-            "size": 4
+            "size": {"value": 0.7, "unit": "percentMin"}
           }
         }
       }
@@ -187,7 +187,7 @@
     {
       "filter": "crt",
       "params": {
-        "pitch": 4,
+        "pitch": {"value": 0.7, "unit": "percentMin"},
         "scanlines": 0.35,
         "mask": 0.15
       }
