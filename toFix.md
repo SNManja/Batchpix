@@ -186,6 +186,10 @@ Pruebas locales en Chromium con Playwright sobre `new-frontend`, base `484eb76`,
 
 ### Procesamiento y edición
 
+- [x] **Zoom en el visor de imagen ampliada (fullscreen).** Controles +/−, rueda, desplazamiento, ajuste a pantalla y escala 1:1 para Original y Processed. Restablecer el zoom al cambiar de imagen. En móvil, desplazar la imagen ampliada sin navegar entre fotos.
+  - **Verificado en Chromium.** Zoom, rueda, arrastre, ajuste, escala 1:1 y cierre con Escape. Pasaron las cuatro pruebas existentes de transparencia y navegación móvil.
+- [ ] Evaluar zoom táctil con gesto de pellizco dentro del visor.
+
 - **Compatibilidad con video.** Evaluar cómo aplicar el pipeline a los fotogramas de un video. Comparar formatos y códecs compatibles con el navegador, conservación del audio y sincronización, consumo de memoria y tiempo de exportación.
 - **Recorte y rotación.** Comparar la edición visual sobre la imagen con pasos configurables del pipeline. Explorar recortes en píxeles o proporciones, giros de 90° o libres y el tratamiento de bordes. Definir cómo aplicar ajustes individuales o compartidos a imágenes de distintos tamaños y orientaciones.
 

@@ -55,7 +55,7 @@ export function ImageViewer({
 				onTouchStart={event => {
 					const point = event.touches[0];
 					touch.current = onNavigate && event.touches.length === 1 &&
-						!(event.target as Element).closest(".preview-toolbar") &&
+						!(event.target as Element).closest(".preview-toolbar, .preview-canvas[data-zoomed]") &&
 						(window.visualViewport?.scale ?? 1) <= 1
 						? { x: point.clientX, y: point.clientY } : null;
 				}}

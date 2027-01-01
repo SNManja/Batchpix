@@ -156,6 +156,7 @@ html:has(.image-preview[open]) {
 .preview-toolbar button:hover { background: var(--hover); }
 
 .preview-canvas {
+	overflow: auto;
 	min-width: 0;
 	min-height: 0;
 	padding: clamp(8px, 2vmin, 24px);
@@ -164,15 +165,34 @@ html:has(.image-preview[open]) {
 	cursor: zoom-out;
 }
 
-.preview-canvas img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-	transform: scale(.965);
+.preview-image-area {
+	display: flex;
+	width: max-content;
+	height: max-content;
+	min-width: 100%;
+	min-height: 100%;
 }
 
-.image-preview[open] .preview-canvas img { transform: scale(1); }
+.preview-canvas img {
+	display: block;
+	flex: none;
+	margin: auto;
+	object-fit: contain;
+	user-select: none;
+}
+
+.preview-canvas[data-zoomed], .viewer-stage:has(.image-preview[open] .preview-canvas[data-zoomed]) { touch-action: pan-x pan-y; }
+.preview-canvas[data-zoomed] { cursor: grab; }
+.preview-canvas[data-zoomed]:active { cursor: grabbing; }
+.preview-zoom-controls {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+.preview-zoom-controls button { width: auto; min-width: 32px; margin: 0; padding-inline: 6px; }
+.preview-zoom-controls output { min-width: 4ch; text-align: right; font-size: 12px; }
+.preview-toolbar button[aria-label="Close preview"] { margin-left: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
 	.preview-expand { transition: opacity 120ms; }
@@ -182,12 +202,10 @@ html:has(.image-preview[open]) {
 		transition: opacity 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
 	}
 
-	.preview-canvas img { transition: transform 180ms cubic-bezier(.2,.75,.3,1); }
 
 	@starting-style {
 		.image-preview[open],
 		.image-preview[open]::backdrop { opacity: 0; }
-		.image-preview[open] .preview-canvas img { transform: scale(.965); }
 	}
 }
 
@@ -200,7 +218,8 @@ html:has(.image-preview[open]) {
 	}
 	.preview-toolbar span { grid-row: 1 / 3; }
 	.preview-toolbar small { grid-column: 2; }
-	.preview-toolbar button { grid-area: 1 / 3 / 3 / 4; width: 40px; height: 40px; }
+	.preview-toolbar button[aria-label="Close preview"] { grid-area: 1 / 3 / 3 / 4; width: 40px; height: 40px; }
+	.preview-zoom-controls { grid-column: 1 / -1; justify-content: center; margin: 4px 0 0; }
 }
 
 @media (max-height: 480px) {
