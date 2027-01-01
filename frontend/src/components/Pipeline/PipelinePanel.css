@@ -321,3 +321,23 @@
 	cursor: pointer;
 	min-height: 30px;
 }
+
+#pipeline-panel .panel-header { container-type: inline-size; }
+@container (max-width: 550px) {
+	#pipeline-panel .editor-mode button { min-width: 0; padding-inline: 7px; }
+	#pipeline-panel .panel-toolbar { gap: 3px; }
+	#pipeline-panel .status-pill span:last-child { display: none; }
+}
+@container (max-width: 465px) {
+	#pipeline-panel .editor-mode button { padding-inline: 4px; }
+}
+@container (max-width: 440px) {
+	#pipeline-panel .panel-toolbar { gap: 1px; }
+	#pipeline-panel .panel-toolbar .btn.pipeline-tool { width: 26px; }
+}
+@container (max-width: 408px) {
+	#pipeline-panel .editor-mode svg { display: none; }
+}
+@container (max-width: 356px) {
+	#pipeline-panel .mobile-back { font-size: 0; gap: 0; justify-content: center; min-width: 34px; }
+}

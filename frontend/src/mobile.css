@@ -98,6 +98,12 @@
 	.image-chip .thumb { min-height: 36px; }
 	.mobile-back { display: flex; align-items: center; gap: 5px; color: var(--accent); min-height: 44px; }
 	#pipeline-panel .status-pill { display: none; }
+	@container (max-width: 455px) {
+		#pipeline-panel .panel-header .panel-toolbar .btn.pipeline-tool { width: 30px; }
+	}
+	@container (min-width: 398px) {
+		#pipeline-panel .panel-toolbar .editor-mode svg { display: block; }
+	}
 	#pipeline-panel .editor-mode button, #pipeline-panel .panel-toolbar .btn { min-height: 38px; }
 	#pipeline-panel .panel-toolbar .btn { width: 36px; }
 	.friendly-add, .friendly-output { padding: 5px 8px; }
@@ -137,7 +143,7 @@
 	.brand-name { display: none; }
 }
 @media (max-width: 370px) {
-	.header-actions .header-divider, .editor-mode svg { display: none; }
+	.header-actions .header-divider { display: none; }
 	.app-header .header-actions { gap: 0; }
 	.workspace .btn, .app-header .btn { padding-inline: 6px; }
 	.workspace .panel-header { padding-inline: 5px; }

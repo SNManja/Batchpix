@@ -1,6 +1,6 @@
 import { useEditorTooltip } from "./useEditorTooltip";
 import { LockIcon } from "../../ui/LockIcon";
-import { useImperativeHandle, useRef, useState } from "react";
+import { useImperativeHandle, useState } from "react";
 import { createFilterStep, displayParams, getFilterCategories, type Filter } from "../../../filterRegistry";
 import { OutputSettings, type SettingsProps } from "./OutputSettings";
 import type { Step } from "../../../hooks/usePipelineEditor";
@@ -18,7 +18,9 @@ type Props = SettingsProps & {
 	format: string;
 	potentialNameConflict: boolean;
 	onFormatChange: (format: string) => void;
-	onChange: (steps: Step[]) => void;
+	ids: number[];
+	newId: () => number;
+	onChange: (steps: Step[], label: string, ids?: number[]) => void;
 };
 
 function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, marker, single }: {
@@ -108,13 +110,10 @@ function FilterCard({ step, filter, index, onEdit, onRemove, onDuplicate, grip, 
 }
 
 export function FriendlyEditor({
-	appendRef, section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
+	appendRef, ids, newId, section, toggleConfig, config, onConfigChange, steps, filters, onChange, formats, format, potentialNameConflict, onFormatChange,
 }: Props) {
 	const [choice, setChoice] = useState(filters.find(f => f.name === "blur") ?? filters[0]);
 	const choiceInfo = useEditorTooltip(choice.description);
-	// UI-only identities keep expansion and focus attached to each card, even for identical filters.
-	const [ids, setIds] = useState(() => steps.map((_, i) => i));
-	const nextId = useRef(steps.length);
 	const [announcement, setAnnouncement] = useState("");
 	const { list, handle, marker } = useCardReorder(move);
 	const categories = getFilterCategories(filters);
@@ -123,9 +122,20 @@ export function FriendlyEditor({
 		requestAnimationFrame(() => list.current?.children[index]?.firstElementChild?.scrollIntoView({ block: "nearest" }));
 	}
 
-	function insert(index: number, step: Step) {
-		setIds([...ids.slice(0, index), nextId.current++, ...ids.slice(index)]);
-		onChange([...steps.slice(0, index), step, ...steps.slice(index)]);
+	function nameOf(step: Step) {
+		return filters.find(filter => filter.name === step.filter)?.displayName ?? step.filter;
+	}
+
+	function describeEdit(step: Step, next: Step) {
+		const name = nameOf(step);
+		if (next.enabled !== step.enabled) return (next.enabled ? "Enable " : "Disable ") + name;
+		const keys = Object.keys(next.params ?? {}).filter(key => next.params?.[key] !== step.params?.[key]);
+		return keys.length === 1 ? name + " · " + keys[0] : "Edit " + name;
+	}
+
+	function insert(index: number, step: Step, label = "Add " + nameOf(step)) {
+		onChange([...steps.slice(0, index), step, ...steps.slice(index)], label,
+			[...ids.slice(0, index), newId(), ...ids.slice(index)]);
 		reveal(index);
 	}
 
@@ -136,9 +146,8 @@ export function FriendlyEditor({
 		const ordered = steps.map((step, i) => ({ step, id: ids[i] }));
 		const [item] = ordered.splice(from, 1);
 		ordered.splice(to, 0, item);
-		setIds(ordered.map(item => item.id));
-		onChange(ordered.map(item => item.step));
-		const label = filters.find(f => f.name === item.step.filter)?.displayName ?? item.step.filter;
+		const label = nameOf(item.step);
+		onChange(ordered.map(item => item.step), "Move " + label, ordered.map(item => item.id));
 		setAnnouncement(`${label} moved to position ${to + 1} of ${steps.length}`);
 		reveal(to);
 	}
@@ -174,12 +183,12 @@ export function FriendlyEditor({
 					{steps.map((step, index) => (
 						<FilterCard key={ids[index]} index={index} step={step}
 							grip={handle(index)} marker={marker(index)} single={steps.length === 1}
-							onDuplicate={() => insert(index + 1, structuredClone(step))}
+							onDuplicate={() => insert(index + 1, structuredClone(step), "Duplicate " + nameOf(step))}
 							filter={filters.find(f => f.name === step.filter)}
-							onEdit={next => onChange(steps.map((s, i) => i === index ? next : s))}
+							onEdit={next => onChange(steps.map((s, i) => i === index ? next : s),
+								describeEdit(step, next))}
 							onRemove={() => {
-								setIds(ids.filter((_, i) => i !== index));
-								onChange(steps.filter((_, i) => i !== index));
+								onChange(steps.filter((_, i) => i !== index), "Remove " + nameOf(step), ids.filter((_, i) => i !== index));
 							}}
 						/>
 					))}

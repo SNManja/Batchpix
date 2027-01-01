@@ -1,3 +1,5 @@
+import type { Destination } from "../features/history/history";
+import { usePipelineHistory } from "./usePipelineHistory";
 import type schema from "../../../engine/schemas/analysis.schema.json";
 import type { EditorSettings } from "../features/workspace/types";
 import { getOutputFormats } from "../imageFormats";
@@ -8,7 +10,7 @@ import type { ShowToast } from "./useToast";
 
 export type EditorHandle = {
 	getValue: () => string;
-	setValue: (value: string) => void;
+	setValue: (value: string, name: string) => void;
 };
 
 export type Step = { filter: string; enabled?: boolean; params?: Record<string, unknown> };
@@ -52,8 +54,8 @@ function readSteps(text: string): Document | null {
 }
 
 export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, ref: Ref<EditorHandle>, potentialNameConflict: boolean, initial: EditorSettings) {
-	const [revision, setRevision] = useState(0);
-	const [text, setText] = useState(initial.text);
+	const history = usePipelineHistory(initial.text);
+	const { text, commit, correct } = history;
 	const [filters, setFilters] = useState<Filter[] | null>(() => {
 		if (initial.advanced) return null;
 		try {
@@ -82,10 +84,9 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 
 	useImperativeHandle(ref, () => ({
 		getValue: () => text,
-		setValue: (source) => {
+		setValue: (source, name) => {
 			if (filters) openFriendly(source);
-			setRevision(n => n + 1);
-			setText(source);
+			history.replace(source, "Apply " + name);
 		},
 	}));
 
@@ -99,35 +100,49 @@ export function usePipelineEditor(engine: EngineModule, showToast: ShowToast, re
 
 	useEffect(() => {
 		if (!resetFormat) return;
-		setText(JSON.stringify({ ...doc, output_extension: "auto" }, null, 2));
+		correct(JSON.stringify({ ...doc, output_extension: "auto" }, null, 2));
 		showToast({
 			type: "warning",
 			title: "Output format changed to Auto",
 			message: "Some images share a filename. Auto keeps their original extensions to prevent overwrites.",
 		});
-	}, [resetFormat, doc, showToast]);
+	}, [resetFormat, doc, showToast, correct]);
 	return {
-		text, setText, revision,
-		appendStep: (step: Step) => {
+		text, history,
+		restore(direction: Destination) {
+			const next = history.navigate(direction);
+			if (filters) {
+				try { parseDocument(next); } catch { setFilters(null); }
+			}
+			return next;
+		},
+		appendStep: (step: Step, name: string) => {
 			if (!source) return false;
-			setText(JSON.stringify({ ...source, pipeline: [...source.pipeline, step] }, null, 2));
+			commit(JSON.stringify({ ...source, pipeline: [...source.pipeline, step] }, null, 2), "Add " + name, [...history.ids, history.newId()]);
 			return true;
 		},
 		clearSteps: source?.pipeline.length ? () => {
-			setRevision(n => n + 1);
-			return JSON.stringify({ ...source, pipeline: [] }, null, 2);
+			const next = JSON.stringify({ ...source, pipeline: [] }, null, 2);
+			commit(next, "Clear pipeline", []);
+			return next;
 		} : null,
-		setAdvanced: (advanced: boolean) => advanced ? setFilters(null) : openFriendly(text),
+		setAdvanced(advanced: boolean) {
+			history.boundary();
+			if (advanced) setFilters(null);
+			else openFriendly(text);
+		},
 		friendly: filters && doc ? {
 			filters,
 			steps: doc.pipeline,
+			ids: history.ids, newId: history.newId,
 			config: doc,
-			onConfigChange: (patch: OutputConfig) => setText(JSON.stringify({ ...doc, ...patch }, null, 2)),
+			onConfigChange: (patch: OutputConfig) => commit(JSON.stringify({ ...doc, ...patch }, null, 2), "Edit output settings", history.ids, true),
 			formats,
 			format: potentialNameConflict ? "auto" : format,
 			potentialNameConflict,
-			onFormatChange: (output_extension: string) => setText(JSON.stringify({ ...doc, output_extension }, null, 2)),
-			onChange: (pipeline: Step[]) => setText(JSON.stringify({ ...doc, pipeline }, null, 2)),
+			onFormatChange: (output_extension: string) => commit(JSON.stringify({ ...doc, output_extension }, null, 2), "Change output format"),
+			onChange: (pipeline: Step[], label: string, ids?: number[]) =>
+				commit(JSON.stringify({ ...doc, pipeline }, null, 2), label, ids, !ids),
 		} : null,
 	};
 }

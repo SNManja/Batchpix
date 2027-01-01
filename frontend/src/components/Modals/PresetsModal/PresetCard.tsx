@@ -16,7 +16,7 @@ type PresetCardProps = {
 	liking: boolean;
 	periodLabel?: string;
 	onDelete?: (preset: PresetListItem) => void;
-	onApply: (presetJson: string) => void;
+	onApply: (presetJson: string, name: string) => void;
 };
 
 export function PresetCard({ preset, onApply, onDelete, onLike, liking, periodLabel, showToast }: PresetCardProps) {
@@ -42,7 +42,7 @@ export function PresetCard({ preset, onApply, onDelete, onLike, liking, periodLa
 				cachedJsonRef.current = json;
 			}
 			if (copy) await navigator.clipboard.writeText(json);
-			else onApply(json);
+			else onApply(json, preset.name);
 
 			window.clearTimeout(resetTimer.current);
 			setCompleted(action);

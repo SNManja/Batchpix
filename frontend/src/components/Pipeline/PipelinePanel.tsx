@@ -1,3 +1,5 @@
+import type { Destination } from "../../features/history/history";
+import { HistoryPopover } from "./HistoryPopover";
 import { automationMode, type AutomationMode, type EditorSettings } from "../../features/workspace/types";
 import { useEditorPersistence } from "../../features/workspace/useWorkspacePersistence";
 import { useEditorTooltip } from "./FriendlyEditor/useEditorTooltip";
@@ -72,7 +74,7 @@ export default function PipelinePanel({
 	onOpenHelp,
 	onOpenPublish,
 }: PipelinePanelProps) {
-	const { text, setText, revision, friendly, appendStep, clearSteps, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
+	const { text, history, restore, friendly, appendStep, clearSteps, setAdvanced } = usePipelineEditor(engine, showToast, editorRef, potentialNameConflict, initialEditor);
 	const advanced = !friendly;
 	const [section, setSection] = useState<"pipeline" | "config">("pipeline");
 	const toggleSection = () => setSection(current => current === "pipeline" ? "config" : "pipeline");
@@ -90,17 +92,43 @@ export default function PipelinePanel({
 
 	function addFromReference(filter: Filter) {
 		const step = createFilterStep(filter);
-		if (!appendRef.current) return appendStep(step);
+		if (!appendRef.current) return appendStep(step, filter.displayName);
 		setSection("pipeline");
 		appendRef.current(step);
 		return true;
 	}
 
+	function navigate(direction: Destination) {
+		if (typeof direction === "number" ? direction === history.past.length : !history[direction]) return;
+		const input = document.activeElement;
+		if (input instanceof HTMLInputElement) input.blur();
+		const next = restore(direction);
+		// Restoring a recipe should never start a batch that writes files.
+		if (mode === "process") handled.current = { text: next, selection };
+		if (live && mode === "preview" && pipelineError(next, getOutputFormats(engine))) onCancelPreview();
+		if (input instanceof HTMLInputElement) input.focus({ preventScroll: true });
+	}
+
+	const shortcut = useEffectEvent((event: KeyboardEvent) => {
+		if (event.defaultPrevented || event.altKey || event.isComposing || !(event.ctrlKey || event.metaKey)) return;
+		const key = event.key.toLowerCase();
+		if (key !== "z" && key !== "y") return;
+		const target = event.target;
+		if (!(target instanceof HTMLElement) || document.querySelector('dialog[open], [role="dialog"]')) return;
+		if (!target.closest("#pipeline-panel") && (target.isContentEditable || target.matches("input, textarea, select"))) return;
+		event.preventDefault();
+		navigate(key === "y" || event.shiftKey ? "redo" : "undo");
+	});
+	useEffect(() => {
+		const listener = (event: KeyboardEvent) => shortcut(event);
+		document.addEventListener("keydown", listener, true);
+		return () => document.removeEventListener("keydown", listener, true);
+	}, []);
+
 	function clearPipeline() {
 		if (!clearSteps || !window.confirm("Remove all filters from the pipeline? Images and output settings will be kept.")) return;
 		const cleared = clearSteps();
 		handled.current = { text: cleared, selection };
-		setText(cleared);
 		setSection("pipeline");
 	}
 	const hasImages = imageCount > 0;
@@ -222,7 +250,7 @@ export default function PipelinePanel({
 						<button className="section-toggle" aria-label="Pipeline filters" aria-expanded={section === "pipeline"} aria-controls="filter-stack"
 							onClick={toggleSection}>Pipeline</button>
 					) : "Pipeline"}</h2>
-					<button className="mobile-back" type="button" ref={back} onClick={() => toggleDrawer(false)}>
+					<button className="mobile-back" aria-label="Images" type="button" ref={back} onClick={() => toggleDrawer(false)}>
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
 							<path d="M20 12H4m7-7-7 7 7 7" />
 						</svg>
@@ -253,6 +281,19 @@ export default function PipelinePanel({
 						</button>
 					</div>
 					<>
+						{(["undo", "redo"] as const).map(direction => {
+							const label = direction === "undo" ? "Undo" : "Redo";
+							return <button key={direction} type="button" className="btn pipeline-tool"
+								aria-label={label} disabled={!history[direction]}
+								title={history[direction] ? label + ": " + history[direction] : label}
+								onClick={() => navigate(direction)}>
+								<svg viewBox="0 0 20 20" aria-hidden="true">
+									<path transform={direction === "redo" ? "translate(20 0) scale(-1 1)" : undefined}
+										d="M7 3 2 8l5 5M2 8h10a5 5 0 0 1 0 10H9" />
+								</svg>
+							</button>;
+						})}
+						<HistoryPopover past={history.past} future={history.future} onSelect={navigate} />
 						<button
 							type="button"
 							className="btn pipeline-tool"
@@ -284,15 +325,16 @@ export default function PipelinePanel({
 
 				<div
 					className="pipeline-box"
+					{...history.controls}
 					style={
 						{ "--image-max-height": "240px" } as React.CSSProperties
 					}
 				>
 					{friendly ? (
-						<FriendlyEditor appendRef={appendRef} key={revision} {...friendly} section={section}
+						<FriendlyEditor appendRef={appendRef} {...friendly} section={section}
 							toggleConfig={toggleSection} />
 					) : (
-						<PipelineEditor jsonError={text.trim() ? error : null} value={text} onChange={setText} />
+						<PipelineEditor jsonError={text.trim() ? error : null} value={text} cursor={history.cursor} onChange={history.editJSON} />
 					)}
 				</div>
 

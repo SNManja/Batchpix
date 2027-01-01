@@ -1,8 +1,9 @@
 import { json } from "@codemirror/lang-json";
-import CodeMirror from "@uiw/react-codemirror";
-import type React from "react";
+import CodeMirror, { ExternalChange, type ReactCodeMirrorRef } from "@uiw/react-codemirror";
+import { useLayoutEffect, useRef } from "react";
+import type { Cursor } from "../../features/history/history";
 // CodeMirror extensions / theme imports
-import { history, redo, selectAll, undo } from "@codemirror/commands";
+import { selectAll } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import {
 	drawSelection,
@@ -69,11 +70,24 @@ const plainTab = {
 	},
 };
 
-export function PipelineEditor({ value, onChange, jsonError }: {
+export function PipelineEditor({ value, cursor, onChange, jsonError }: {
 	jsonError: string | null;
 	value: string;
-	onChange: (text: string) => void;
+	cursor?: Cursor;
+	onChange: (text: string, before: Cursor, after: Cursor, kind: string) => void;
 }) {
+	const editor = useRef<ReactCodeMirrorRef>(null);
+	// Apply restores immediately, including while the React wrapper is deferring external edits.
+	useLayoutEffect(() => {
+		const view = editor.current?.view;
+		if (!view || view.state.doc.toString() === value) return;
+		view.dispatch({
+			changes: { from: 0, to: view.state.doc.length, insert: value },
+			selection: cursor,
+			annotations: ExternalChange.of(true),
+		});
+	}, [value, cursor]);
+
 	// Ensure the editor receives focus when the user clicks the outer container.
 	function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
 		const root = e.currentTarget.querySelector(
@@ -86,13 +100,20 @@ export function PipelineEditor({ value, onChange, jsonError }: {
 		<div className="pipeline-editor" onPointerDown={handlePointerDown}>
 			<CodeMirror
 				value={value}
-				onChange={onChange}
+				ref={editor}
+				selection={cursor}
+				basicSetup={{ history: false, historyKeymap: false }}
+				onChange={(text, update) => {
+					const tx = update.transactions[0];
+					const kind = tx?.isUserEvent("input.type") ? "input.type" :
+						tx?.isUserEvent("delete") ? "delete.text" : "other";
+					onChange(text, update.startState.selection.main, update.state.selection.main, kind);
+				}}
 				className="pipeline-codemirror-wrapper"
 				style={{ height: "100%" }}
 				extensions={[
 					lineNumbers(),
 					drawSelection(),
-					history(),
 					placeholder(placeholderText),
 					syntaxHighlighting(myHighlightStyle),
 					myTheme,
@@ -100,8 +121,6 @@ export function PipelineEditor({ value, onChange, jsonError }: {
 					json(),
 					keymap.of([
 						plainTab,
-						{ key: "Mod-z", run: undo },
-						{ key: "Mod-y", run: redo },
 						{ key: "Mod-a", run: selectAll },
 						{ key: "Ctrl-a", run: selectAll },
 					]),

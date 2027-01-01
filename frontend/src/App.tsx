@@ -96,9 +96,9 @@ function App({ engine, workspace, restored, enableAutosave }: { enableAutosave: 
 			});
 	}, []);
 
-	const handlePresetApply = (presetJson: string) => {
+	const handlePresetApply = (presetJson: string, name: string) => {
 		if (!editorRef.current) throw new Error("Editor unavailable");
-		editorRef.current.setValue(presetJson);
+		editorRef.current.setValue(presetJson, name);
 	};
 
 	useEffect(() => {

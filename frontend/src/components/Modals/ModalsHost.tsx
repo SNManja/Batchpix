@@ -15,7 +15,7 @@ type ModalsHostProps = {
 	showToast: ShowToast;
 	onClose: () => void;
 	onConfirmClearImages: () => void;
-	onPresetApply: (presetJson: string) => void;
+	onPresetApply: (presetJson: string, name: string) => void;
 	editorRef: React.RefObject<EditorHandle | null>;
 };
 

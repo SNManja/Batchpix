@@ -83,7 +83,7 @@ export function PresetModal({
 	open: boolean;
 	onClose: () => void;
 	showToast: ShowToast;
-	onApply: (presetJson: string) => void;
+	onApply: (presetJson: string, name: string) => void;
 }) {
 	const [section, setSection] = useState<Section>("builtin");
 	const searchRef = useRef<HTMLInputElement>(null);
