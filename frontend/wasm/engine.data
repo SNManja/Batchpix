@@ -255,10 +255,18 @@
 			}
 		},
 		{
-			"filter": "halftone",
+			"filter": "threshold",
 			"params": {
-				"size": 5,
-				"angle": 45
+				"threshold": 0.5,
+				"dithering": {
+					"type": "halftone",
+					"params": {
+						"size": 5,
+						"angle": 45,
+						"shape": "circle",
+						"amount": 1
+					}
+				}
 			}
 		},
 		{

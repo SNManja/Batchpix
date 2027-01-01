@@ -34,6 +34,10 @@ struct Palette : Mapping {
         clampPixel(p);
         return p;
     }
+    pixel<float> screen(pixel<float> value, double distance, float amount) const {
+        const float limit = .5f - std::numeric_limits<float>::epsilon();
+        return quantize(value, std::clamp(float(distance - .5) * amount, -limit, limit)).color;
+    }
     dithering::Sample<pixel<float>> quantize(pixel<float> p, float bias) const {
         p = {clamp(p.r + bias), clamp(p.g + bias), clamp(p.b + bias)};
         const Swatch* result = &colors.front();
@@ -57,6 +61,10 @@ struct Gradient : Mapping {
 
     float encode(pixel<float> p) const { return clamp(adjust(weightedGrey(display(p)))); }
     float limit(float v) const { return clamp(v); }
+    pixel<float> screen(float value, double distance, float amount) const {
+        const float limit = .5f - std::numeric_limits<float>::epsilon();
+        return quantize(value, std::clamp(float(distance - .5) * amount, -limit, limit)).color;
+    }
     dithering::Sample<float> quantize(float pos, float bias) const {
         auto sample = [](const auto& stop) -> dithering::Sample<float> {
             return {rgb(stop.color), stop.position};

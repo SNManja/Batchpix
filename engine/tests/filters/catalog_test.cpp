@@ -241,7 +241,7 @@ TEST_CASE("Custom posterization selects only declared values with every strategy
     const auto plain = filtered(src, "posterize", params);
     CHECK(plain.data[0].g == .25f);
     CHECK(plain.data[0].b == 1.f);
-    for (const auto type : {"bayer","atkinson","floydSteinberg"}) {
+    for (const auto type : {"bayer","atkinson","floydSteinberg","halftone"}) {
         params["dithering"] = {{"type",type}};
         const auto out = filtered(src, "posterize", params);
         CHECK(out != plain);
@@ -276,7 +276,7 @@ TEST_CASE("Threshold and Palette Mapping dither within the chosen output set", "
         if (binary) params["outputRange"] = {{"minVal",1},{"maxVal",0}};
         else params["palette"] = json::array({{0,0,0},{1,1,1}});
         const auto plain = filtered(src, name.c_str(), params);
-        for (const auto type : {"bayer", "floydSteinberg", "atkinson"}) {
+        for (const auto type : {"bayer", "floydSteinberg", "atkinson", "halftone"}) {
             CAPTURE(name, type);
             params["dithering"] = {{"type",type}};
             const auto out = filtered(src, name.c_str(), params);
@@ -286,4 +286,31 @@ TEST_CASE("Threshold and Palette Mapping dither within the chosen output set", "
             CHECK(filtered(src, name.c_str(), params) == plain);
         }
     }
+}
+
+TEST_CASE("Halftone shapes rotate and choose only gradient stops", "[dithering]") {
+    image<float> src(25, 25, std::vector<pixel<float>>(625, {.22f,.22f,.22f}));
+    json params;
+    params["gradient"] = json::array({
+        {{"position",0},{"color",{0,0,1}}}, {{"position",1},{"color",{1,0,0}}}
+    });
+    params["interpolation"]["type"] = "nearest";
+    const auto plain = filtered(src, "gradientMap", params);
+    auto& screen = params["interpolation"]["params"]["dithering"];
+    screen["type"] = "halftone";
+    std::vector<image<float>> patterns;
+    for (const std::string shape : {"circle","square","diamond","line"}) {
+        CAPTURE(shape);
+        screen["params"] = {{"shape",shape},{"angle",0},{"size",12}};
+        auto out = filtered(src, "gradientMap", params);
+        CHECK(out.data.front() == pixel<float>(0,0,1));
+        if (shape == "line") CHECK(out.data[6] == pixel<float>(0,0,1));
+        for (const auto& previous : patterns) CHECK(out != previous);
+        for (auto p : out.data) CHECK((p == pixel<float>(0,0,1) || p == pixel<float>(1,0,0)));
+        patterns.push_back(out);
+        screen["params"]["amount"] = 0;
+        CHECK(filtered(src, "gradientMap", params) == plain);
+    }
+    screen["params"] = {{"shape","line"},{"angle",90},{"size",12}};
+    CHECK(filtered(src, "gradientMap", params).data[6] == pixel<float>(1,0,0));
 }

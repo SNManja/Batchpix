@@ -5,6 +5,7 @@
 #include "registry/parameter_group.hpp"
 #include <optional>
 #include <random>
+#include "filters/operations/halftone.hpp"
 
 namespace dithering {
 // The reconstructed signal may differ from the color written to the image.
@@ -18,6 +19,7 @@ struct Plan {
     float amount = 0, noise = 0;
     int size = 1, seed = 0;
     bool serpentine = false;
+    std::optional<Screen> screen;
     std::vector<Tap> taps;
     std::vector<std::vector<float>> matrix;
 };
@@ -70,6 +72,7 @@ BasicFilter compose(Q q, Plan plan) {
     return [q = std::move(q), plan = std::move(plan)]
            (const image<float>& src, image<float>& dst, const filterContext&) {
         resizeToMatchSrc(src, dst);
+        if (plan.screen) return halftone(src, dst, q, *plan.screen, plan.amount);
         if (!plan.taps.empty()) return diffuse(src, dst, q, plan);
         const int side = int(plan.matrix.size());
         parallelForRows(src.height, 0, [&](int first, int last) {

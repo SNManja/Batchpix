@@ -201,6 +201,7 @@ Choose a strategy inside Threshold, Posterize or Palette Mapping. Gradient Map e
 |---|---|
 | `none` (default) | Use the quantizer alone. |
 | `bayer` | `levels` from 1 to 8 controls the matrix side (2 raised to that power, default 4 pixels). `size` scales each cell from 1 to 4096 pixels. `amount` scales the threshold pattern from 0 to 1. |
+| `halftone` | Sample rotated cells and vary ink coverage. Choose `circle`, `square`, `diamond` or `line` with `shape`. |
 | `floydSteinberg` | Pass 7/16 of the error forward and 3/16, 5/16 and 1/16 to the next row. |
 | `atkinson` | Send 1/8 to each of six neighbors, retaining less texture near highlights and shadows. |
 
@@ -211,6 +212,16 @@ Both diffusion methods default to full `amount` and `serpentine: true` to altern
 ```
 
 To migrate an old `FSDithering`, `atkinson` or `bayerDithering` step, use Posterize with the corresponding strategy. Move `depth` and `domain` into `quantization.params` under Uniform. Keep `perceptual` at the top level. Move strategy controls into `dithering.params` as above.
+
+### Halftone screen
+
+Choose **Halftone** under **Dithering**. The grid rotates clockwise with `angle` (0–180°, default 45°). `size` controls the spacing in pixels (2–256, default 8). At full `amount` each cell samples its center. If that pixel is transparent, the sample uses visible pixels weighted by opacity. Reduce `amount` to blend in the original pixel and soften the pattern.
+
+To migrate a standalone `halftone` step, use Threshold at 0.5 and move the original size and angle into the screen settings. The default shape is circular. Newspaper print uses this setup with Duotone for the ink and paper colors.
+
+```json
+{"pipeline":[{"filter":"threshold","params":{"threshold":0.5,"dithering":{"type":"halftone","params":{"size":10,"angle":30,"shape":"circle","amount":1}}}}]}
+```
 
 ### Palette Mapping · `paletteMapping`
 
@@ -313,14 +324,6 @@ Extract the brightness above `threshold` (0–1, default 0.25), blur that light 
 
 ```json
 {"pipeline":[{"filter":"bloom","params":{"size":41,"sigma":7,"threshold":0.25,"amount":2}}]}
-```
-
-### Halftone · `halftone`
-
-A rotated grid samples brightness at each cell center. Dark samples produce larger black dots on white. `size` sets spacing in pixels (2–256, default 8) and `angle` rotates the grid clockwise (0–180°, default 45°). Inspect at actual size. Try a light blur first to soften fine detail.
-
-```json
-{"pipeline":[{"filter":"halftone","params":{"size":10,"angle":30}}]}
 ```
 
 ## Transform

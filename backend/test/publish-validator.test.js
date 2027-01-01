@@ -26,6 +26,8 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 	});
 
 	for (const pipeline of [
+		'[{"filter":"halftone"}]',
+		'[{"filter":"posterize","params":{"dithering":{"type":"halftone","params":{"shape":"invalid"}}}}]',
 		'[{"filter":"bayerDithering"}]',
 		'[{"filter":"posterize","params":{"quantization":{"type":"custom","params":{"levels":[0,0.2,0.2]}}}}]',
 		'[{"filter":"posterize","params":{"dithering":{"type":"bayer","params":{"serpentine":true}}}}]',
@@ -96,7 +98,7 @@ test("Publish checks the submitted steps with the Node WASM registry before inse
 		{ filter: "vignette", params: { center: [0.5, 0.4] } },
 		{ filter: "chromaticAberration", params: { amount: 3 } },
 		{ filter: "filmGrain", params: { seed: 42 } },
-		{ filter: "halftone", params: { size: 8 } },
+		{ filter: "threshold", params: { dithering: { type: "halftone", params: { size: 8, shape: "line" } } } },
 		{ filter: "threshold", params: { dithering: { type: "atkinson", params: { noiseSettings: { noise: 0.1, seed: 42 } } } } },
 		{ filter: "gaussianBlur", params: { size: 7, sigma: 1 } },
 		{ filter: "saturation", params: { amount: 1.2 } },

@@ -6,6 +6,14 @@ Plan prepare(const SelectedOption& choice) {
     Plan plan;
     if (choice.type == "none") return plan;
     const auto& fields = choice.params;
+    if (choice.type == "halftone") {
+        plan.amount = fields.read(parameters::bayerAmount);
+        if (plan.amount > 0) {
+            plan.screen.emplace(fields.read(parameters::dotSize), fields.read(parameters::dotAngle),
+                                fields.read(parameters::dotShape));
+        }
+        return plan;
+    }
     if (choice.type == "bayer") {
         plan.amount = fields.read(parameters::bayerAmount);
         if (!plan.amount) return plan;

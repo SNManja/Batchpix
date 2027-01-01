@@ -66,14 +66,6 @@ void registerArtisticFilters(FilterRegistry& r) {
         r.addDescriptor(std::move(d));
     }
     {
-        auto d = makeDescriptor<halftoneFilter>("halftone", "Halftone",
-            "Simulate a monochrome print with black dots. Darker cells produce larger dots.");
-        d->addCategory(FilterCategory::Artistic);
-        d->addParam(parameters::dotSize.clone());
-        d->addParam(parameters::dotAngle.clone());
-        r.addDescriptor(std::move(d));
-    }
-    {
         auto d = makeDescriptor<gradientMapFilter>("gradientMap", "Gradient Map",
             "Map brightness to editable color stops. Move stops to change the tonal ranges.");
         d->addCategory(FilterCategory::Artistic);

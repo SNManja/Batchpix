@@ -1,6 +1,6 @@
 # <img src="docs/images/batchpix-logo.svg" alt="" width="36" height="36" align="absmiddle"> Batchpix [![Batchpix CI](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml/badge.svg?branch=main)](https://github.com/SNManja/Batchpix/actions/workflows/compile-test-deploy.yml)
 
-**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 29 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
+**Batchpix is a browser-based batch image editor.** Try a filter on one photo, then apply the same pipeline to an entire folder. Combine 28 filters in the visual editor or edit the JSON directly. Convert JPEG, PNG and binary PPM images, [inspect the results with interactive histograms](#image-analysis), export a ZIP or write results straight to a folder you choose.
 
 The multithreaded C++17 engine runs locally through WebAssembly. Your photos stay on your device. The full app adds Google sign-in, [customizable pixel creatures](#pixel-creatures) and community presets. Sharing a preset publishes the filter settings while keeping your images private.
 
@@ -163,7 +163,7 @@ The previous tab keeps its work and becomes temporary. Closing the saving tab do
 | Change the order | Drag the six-dot handle or focus it and press ↑ or ↓. Escape cancels a drag. |
 | Repeat a step | Duplicate a card to add an independent copy immediately after it. Use **×** to remove a step. |
 
-Click the book icon (**Help**) next to **JSON** to search the 29 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 120 top-level parameters and their nested controls. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
+Click the book icon (**Help**) next to **JSON** to search the 28 filters by display name or JSON identifier, or browse by category. The reference shows types, defaults and restrictions for 99 top-level parameters and their nested controls. **Copy JSON** copies one step with its default parameters, ready to paste inside the `pipeline` array.
 
 <details>
 <summary>See the filter reference for Box Blur</summary>
@@ -261,7 +261,7 @@ An empty `pipeline` requires an explicit `output_extension` of `png`, `jpg`, `jp
 
 Older saved pipelines containing `alphaBlending` will fail validation. Remove that step and adjust the preceding effect before processing or publishing.
 
-Friendly and Help group the 29 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
+Friendly and Help group the 28 filters by visual effect. Use the case-sensitive IDs below in JSON pipelines and the CLI. Help accepts either name in search.
 
 | Category | Display names | JSON IDs in the same order |
 |---|---|---|
@@ -269,12 +269,12 @@ Friendly and Help group the 29 filters by visual effect. Use the case-sensitive 
 | Blur & Sharpen | Box Blur, Gaussian Blur, Median, Motion Blur, Sharpen, Unsharp Mask | `blur`, `gaussianBlur`, `median`, `motionblur`, `sharpen`, `unsharpMask` |
 | Edge Detection | Laplacian of Gaussian, Sobel | `lofg`, `sobel` |
 | Quantization | Palette Mapping, Posterize, Threshold | `paletteMapping`, `posterize`, `threshold` |
-| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Gradient Map, Halftone, Pixelate, Vignette, CRT Screen | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `gradientMap`, `halftone`, `pixelate`, `vignette`, `crt` |
+| Artistic Effects | Bloom, Chromatic Aberration, Duotone, Emboss, Film Grain, Gradient Map, Pixelate, Vignette, CRT Screen | `bloom`, `chromaticAberration`, `duotone`, `emboss`, `filmGrain`, `gradientMap`, `pixelate`, `vignette`, `crt` |
 | Transform | Flip (horizontal or vertical) | `mirror` |
 
 Enable `scharr: true` on `sobel` for the Scharr operator. Threshold compares brightness or its distance from a configurable center against a cutoff.
 
-Choose None, Bayer, Floyd-Steinberg or Atkinson inside Posterize, Threshold, Palette Mapping or Gradient Map (Nearest). Posterize offers uniform or custom levels and optional perceptual encoding. Atkinson and Floyd–Steinberg add serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
+Choose None, Bayer, Halftone, Floyd-Steinberg or Atkinson inside Posterize, Threshold, Palette Mapping or Gradient Map (Nearest). Posterize offers uniform or custom levels and optional perceptual encoding. Atkinson and Floyd–Steinberg add serpentine scanning, diffusion strength and optional seeded noise. With noise enabled, set `seed` to a positive integer for repeatable results or leave it at 0 for fresh noise. Bayer accepts integer `levels` from 1 to 8. Each increment doubles the matrix width and height, quadrupling storage. The engine checks this bound before allocation, including for hand-written JSON.
 
 ### Filter registry
 

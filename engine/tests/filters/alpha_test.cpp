@@ -157,11 +157,12 @@ TEST_CASE("Invisible colors do not leak through neighborhood operations", "[alph
     for (const auto& name : {"atkinson", "floydSteinberg", "halftone", "sharpen", "unsharpMask",
                              "emboss", "median", "blur", "sobel", "lofg", "bloom", "chromaticAberration"}) {
         CAPTURE(name);
-        const bool diffusion = std::string(name) == "atkinson" || std::string(name) == "floydSteinberg";
+        const bool dither = std::string(name) == "atkinson" || std::string(name) == "floydSteinberg"
+                         || std::string(name) == "halftone";
         json params = json::object();
-        if (diffusion) params["dithering"] = {{"type",name}};
-        const auto a = filtered(src, diffusion ? "posterize" : name, params);
-        const auto b = filtered(other, diffusion ? "posterize" : name, params);
+        if (dither) params["dithering"] = {{"type",name}};
+        const auto a = filtered(src, dither ? "posterize" : name, params);
+        const auto b = filtered(other, dither ? "posterize" : name, params);
         CHECK(a.alpha() == src.alpha());
         for (size_t i = 0; i < a.data.size(); ++i)
             if (a.alphaAt(i)) CHECK(a.data[i] == b.data[i]);

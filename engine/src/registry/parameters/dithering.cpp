@@ -48,10 +48,24 @@ static ParameterGroup diffusionFields() {
     return {diffusionAmount.clone(), serpentine.clone(), noiseSettings.clone()};
 }
 
+const FilterParameter<int> dotSize(
+    "size", 8, "Spacing between dot centers in pixels. Try 8 to 16 for a visible print pattern.",
+    IntRestriction(RestrictionMode::Strict, 2, 256));
+
+const FilterParameter<float> dotAngle(
+    "angle", 45, "Clockwise rotation of the dot grid in degrees.",
+    FloatRestriction(RestrictionMode::Strict, 0, 180));
+
+const FilterParameter<std::string> dotShape(
+    "shape", "circle", "Shape of the ink pattern within each rotated cell.",
+    StringRestriction(RestrictionMode::Strict, {"circle", "square", "diamond", "line"}));
+
 const SelectorParameter dithering("dithering", "Dithering", "none", {
     {"none", "None", {}, "Quantize each pixel independently."},
     {"bayer", "Bayer", {bayerAmount.clone(), bayerLevels.clone(), ditherSize.clone()},
         "Use a repeating pattern of thresholds."},
+    {"halftone", "Halftone", {dotSize.clone(), dotAngle.clone(), bayerAmount.clone(), dotShape.clone()},
+        "Sample the center of each cell and vary ink coverage with tone."},
     {"floydSteinberg", "Floyd-Steinberg", diffusionFields(), "Diffuse error to four neighbors."},
     {"atkinson", "Atkinson", diffusionFields(), "Send one eighth of the error to each of six neighbors."}
 });

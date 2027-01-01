@@ -68,6 +68,7 @@ extern const FilterParameter<float> bloomAmount;
 extern const FilterParameter<float> bloomThreshold;
 extern const FilterParameter<int> dotSize;
 extern const FilterParameter<float> dotAngle;
+extern const FilterParameter<std::string> dotShape;
 extern const FilterParameter<Palette> mappingPalette;
 extern const FilterParameter<float> bayerAmount;
 extern const FilterParameter<std::vector<float>> customLevels;

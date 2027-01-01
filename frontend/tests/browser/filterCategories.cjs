@@ -20,7 +20,7 @@ test("Friendly and Help share categories and keep pipeline IDs", async t => {
 	assert.deepEqual(filters.map(f => f.id).sort(), [
 		"bloom",
 		"blur", "bnw", "chromaticAberration", "crt", "duotone", "emboss",
-		"filmGrain", "gamma", "gaussianBlur", "gradientMap", "halftone", "invert",
+		"filmGrain", "gamma", "gaussianBlur", "gradientMap", "invert",
 		"linearAdjustment", "lofg", "median", "mirror", "motionblur",
 		"paletteMapping", "pixelate", "posterize", "saturation", "sepia", "sharpen",
 		"sobel", "threshold", "unsharpMask", "vignette", "whiteBalance",

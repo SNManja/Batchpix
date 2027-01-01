@@ -91,9 +91,10 @@ TEST_CASE("Grain and Atkinson restart fixed seeds, halftone preserves black and 
     REQUIRE(mono.data[0].r == mono.data[0].g);
     for (float v : {0.f, 1.f}) {
         image<float> solid(8, 8, std::vector<pixel<float>>(64, {v,v,v}));
-        REQUIRE(runEffect(solid, "halftone") == solid);
+        REQUIRE(runEffect(solid, "threshold", {{"dithering", {{"type", "halftone"}}}}) == solid);
     }
-    const auto dots = runEffect(grey, "halftone", {{"angle", 0}, {"size", 8}});
+    const json screen = {{"type", "halftone"}, {"params", {{"angle", 0}, {"size", 8}}}};
+    const auto dots = runEffect(grey, "threshold", {{"dithering", screen}});
     REQUIRE(dots.data[0].r == 0);
     REQUIRE(dots.data[4 * 32 + 4].r == 1);
 }
@@ -117,7 +118,8 @@ TEST_CASE("Invalid effect parameters fail before processing", "[registry][filter
     reject("bloom", "size", 257);
     reject("sepia", "amount", 1.1);
     reject("motionblur", "angle", 181);
-    reject("halftone", "size", 1);
+    reject("threshold", "dithering", {{"type","halftone"},{"params",{{"size",1}}}});
+    reject("threshold", "dithering", {{"type","halftone"},{"params",{{"shape","bad"}}}});
     reject("chromaticAberration", "center", {0,1,2});
     reject("vignette", "center", {-1,0});
     reject("filmGrain", "seed", -1);

@@ -34,6 +34,12 @@ struct Posterize {
         return (bias ? t > .5f + bias : t >= .5f) ? *right : left;
     }
 
+    pixel<float> screen(pixel<float> p, double distance, float amount) const {
+        const float limit = .5f - std::numeric_limits<float>::epsilon();
+        const float bias = std::clamp(float(.5 - distance) * amount, -limit, limit);
+        return quantize(p, bias).color;
+    }
+
     dithering::Sample<pixel<float>> quantize(pixel<float> p, float bias) const {
         pixel<float> value{channel(p.r, bias), channel(p.g, bias), channel(p.b, bias)};
         auto color = value;

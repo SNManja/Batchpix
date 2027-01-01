@@ -12,6 +12,13 @@ struct Threshold {
         return magnitude ? std::fabs(luma - center) : luma;
     }
     float limit(float value) const { return clamp(value); }
+    pixel<float> screen(float value, double distance, float amount) const {
+        // Preserve the print screen's tie rule and solid endpoints.
+        const float light = clamp(value);
+        const double cutoff = (1.f - light) + (threshold - .5f);
+        const float tone = light > 0 && (light == 1 || .5 + amount * (distance - .5) >= cutoff) ? high : low;
+        return {tone, tone, tone};
+    }
     dithering::Sample<float> quantize(float value, float bias) const {
         const bool pass = value > threshold + bias;
         const float tone = pass ? high : low;

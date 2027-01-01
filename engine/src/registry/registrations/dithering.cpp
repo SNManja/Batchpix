@@ -3,7 +3,7 @@
 
 void registerDitheringFilters(FilterRegistry& r) {
     auto d = makeDescriptor<posterizeFilter>("posterize", "Posterize",
-        "Quantize each channel with uniform or custom levels. Optionally apply Bayer, Floyd-Steinberg or Atkinson.");
+        "Quantize each channel with uniform or custom levels. Optionally apply Bayer, Halftone, Floyd-Steinberg or Atkinson.");
     d->addCategory(FilterCategory::Dithering);
     d->addParam(parameters::quantization.clone());
     d->addParam(parameters::perceptual.clone());

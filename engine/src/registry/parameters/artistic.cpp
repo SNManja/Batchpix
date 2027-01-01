@@ -64,12 +64,4 @@ const FilterParameter<float> bloomThreshold(
     "threshold", 0.25f, "Only brightness above this value contributes to the glow.",
     FloatRestriction(RestrictionMode::Strict, 0, 1));
 
-const FilterParameter<int> dotSize(
-    "size", 8, "Spacing between dot centers in pixels. Try 8 to 16 for a visible print pattern.",
-    IntRestriction(RestrictionMode::Strict, 2, 256));
-
-const FilterParameter<float> dotAngle(
-    "angle", 45, "Clockwise rotation of the dot grid in degrees.",
-    FloatRestriction(RestrictionMode::Strict, 0, 180));
-
 } // namespace parameters
