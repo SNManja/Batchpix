@@ -236,6 +236,36 @@
 	cursor: pointer;
 }
 
+.pipeline-save {
+	position: relative;
+	display: grid;
+	place-items: center;
+	flex: 0 0 18px;
+	height: 18px;
+	color: var(--accent);
+	cursor: default;
+}
+
+.pipeline-save-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@keyframes pipeline-saving {
+	to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.save-spinner {
+		transform-origin: center;
+		animation: pipeline-saving .8s linear infinite;
+	}
+}
+
 .live-preview input {
 	appearance: none;
 	margin: 0;

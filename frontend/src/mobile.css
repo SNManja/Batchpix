@@ -109,7 +109,7 @@
 		padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
 		gap: 4px;
 	}
-	.pipeline-footer > div { margin-left: auto; max-width: 100%; }
+	.pipeline-actions { margin-left: auto; max-width: 100%; }
 	.pipeline-footer .btn { min-height: 42px; }
 	.live-preview { min-height: 42px; font-size: 12px; }
 	.friendly-output select { max-width: 60%; width: 216px; font-size: 14px; }
@@ -121,8 +121,17 @@
 	.batch-panel .panel-title-block { flex: 1; min-width: 0; }
 	.batch-panel .panel-subtitle { white-space: normal; }
 }
+@media (max-width: 440px) {
+	.pipeline-footer .btn { padding-inline: 5px; font-size: 12px; }
+	.pipeline-footer .live-preview { gap: 4px; }
+}
 @media (max-width: 400px) {
 	.app-title { font-size: 14px; gap: 4px; }
+}
+@media (max-width: 389px) {
+	.pipeline-actions { gap: 4px; }
+	.pipeline-actions .publish-icon { display: block; }
+	.publish-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
 @media (max-width: 339px) {
 	.brand-name { display: none; }
@@ -135,6 +144,11 @@
 	.mobile-back { padding-inline: 2px; }
 	.friendly-output select { font-size: 12px; padding-inline: 3px; }
 	.friendly-fields { padding-inline: 6px; }
+}
+@media (max-width: 349px) {
+	.pipeline-footer { padding-inline: 3px; gap: 2px; }
+	.workspace .pipeline-footer .btn { padding-inline: 3px; }
+	.pipeline-footer .live-preview { gap: 2px; }
 }
 @media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
 	.workspace .batch-panel .panel-body { flex-direction: row; }

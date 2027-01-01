@@ -29,7 +29,8 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 	margin: 0;
 	height: calc(100dvh - var(--header-height));
 	min-height: 510px;
-	grid-template-columns: minmax(0, 1fr) 6px clamp(400px, var(--pipeline-width, min(30vw, 450px)), 60%);
+	--pipeline-min-width: 440px;
+	grid-template-columns: minmax(0, 1fr) 6px clamp(var(--pipeline-min-width), var(--pipeline-width, var(--pipeline-min-width)), 60%);
 	grid-template-rows: minmax(0, 1fr);
 	gap: 0;
 	background: var(--bg);
@@ -95,8 +96,14 @@ body { font: 13px/1.4 Inter, "Segoe UI", system-ui, sans-serif; }
 .friendly-output { margin: 0; padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--border-soft); }
 .friendly-output select { width: var(--action-width); max-width: 100%; }
 .pipeline-footer { margin: 0; gap: 8px; justify-content: flex-end; }
+.pipeline-actions { display: flex; align-items: center; gap: 8px; }
+.publish-icon { display: none; }
+.pipeline-meta { overflow-wrap: anywhere; }
 .pipeline-meta:empty { display: none; }
 .pipeline-footer .btn { height: 32px; }
+@media (min-width: 901px) {
+	.pipeline-footer .btn { padding-inline: 8px; }
+}
 .pipeline-footer .btn-white { flex: 1; }
 /* Structural surfaces meet at square corners. */
 .pipeline-box, .pipeline-editor .cm-editor, .engine-error-banner,

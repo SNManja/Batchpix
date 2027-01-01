@@ -20,6 +20,20 @@ import "./PipelinePanel.css";
 const liveDelay = 350;
 const slowBatchMs = 1000;
 
+function SaveIndicator({ status }: { status: ReturnType<typeof useEditorPersistence> }) {
+	return (
+		<span className="pipeline-save" role="status" title={status || undefined}>
+			<span className="pipeline-save-text">{status}</span>
+			<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+				strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+				{status === "Saving…" && <path className="save-spinner" d="M10 3a7 7 0 1 1-7 7" />}
+				{status === "Saved locally" && <path stroke="var(--success)" d="m3 10 5 5 9-10" />}
+				{status === "Local save unavailable" && <path stroke="var(--warning)" d="M10 2 1 18h18Z M10 8v3m0 3v.1" />}
+			</svg>
+		</span>
+	);
+}
+
 export type PipelinePanelProps = {
 	onPreview: (document: string) => Promise<boolean>;
 	previewing: boolean;
@@ -259,6 +273,7 @@ export default function PipelinePanel({
 							onClick={() => setTiming(previous => ({ ...previous, dismissed: true }))}>×</button>
 					</div>
 				)}
+				<div className="pipeline-meta">{setLog()}</div>
 				<div className="pipeline-footer">
 					<span className="live-preview" onMouseEnter={liveInfo.trigger.onMouseEnter} onMouseLeave={liveInfo.hide}>
 						<input type="checkbox" role="switch" checked={live} aria-label={modeLabel}
@@ -272,19 +287,13 @@ export default function PipelinePanel({
 							<option value="preview">Live Preview</option>
 							<option value="process">Auto Process</option>
 						</select>
+						<SaveIndicator status={saveStatus} />
 					</span>
 					{liveInfo.tooltip}
 					{previewInfo.tooltip}
 					{processInfo.tooltip}
-					<span className="pipeline-meta">{setLog() || saveStatus}</span>
 
-					<div
-						style={{
-							display: "flex",
-							gap: 8,
-							alignItems: "center",
-						}}
-					>
+					<div className="pipeline-actions">
 						<FeatureButton
 							available={features.publishing}
 							explanation="Publishing presets requires an account in the full version of Batchpix."
@@ -292,7 +301,11 @@ export default function PipelinePanel({
 							disabled={!!friendly && !friendly.steps.length}
 							onClick={onOpenPublish}
 						>
-							Publish
+							<svg className="publish-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+								stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6" />
+							</svg>
+							<span className="publish-label">Publish</span>
 						</FeatureButton>
 						<button className="btn btn-secondary" type="button"
 							disabled={!previewing && (busy || !hasImages)}

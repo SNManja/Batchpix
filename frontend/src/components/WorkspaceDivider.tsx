@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 
-const minWidth = 400;
+function minWidth(workspace: HTMLElement) {
+	return parseFloat(getComputedStyle(workspace).getPropertyValue("--pipeline-min-width"));
+}
 
 export default function WorkspaceDivider() {
 	const divider = useRef<HTMLDivElement>(null);
@@ -10,6 +12,7 @@ export default function WorkspaceDivider() {
 		const element = divider.current!;
 		const workspace = element.parentElement!;
 		const panel = element.nextElementSibling!;
+		element.setAttribute("aria-valuemin", String(minWidth(workspace)));
 		const observer = new ResizeObserver(() => {
 			if (!element.offsetWidth) return;
 			const width = Math.round(panel.getBoundingClientRect().width);
@@ -29,7 +32,7 @@ export default function WorkspaceDivider() {
 			workspace.style.removeProperty("--pipeline-width");
 			return;
 		}
-		const bounded = Math.max(minWidth, Math.min(width, Math.floor(workspace.clientWidth * 0.6)));
+		const bounded = Math.max(minWidth(workspace), Math.min(width, Math.floor(workspace.clientWidth * 0.6)));
 		workspace.style.setProperty("--pipeline-width", Math.round(bounded) + "px");
 	}
 
@@ -42,7 +45,6 @@ export default function WorkspaceDivider() {
 			aria-label="Pipeline width"
 			aria-controls="pipeline-panel"
 			aria-orientation="vertical"
-			aria-valuemin={minWidth}
 			title="Drag to resize pipeline · Double-click to reset"
 			onPointerDown={event => {
 				if (!event.isPrimary || event.button !== 0) return;
@@ -62,7 +64,7 @@ export default function WorkspaceDivider() {
 				switch (event.key) {
 					case "ArrowLeft": resize(width + step); break;
 					case "ArrowRight": resize(width - step); break;
-					case "Home": resize(minWidth); break;
+					case "Home": resize(0); break;
 					case "End": resize(Infinity); break;
 					case "Enter": resize(); break;
 					default: return;
