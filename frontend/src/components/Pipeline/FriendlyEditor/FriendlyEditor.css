@@ -413,12 +413,38 @@
 }
 .friendly-card header button[aria-pressed="false"] { color: var(--accent); }
 
+/* Leave room for the unit beside the value while keeping nearby dials aligned. */
+.friendly-fields:has(> .length-control) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+.friendly-fields:has(> .length-control) > .friendly-number { flex: 1 0 74px; }
+.friendly-fields:has(> .length-control) > :not(.friendly-number) { flex-basis: 100%; }
+.friendly-fields:has(> .length-control) > .length-control {
+	flex-basis: 141px;
+	display: grid;
+	grid-template-columns: minmax(0, 66px) var(--unit-width, 72px);
+	justify-content: center;
+	align-items: center;
+	column-gap: 3px;
+}
+.length-control .dial { display: contents; }
+.length-control :is(.parameter-label, .dial-face, output) {
+	grid-column: 1 / -1;
+	justify-self: center;
+}
+.length-control .dial-face { margin-bottom: 4px; }
+.length-control:has(option[value="px"]:checked) { --unit-width: 42px; }
 .friendly-editor .length-control select {
-	display: block;
-	width: min(92px, 100%);
-	margin: 5px auto 0;
-	padding: 4px 2px;
+	width: 100%;
+	height: 24px;
+	padding: 0 2px;
+	font-size: 11px;
 	text-align: center;
+}
+@media (pointer: coarse) {
+	.friendly-editor .length-control select { height: 32px; font-size: 12px; }
 }
 .length-control output {
 	display: block;
