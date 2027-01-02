@@ -1,6 +1,5 @@
 # ---- WASM ----
 EMCC = em++
-WASM_OUT_DIR = build/web
 WASM_OUT = $(WASM_OUT_DIR)/engine.js
 WASM_BRIDGE = engine/wasm/wasm_bridge.cpp
 
@@ -23,7 +22,12 @@ WASM_FLAGS = -I$(WASM_OUT_DIR)/generated -std=c++17 -O3 -Iengine/include -Iengin
 WASM_FLAGS += -s INITIAL_MEMORY=1024MB
 WASM_FLAGS += -s ALLOW_MEMORY_GROWTH=1
 WASM_FLAGS += -s MAXIMUM_MEMORY=2048MB
-WASM_FLAGS += -fwasm-exceptions
+WASM_FLAGS += -fwasm-exceptions -ffp-contract=off
+ifeq ($(WASM_SIMD),ON)
+WASM_FLAGS += -msimd128 -fvectorize -fslp-vectorize
+else
+WASM_FLAGS += -fno-vectorize -fno-slp-vectorize
+endif
 
 WEBP_DIR = $(WASM_OUT_DIR)/webp
 WEBP_LIBS = $(WEBP_DIR)/libwebp.a $(WEBP_DIR)/libsharpyuv.a

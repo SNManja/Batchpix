@@ -7,6 +7,19 @@ const root = path.resolve(__dirname, "../../..");
 const build = path.resolve(root, process.env.BUILD_DIR || "build");
 const bundle = path.resolve(root, process.env.WASM_DIR || "frontend/wasm");
 const cli = path.join(build, "imgengine");
+const profile = process.env.GOLDEN_PROFILE === "1";
+
+function verifyProfile(report, name, recipe) {
+    const steps = recipe.pipeline.flatMap(({filter, enabled}, index) =>
+        enabled === false ? [] : [[index, filter]]);
+    const times = Object.values(report.stagesMs);
+    const sum = times.reduce((a, b) => a + b, 0);
+    if (report.input !== name || !Number.isFinite(report.totalMs) ||
+        !times.every(t => Number.isFinite(t) && t >= 0) || Math.abs(sum - report.totalMs) > 1e-5 ||
+        !isDeepStrictEqual(steps, report.filters.map(s => [s.index, s.filter]))) {
+        throw Error("Invalid image profile for " + name);
+    }
+}
 
 function native(work) {
     const cwd = path.join(work, "native");
@@ -19,7 +32,10 @@ function native(work) {
             fs.writeFileSync(input, data);
             fs.writeFileSync(path.join(cwd, "pipeline.json"), JSON.stringify(recipe));
             try {
-                execFileSync(cli, ["--threads", "1"], { cwd, timeout: 30000, stdio: "pipe" });
+                const args = ["--threads", "1"];
+                if (profile) args.push("--profile");
+                const result = execFileSync(cli, args, { cwd, timeout: 30000, stdio: "pipe" });
+                if (profile) verifyProfile(JSON.parse(result).images[0], name, recipe);
                 return fs.readFileSync(output);
             } finally {
                 fs.unlinkSync(input);
@@ -50,10 +66,13 @@ async function wasm(work, presets) {
             FS.writeFile("/pics/" + name, data);
             let timer;
             try {
-                await new Promise((resolve, reject) => {
+                const report = await new Promise((resolve, reject) => {
                     timer = setTimeout(() => reject(Error("WASM timeout")), 30000);
-                    engine.processImage(job.pipeline, name, error => error ? reject(Error(error)) : resolve());
+                    const done = (error, data) => error ? reject(Error(error)) : resolve(data);
+                    if (profile) engine.processImageProfiled(job.pipeline, name, done);
+                    else engine.processImage(job.pipeline, name, done);
                 });
+                if (profile) verifyProfile(JSON.parse(report), name, recipe);
                 return Buffer.from(FS.readFile(output));
             } finally {
                 clearTimeout(timer);

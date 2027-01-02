@@ -1,3 +1,4 @@
+#include "profiling/profile.hpp"
 #include "pipeline/pipeline.hpp"
 #include "io/format_registry.hpp"
 #include "registry/filter_registry.hpp"
@@ -137,11 +138,15 @@ void Pipeline::apply(image<float>& src) const {
     const auto& steps = config_.at("pipeline");
     for (std::size_t i = 0; i < filters_.size(); ++i) {
         if (!steps[i].value("enabled", true)) continue;
+        auto* profile = profiling::current;
+        if (profile) profile->steps.push_back({i, steps[i].at("filter").get<std::string>()});
+        const auto start = profile ? profiling::Clock::now() : profiling::Clock::time_point{};
         image<float> dst;
         const filterContext ctx(steps[i], filterContext::Validated{});
         filters_[i](src, dst, ctx);
         if (src.hasAlpha() && !dst.hasAlpha()) dst.takeAlphaFrom(src);
         std::swap(src, dst);
+        if (profile) profile->steps.back().elapsed = profiling::Clock::now() - start;
     }
 }
 

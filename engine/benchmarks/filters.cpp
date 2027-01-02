@@ -38,6 +38,13 @@ void measure(const char* name, const BasicFilter& filter, const json& params,
     const json step = {{"params", params}};
     const filterContext ctx(step);
     filter(src, dst, ctx);
+    // The comparison tool requests a separate untimed stream of packed RGB floats.
+    if (runs == 0) {
+        static_assert(sizeof(pixel<float>) == 3 * sizeof(float));
+        std::cout.write(reinterpret_cast<const char*>(dst.data.data()), dst.data.size() * sizeof(pixel<float>));
+        if (!std::cout) throw std::runtime_error("Failed to write RGB stream");
+        return;
+    }
     std::vector<double> times;
     using Clock = std::chrono::steady_clock;
     for (int i = 0; i < runs; ++i) {
@@ -55,10 +62,10 @@ void measure(const char* name, const BasicFilter& filter, const json& params,
 }
 
 int main(int argc, char** argv) try {
-    if (argc != 5) throw std::invalid_argument("Usage: imgengine_benchmark WIDTH HEIGHT THREADS RUNS");
+    if (argc != 5) throw std::invalid_argument("Usage: imgengine_benchmark WIDTH HEIGHT THREADS RUNS|--rgb");
     const int width = positive(argv[1]), height = positive(argv[2]);
     execution::rowThreads = positive(argv[3]);
-    const int runs = positive(argv[4]);
+    const int runs = std::strcmp(argv[4], "--rgb") == 0 ? 0 : positive(argv[4]);
     if (int64_t(width) * height > INT32_MAX || execution::rowThreads > 256)
         throw std::invalid_argument("Image too large or more than 256 threads");
     image<float> src(width, height), dst(width, height);
@@ -66,7 +73,7 @@ int main(int argc, char** argv) try {
     auto channel = [&] { return (rng() >> 8) * 0x1p-24f; };
     for (auto& p : src.data) p = {channel(), channel(), channel()};
 
-    std::cout << "filter,width,height,threads,runs,median_ms,mpix_s,rgb_hash\n";
+    if (runs) std::cout << "filter,width,height,threads,runs,median_ms,mpix_s,rgb_hash\n";
     measure("invert", invertFilter, {}, src, dst, runs);
     measure("linear", linearAdjustment, {{"scale", 1.2f}, {"offset", -0.05f}}, src, dst, runs);
     measure("grayscale", blackAndWhiteFilter, {}, src, dst, runs);

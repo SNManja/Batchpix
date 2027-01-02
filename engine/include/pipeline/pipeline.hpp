@@ -29,3 +29,7 @@ private:
 // Returns seconds spent in Pipeline::apply.
 double processSingleImage(const std::string& filename, const std::string& inputDir,
                         const std::string& outputDir, const Pipeline& pipeline);
+
+// Processes the image once and returns exclusive stage durations in milliseconds.
+json profileSingleImage(const std::string& filename, const std::string& inputDir,
+                        const std::string& outputDir, const Pipeline& pipeline);

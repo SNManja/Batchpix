@@ -66,3 +66,23 @@ Comparamos el motor de `6c89596` con el recorrido contiguo de `applyPixelTransfo
 GCC 15.2 vectorizó el bucle RGB de White Balance. En Gamma el informe señala la llamada a `powf`, y en Sepia y Duotone indica que el flujo de control impide vectorizar el bucle. Los tiempos incluyen todas las mejoras del recorrido, con o sin vectorización.
 
 La variante experimental de Threshold, identificada como `discarded`, aplicaba `q.quantize(q.encode(p), 0.f).color` píxel a píxel con `applyPixelTransform` cuando el tramado estaba desactivado. Separar los modos absoluto y magnitud antes del bucle tampoco recuperó el rendimiento. El benchmark actual sigue midiendo Threshold con `dithering::compose`. Los modos de tramado conservaron su implementación durante todo el experimento.
+
+## Comparar SIMD ON y OFF
+
+Desde la raíz del proyecto, corré los siguientes comandos con GCC o Clang, CMake y Python 3 disponibles.
+
+```sh
+make benchmark-compare
+make benchmark-compare BENCH_ARGS="1919 1079 3 5"
+make benchmark SIMD=OFF
+make benchmark SIMD=ON
+python3 -B engine/benchmarks/test_compare.py
+```
+
+La comparación nativa compila dos veces el mismo motor. GCC recibe `-ftree-vectorize` o `-fno-tree-vectorize`. Clang recibe `-fvectorize -fslp-vectorize` o sus formas negativas. Las dos variantes conservan `-O3 -ffp-contract=off` y la arquitectura objetivo. El nombre `scalar` identifica la variante sin autovectorización del motor. El compilador puede usar instrucciones vectoriales para otros fines y las bibliotecas externas conservan sus opciones.
+
+La herramienta ejecuta los nueve filtros en orden OFF, ON, ON, OFF. Cada pasada calienta cada filtro una vez y toma la mediana de las repeticiones pedidas. El informe muestra la mediana de las dos mediciones de cada modo. Un `speedup` mayor que 1 significa que ON tardó menos. Repetí la comparación con el equipo en reposo antes de interpretar diferencias pequeñas.
+
+Después de medir, el [comparador](../../engine/benchmarks/compare.py) solicita a cada binario una ejecución adicional con `--rgb`. Compara los bytes de cada canal Float32 en bloques de hasta 1 MiB. También verifica las huellas de las cuatro pasadas cronometradas. Una diferencia produce un código de salida distinto de cero. El reporte indica la primera coordenada y el canal cuando los flujos difieren. Los archivos `build/benchmarks/comparison.csv` y `comparison.json` se reemplazan en cada comparación completada. Usá `SIMD_ROOT=build/experimento` para separar tanto las compilaciones como los resultados.
+
+Para inspeccionar las decisiones de GCC, ejecutá `make vector-report SIMD=OFF` y `make vector-report SIMD=ON`. Con la vectorización desactivada pueden quedar informes vacíos. Las pruebas [Golden](../../engine/tests/golden/README.md#testing-both-vectorization-modes) verifican también el resultado final del módulo web con y sin SIMD128.

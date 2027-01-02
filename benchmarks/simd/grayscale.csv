@@ -1,0 +1,17 @@
+round,mode,median_ms,rgb_hash
+1,both,7.088200,9ca9b7cdffdd2cee
+1,no_loop,4.769600,9ca9b7cdffdd2cee
+1,no_slp,6.993300,9ca9b7cdffdd2cee
+1,neither,4.317700,9ca9b7cdffdd2cee
+2,no_loop,4.662000,9ca9b7cdffdd2cee
+2,no_slp,6.761600,9ca9b7cdffdd2cee
+2,neither,4.199400,9ca9b7cdffdd2cee
+2,both,7.454500,9ca9b7cdffdd2cee
+3,no_slp,6.942600,9ca9b7cdffdd2cee
+3,neither,4.586200,9ca9b7cdffdd2cee
+3,both,7.777100,9ca9b7cdffdd2cee
+3,no_loop,4.804400,9ca9b7cdffdd2cee
+4,neither,4.211900,9ca9b7cdffdd2cee
+4,both,6.717900,9ca9b7cdffdd2cee
+4,no_loop,5.008500,9ca9b7cdffdd2cee
+4,no_slp,7.726799,9ca9b7cdffdd2cee

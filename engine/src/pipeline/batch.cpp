@@ -25,8 +25,8 @@ void clearFolder(std::string path){
 }
 
 double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::string JSON_PATH,
-                          BatchReady onReady) {
-    auto time_init = std::chrono::high_resolution_clock::now();
+                          BatchReady onReady, json* profile) {
+    auto time_init = std::chrono::steady_clock::now();
 
     std::ifstream file(JSON_PATH);
     if (!file.is_open()) throw std::runtime_error("Could not open JSON: " + JSON_PATH);
@@ -54,11 +54,24 @@ double batchPipelineViaJson(std::string PICS_DIR, std::string OUTPUT_DIR, std::s
     else if (!pipeline.warnings().empty()) std::cerr << pipeline.warnings() << '\n';
     clearFolder(OUTPUT_DIR + "/stats/");
 
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+    if (profile) {
+        *profile = {{"setupMs", Milliseconds(std::chrono::steady_clock::now() - time_init).count()},
+                    {"images", json::array()}};
+    }
     double filterSeconds = 0;
-    for (auto it = imgQueue.rbegin(); it != imgQueue.rend(); ++it)
-        filterSeconds += processSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
+    for (auto it = imgQueue.rbegin(); it != imgQueue.rend(); ++it) {
+        if (profile) {
+            auto image = profileSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
+            filterSeconds += image.at("stagesMs").at("filters").get<double>() / 1000;
+            (*profile)["images"].push_back(std::move(image));
+        } else {
+            filterSeconds += processSingleImage(*it, PICS_DIR, OUTPUT_DIR, pipeline);
+        }
+    }
 
-    const auto elapsed = std::chrono::high_resolution_clock::now() - time_init;
-    printf("Pipeline finished in %.3f seconds\n", std::chrono::duration<double>(elapsed).count());
+    const auto elapsed = std::chrono::steady_clock::now() - time_init;
+    if (profile) (*profile)["totalMs"] = Milliseconds(elapsed).count();
+    else printf("Pipeline finished in %.3f seconds\n", std::chrono::duration<double>(elapsed).count());
     return filterSeconds;
 }

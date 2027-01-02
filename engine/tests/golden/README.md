@@ -4,6 +4,10 @@ Run `make golden-test` from the repository root with the native build prerequisi
 
 Open `build/golden/index.html` or read `build/golden/results.json`. Exit codes from [run.cjs](run.cjs) are 0 for success, 1 for differences and 2 for a setup or execution error. Use `node engine/tests/golden/run.cjs --cli` or `--wasm` after building to run a single target. The last run replaces the report.
 
+## Testing both vectorization modes
+
+With Emscripten active, run `make golden-test SIMD=OFF` and `make golden-test SIMD=ON`. Each command builds the matching native CLI and WASM module, then tests both against the same references. The reports are in `build/native-scalar/golden/` and `build/native-simd/golden/`. To retest already compiled binaries, use `BUILD_DIR=build/native-simd WASM_DIR=build/wasm-simd node engine/tests/golden/run.cjs` or replace both instances of `simd` with `scalar`.
+
 ## What runs
 
 - [cases.json](cases.json) selects one input per built-in preset and one isolated recipe per registered filter. The suite checks coverage against the current preset directory, the engine registry and the input manifest. Add cases when adding filters, presets or inputs. Preset steps come directly from `assets/presets/`. The packaged WASM presets must match them. Output is forced to PNG with no naming options or statistics.
@@ -53,3 +57,7 @@ build/prepare_photos engine/tests/golden/originals build/golden-review/photos
 ```
 
 Keep the inputs fixed while testing changes to filters and codecs. Refresh the manifest only when intentionally replacing an input.
+
+## Profiling checks
+
+Run `GOLDEN_PROFILE=1 make golden-test` to exercise the native JSON report and the WASM profiling callback. This also checks the ordered filter indices and the sum of exclusive stage timings against each image total. Both modes use the same baseline images.

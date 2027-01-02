@@ -1,0 +1,1014 @@
+{
+  "chromium": "158.0.8127.0",
+  "cores": 8,
+  "pipeline": [
+    {
+      "filter": "whiteBalance",
+      "params": {
+        "temperature": 0.25,
+        "tint": -0.1
+      }
+    },
+    {
+      "filter": "linearAdjustment",
+      "params": {
+        "scale": 1.2,
+        "offset": -0.05
+      }
+    },
+    {
+      "filter": "saturation",
+      "params": {
+        "amount": 1.25
+      }
+    },
+    {
+      "filter": "sepia",
+      "params": {
+        "amount": 0.7
+      }
+    }
+  ],
+  "results": [
+    {
+      "normalMs": 239.62000000476837,
+      "profiledMs": 214.6850000023842,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 5.159936
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.270016
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.100032
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.35488
+        }
+      ],
+      "height": 1080,
+      "input": "input.ppm",
+      "output": "input.ppm",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0.025088,
+        "encode": 0.009984,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.960128,
+        "gamma": 70.373376,
+        "linearize": 85.039872,
+        "orientation": 0.600064,
+        "other": 0.055296,
+        "quantize": 14.365952,
+        "raster": 4.28544,
+        "read": 2.640128,
+        "readDecode": 0,
+        "unpack": 7.480064,
+        "write": 6.44992
+      },
+      "totalMs": 214.285312,
+      "width": 1920
+    },
+    {
+      "normalMs": 218.62999999523163,
+      "profiledMs": 216.8449999988079,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 5.139712
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 4.854784
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.055488
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.785216
+        }
+      ],
+      "height": 1080,
+      "input": "input.ppm",
+      "output": "input.ppm",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0.030208,
+        "encode": 0.015104,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.889984,
+        "gamma": 70.075904,
+        "linearize": 89.11488,
+        "orientation": 0.625152,
+        "other": 0.029696,
+        "quantize": 14.2656,
+        "raster": 4.128512,
+        "read": 2.760192,
+        "readDecode": 0,
+        "unpack": 7.490048,
+        "write": 4.954624
+      },
+      "totalMs": 216.379904,
+      "width": 1920
+    },
+    {
+      "normalMs": 219.36499999463558,
+      "profiledMs": 209.62000000476837,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.955136
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 4.859904
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.27488
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.515136
+        }
+      ],
+      "height": 1080,
+      "input": "input.ppm",
+      "output": "input.ppm",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0.019968,
+        "encode": 0.015104,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.645248,
+        "gamma": 68.520192,
+        "linearize": 83.545088,
+        "orientation": 0.715008,
+        "other": 0.025344,
+        "quantize": 13.929984,
+        "raster": 4.40448,
+        "read": 2.849792,
+        "readDecode": 0,
+        "unpack": 7.854848,
+        "write": 4.724992
+      },
+      "totalMs": 209.250048,
+      "width": 1920
+    },
+    {
+      "normalMs": 222.3449999988079,
+      "profiledMs": 208.4150000065565,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.875008
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.2352
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 4.760064
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.334912
+        }
+      ],
+      "height": 1080,
+      "input": "input.ppm",
+      "output": "input.ppm",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0.015104,
+        "encode": 0.01536,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.269952,
+        "gamma": 68.937984,
+        "linearize": 83.219712,
+        "orientation": 0.454912,
+        "other": 0.030208,
+        "quantize": 14.002688,
+        "raster": 4.004608,
+        "read": 2.684928,
+        "readDecode": 0,
+        "unpack": 7.510016,
+        "write": 4.8896
+      },
+      "totalMs": 208.035072,
+      "width": 1920
+    },
+    {
+      "normalMs": 228.45499999821186,
+      "profiledMs": 211.23000000417233,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 5.015296
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.479936
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.865216
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.654912
+        }
+      ],
+      "height": 1080,
+      "input": "input.ppm",
+      "output": "input.ppm",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0.019968,
+        "encode": 0.019968,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 24.064768,
+        "gamma": 68.805888,
+        "linearize": 83.455232,
+        "orientation": 0.58496,
+        "other": 0.040192,
+        "quantize": 13.875712,
+        "raster": 3.948544,
+        "read": 3.000064,
+        "readDecode": 0,
+        "unpack": 7.98976,
+        "write": 5.00992
+      },
+      "totalMs": 210.814976,
+      "width": 1920
+    },
+    {
+      "normalMs": 518.875,
+      "profiledMs": 502.10999999940395,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 5.034752
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.38496
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.72032
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.964672
+        }
+      ],
+      "height": 1080,
+      "input": "input.png",
+      "output": "input.png",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 31.905792,
+        "encode": 255.334912,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 24.15488,
+        "gamma": 72.702464,
+        "linearize": 85.359616,
+        "orientation": 1.96992,
+        "other": 0.0256,
+        "quantize": 14.96192,
+        "raster": 4.34048,
+        "read": 1.444608,
+        "readDecode": 0,
+        "unpack": 7.664896,
+        "write": 1.880064
+      },
+      "totalMs": 501.745152,
+      "width": 1920
+    },
+    {
+      "normalMs": 506.39000000059605,
+      "profiledMs": 507.98499999940395,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.610048
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.099776
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.63968
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.389696
+        }
+      ],
+      "height": 1080,
+      "input": "input.png",
+      "output": "input.png",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 30.435072,
+        "encode": 270.03008,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.795264,
+        "gamma": 68.682496,
+        "linearize": 84.27008,
+        "orientation": 1.759744,
+        "other": 0.019968,
+        "quantize": 13.837824,
+        "raster": 4.069376,
+        "read": 1.6448,
+        "readDecode": 0,
+        "unpack": 8.180224,
+        "write": 1.900032
+      },
+      "totalMs": 507.62496,
+      "width": 1920
+    },
+    {
+      "normalMs": 528.1049999892712,
+      "profiledMs": 499.3449999988079,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.79488
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.260032
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.169664
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 8.219904
+        }
+      ],
+      "height": 1080,
+      "input": "input.png",
+      "output": "input.png",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 31.060224,
+        "encode": 257.555712,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 23.485184,
+        "gamma": 70.19264,
+        "linearize": 84.845056,
+        "orientation": 1.665024,
+        "other": 0.029952,
+        "quantize": 13.955072,
+        "raster": 4.137216,
+        "read": 1.614592,
+        "readDecode": 0,
+        "unpack": 7.46496,
+        "write": 2.949376
+      },
+      "totalMs": 498.955008,
+      "width": 1920
+    },
+    {
+      "normalMs": 501.809999987483,
+      "profiledMs": 537.1899999976158,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.770048
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.354752
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.265152
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.524608
+        }
+      ],
+      "height": 1080,
+      "input": "input.png",
+      "output": "input.png",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 41.984768,
+        "encode": 277.315072,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.944768,
+        "gamma": 68.928256,
+        "linearize": 93.989888,
+        "orientation": 1.32992,
+        "other": 0.030464,
+        "quantize": 14.289152,
+        "raster": 3.977728,
+        "read": 1.910272,
+        "readDecode": 0,
+        "unpack": 7.549952,
+        "write": 2.49472
+      },
+      "totalMs": 536.74496,
+      "width": 1920
+    },
+    {
+      "normalMs": 527.4549999982119,
+      "profiledMs": 501.0849999934435,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.735232
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 4.919808
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.119744
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.90016
+        }
+      ],
+      "height": 1080,
+      "input": "input.png",
+      "output": "input.png",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 32.494848,
+        "encode": 255.049984,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.715136,
+        "gamma": 69.764096,
+        "linearize": 89.054976,
+        "orientation": 2.219776,
+        "other": 0.0448,
+        "quantize": 14.078976,
+        "raster": 4.087296,
+        "read": 1.769984,
+        "readDecode": 0,
+        "unpack": 7.614976,
+        "write": 1.869824
+      },
+      "totalMs": 500.764672,
+      "width": 1920
+    },
+    {
+      "normalMs": 407.9800000041723,
+      "profiledMs": 385.940000012517,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.624896
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.18528
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.37984
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.124992
+        }
+      ],
+      "height": 1080,
+      "input": "input.jpg",
+      "output": "input.jpg",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0,
+        "encode": 0,
+        "encodeWrite": 112.914688,
+        "exportAnalysis": 0,
+        "filters": 22.360064,
+        "gamma": 70.11968,
+        "linearize": 83.415296,
+        "orientation": 1.925376,
+        "other": 0.034816,
+        "quantize": 14.368768,
+        "raster": 4.241408,
+        "read": 0,
+        "readDecode": 68.069632,
+        "unpack": 7.554816,
+        "write": 0.660736
+      },
+      "totalMs": 385.66528,
+      "width": 1920
+    },
+    {
+      "normalMs": 391.7450000047684,
+      "profiledMs": 400.92000000178814,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 5.789952
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.584896
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 6.03008
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 8.069632
+        }
+      ],
+      "height": 1080,
+      "input": "input.jpg",
+      "output": "input.jpg",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0,
+        "encode": 0,
+        "encodeWrite": 108.865024,
+        "exportAnalysis": 0,
+        "filters": 25.529856,
+        "gamma": 71.01184,
+        "linearize": 90.170112,
+        "orientation": 2.279936,
+        "other": 0.050432,
+        "quantize": 14.252032,
+        "raster": 4.406016,
+        "read": 0,
+        "readDecode": 73.094656,
+        "unpack": 10.010112,
+        "write": 0.8448
+      },
+      "totalMs": 400.514816,
+      "width": 1920
+    },
+    {
+      "normalMs": 390.60499998927116,
+      "profiledMs": 387.8550000041723,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.924928
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.404928
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.144832
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.405056
+        }
+      ],
+      "height": 1080,
+      "input": "input.jpg",
+      "output": "input.jpg",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0,
+        "encode": 0.005376,
+        "encodeWrite": 113.399808,
+        "exportAnalysis": 0,
+        "filters": 22.919936,
+        "gamma": 69.4912,
+        "linearize": 84.58496,
+        "orientation": 1.939968,
+        "other": 0.03968,
+        "quantize": 13.984512,
+        "raster": 4.024576,
+        "read": 0,
+        "readDecode": 69.050112,
+        "unpack": 7.445248,
+        "write": 0.62976
+      },
+      "totalMs": 387.515136,
+      "width": 1920
+    },
+    {
+      "normalMs": 403.75,
+      "profiledMs": 397.2199999988079,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.834816
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 4.864768
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.050112
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.224832
+        }
+      ],
+      "height": 1080,
+      "input": "input.jpg",
+      "output": "input.jpg",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0,
+        "encode": 0,
+        "encodeWrite": 123.409664,
+        "exportAnalysis": 0,
+        "filters": 22.015232,
+        "gamma": 68.493056,
+        "linearize": 83.579904,
+        "orientation": 1.600256,
+        "other": 0.029696,
+        "quantize": 13.41568,
+        "raster": 3.901184,
+        "read": 0,
+        "readDecode": 72.434944,
+        "unpack": 7.47008,
+        "write": 0.560384
+      },
+      "totalMs": 396.91008,
+      "width": 1920
+    },
+    {
+      "normalMs": 382.0349999964237,
+      "profiledMs": 380.4100000113249,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.870144
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.21984
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.27488
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.73504
+        }
+      ],
+      "height": 1080,
+      "input": "input.jpg",
+      "output": "input.jpg",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 0,
+        "encode": 0,
+        "encodeWrite": 105.139968,
+        "exportAnalysis": 0,
+        "filters": 23.134976,
+        "gamma": 69.933056,
+        "linearize": 83.930112,
+        "orientation": 1.850368,
+        "other": 0.029696,
+        "quantize": 14.31424,
+        "raster": 3.882752,
+        "read": 0,
+        "readDecode": 69.319936,
+        "unpack": 7.949824,
+        "write": 0.625152
+      },
+      "totalMs": 380.11008,
+      "width": 1920
+    },
+    {
+      "normalMs": 724.0249999910593,
+      "profiledMs": 701.0900000035763,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.509696
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.385216
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.210368
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.195136
+        }
+      ],
+      "height": 1080,
+      "input": "input.webp",
+      "output": "input.webp",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 52.16512,
+        "encode": 512.424448,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.324736,
+        "gamma": 76.145408,
+        "linearize": 0,
+        "orientation": 1.005056,
+        "other": 0.019968,
+        "quantize": 16.263936,
+        "raster": 4.485632,
+        "read": 6.850048,
+        "readDecode": 0,
+        "unpack": 8.09984,
+        "write": 0.960768
+      },
+      "totalMs": 700.74496,
+      "width": 1920
+    },
+    {
+      "normalMs": 735.2849999964237,
+      "profiledMs": 690.5050000101328,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.68992
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.039616
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.370112
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.830272
+        }
+      ],
+      "height": 1080,
+      "input": "input.webp",
+      "output": "input.webp",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 51.755264,
+        "encode": 512.129792,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.965248,
+        "gamma": 69.40928,
+        "linearize": 0,
+        "orientation": 0.709888,
+        "other": 0.015104,
+        "quantize": 13.88288,
+        "raster": 4.172544,
+        "read": 6.064896,
+        "readDecode": 0,
+        "unpack": 7.934976,
+        "write": 1.140224
+      },
+      "totalMs": 690.180096,
+      "width": 1920
+    },
+    {
+      "normalMs": 701.6800000071526,
+      "profiledMs": 689.7750000059605,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.574976
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 4.8448
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.319936
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.330304
+        }
+      ],
+      "height": 1080,
+      "input": "input.webp",
+      "output": "input.webp",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 52.704768,
+        "encode": 505.5296,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.109696,
+        "gamma": 71.673344,
+        "linearize": 0,
+        "orientation": 1.190144,
+        "other": 0.0256,
+        "quantize": 14.324992,
+        "raster": 4.366592,
+        "read": 6.574592,
+        "readDecode": 0,
+        "unpack": 8.065024,
+        "write": 2.900736
+      },
+      "totalMs": 689.465088,
+      "width": 1920
+    },
+    {
+      "normalMs": 702.2049999982119,
+      "profiledMs": 716.9000000059605,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.614912
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.174784
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.254912
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.324928
+        }
+      ],
+      "height": 1080,
+      "input": "input.webp",
+      "output": "input.webp",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 53.085184,
+        "encode": 523.309056,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.40512,
+        "gamma": 78.706944,
+        "linearize": 0,
+        "orientation": 0.615168,
+        "other": 0.030208,
+        "quantize": 17.218816,
+        "raster": 5.149184,
+        "read": 6.850048,
+        "readDecode": 0,
+        "unpack": 7.819776,
+        "write": 1.325824
+      },
+      "totalMs": 716.515328,
+      "width": 1920
+    },
+    {
+      "normalMs": 708.0600000023842,
+      "profiledMs": 696.5499999970198,
+      "filters": [
+        {
+          "filter": "whiteBalance",
+          "index": 0,
+          "ms": 4.75008
+        },
+        {
+          "filter": "linearAdjustment",
+          "index": 1,
+          "ms": 5.270016
+        },
+        {
+          "filter": "saturation",
+          "index": 2,
+          "ms": 5.06496
+        },
+        {
+          "filter": "sepia",
+          "index": 3,
+          "ms": 7.14496
+        }
+      ],
+      "height": 1080,
+      "input": "input.webp",
+      "output": "input.webp",
+      "stagesMs": {
+        "analysis": 0,
+        "decode": 51.820032,
+        "encode": 515.810304,
+        "encodeWrite": 0,
+        "exportAnalysis": 0,
+        "filters": 22.27456,
+        "gamma": 72.17024,
+        "linearize": 0,
+        "orientation": 0.664832,
+        "other": 0.005376,
+        "quantize": 14.33216,
+        "raster": 4.102656,
+        "read": 5.665536,
+        "readDecode": 0,
+        "unpack": 8.460032,
+        "write": 0.889344
+      },
+      "totalMs": 696.195072,
+      "width": 1920
+    }
+  ]
+}

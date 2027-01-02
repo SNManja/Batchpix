@@ -19,6 +19,8 @@ export interface EngineModule {
 		| { error: string }
 		| { pipeline: PipelineHandle; outputs: string[]; warnings: string };
 	processImage(pipeline: PipelineHandle, name: string, done: (error: string) => void): void;
+	processImageProfiled(pipeline: PipelineHandle, name: string,
+		done: (error: string, profileJson: string) => void): void;
 	// cwrap/ccall are commonly exported by Emscripten builds. Keep them optional
 	// to match what the generated bundle exposes.
 	cwrap?: (

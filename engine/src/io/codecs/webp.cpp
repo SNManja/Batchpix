@@ -9,14 +9,17 @@
 
 namespace image_io {
 image<float> decodeWebp(const std::string& path) {
+    profiling::Stage read(&profiling::Record::read);
     std::ifstream input(path, std::ios::binary | std::ios::ate);
     const auto size = input.tellg();
     if (size <= 0 || size > std::streamoff(0x7fffffff))
         throw std::runtime_error("Cannot read WebP file: " + path);
     std::vector<uint8_t> bytes(static_cast<size_t>(size));
     WebPBitstreamFeatures features{};
-    if (!input.seekg(0).read(reinterpret_cast<char*>(bytes.data()), size) ||
-        WebPGetFeatures(bytes.data(), bytes.size(), &features) != VP8_STATUS_OK)
+    if (!input.seekg(0).read(reinterpret_cast<char*>(bytes.data()), size))
+        throw std::runtime_error("Invalid WebP file: " + path);
+    profiling::Stage decode(&profiling::Record::decode);
+    if (WebPGetFeatures(bytes.data(), bytes.size(), &features) != VP8_STATUS_OK)
         throw std::runtime_error("Invalid WebP file: " + path);
     if (features.has_animation)
         throw std::runtime_error("Animated WebP is not supported: " + path);
@@ -57,6 +60,7 @@ bool encodeWebp(FILE* file, const Raster& src, EncodeOptions options) {
     picture.use_argb = options.lossless;
     picture.custom_ptr = file;
     picture.writer = [](const uint8_t* bytes, size_t size, const WebPPicture* pic) -> int {
+        profiling::Stage write(&profiling::Record::write);
         return fwrite(bytes, 1, size, static_cast<FILE*>(pic->custom_ptr)) == size;
     };
     const auto import = src.channels == 4 ? WebPPictureImportRGBA : WebPPictureImportRGB;

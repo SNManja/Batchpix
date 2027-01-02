@@ -39,7 +39,8 @@ How it works:
 -------------
 1. Move your images to ./pics
 2. Modify pipeline.json with the pipeline of your liking
-3. Run the engine with: ./imgengine [--threads auto|N]
+3. Run the engine with: ./imgengine [--threads auto|N] [--profile]
+   --profile prints JSON timings in milliseconds per image, stage and filter to stdout.
    auto (default) uses hardware concurrency. 1 disables row parallelism.
    N must be between 1 and hardware concurrency.
 4. Results will be written to ./output

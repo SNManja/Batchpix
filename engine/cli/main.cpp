@@ -24,9 +24,19 @@ void testFilterRegistry() {
 int main(const int argc, const char* argv[])
 {
 
-    const bool configureThreads = argc > 1 && std::string(argv[1]) == "--threads";
-    if (configureThreads) {
-        const std::string value = argc == 3 ? argv[2] : "";
+    bool configureThreads = false, profile = false;
+    int arg = 1;
+    while (arg < argc) {
+        const std::string flag = argv[arg];
+        if (flag == "--profile" && !profile) {
+            profile = true;
+            ++arg;
+            continue;
+        }
+        if (flag != "--threads" || configureThreads) break;
+        configureThreads = true;
+        ++arg;
+        const std::string value = arg < argc ? argv[arg++] : "";
         if (value != "auto") {
             int count = 0;
             const auto end = value.data() + value.size();
@@ -39,11 +49,15 @@ int main(const int argc, const char* argv[])
             execution::rowThreads = count;
         }
     }
-    if (argc == 1 || configureThreads) {
+    if (arg == argc) {
         // Defaults to json config
         try {
-            const double seconds = batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH);
-            if (configureThreads) {
+            json report;
+            const double seconds = batchPipelineViaJson(PICS_DIR, OUTPUT_DIR, JSON_PATH, {},
+                                                        profile ? &report : nullptr);
+            if (profile) {
+                printf("%s\n", report.dump(2).c_str());
+            } else if (configureThreads) {
                 printf("Row thread limit: %d\nFilter seconds: %.9f\n",
                        execution::rowThreads ? execution::rowThreads : execution::defaultThreads(), seconds);
             }
@@ -54,6 +68,10 @@ int main(const int argc, const char* argv[])
         return 0;
     }
 
+    if (profile || configureThreads) {
+        fprintf(stderr, "Usage: imgengine [--threads auto|N] [--profile]\n");
+        return 1;
+    }
     const std::string flag = getStringArg(argv, 1, "");
 
 

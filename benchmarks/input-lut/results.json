@@ -1,0 +1,513 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-4790K CPU @ 4.00GHz",
+  "pipeline": [
+    {
+      "filter": "whiteBalance",
+      "params": {
+        "temperature": 0.25,
+        "tint": -0.1
+      }
+    },
+    {
+      "filter": "linearAdjustment",
+      "params": {
+        "scale": 1.2,
+        "offset": -0.05
+      }
+    },
+    {
+      "filter": "saturation",
+      "params": {
+        "amount": 1.25
+      }
+    },
+    {
+      "filter": "sepia",
+      "params": {
+        "amount": 0.7
+      }
+    }
+  ],
+  "rounds": 6,
+  "inputs": {
+    "input.ppm": "edefc41322a55264279812186d975040dd1d96327fc0d09ae366b99be047f7b4",
+    "input.png": "dd95525f1355352e669708c424ed45a048878923554458bd65e43f133c913c05",
+    "input.jpg": "da55c7f1a95778893627ed9dd70887f96eb52244fe5daef7a028ed185b64506c",
+    "input.webp": "280797b4f56a1fd756c4928bd1e09ec639ad7b58ad2d6c51b589faeb01ff29e0"
+  },
+  "cases": [
+    {
+      "name": "input.ppm",
+      "platform": "native",
+      "reference": "48a040e4f62f477bd31cc02189671fcf2456734b2135a3578150bc3ff70b8a94",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 209.28165400000034,
+            "linearMs": 89.47138
+          },
+          {
+            "wallMs": 203.97295500000018,
+            "linearMs": 81.075282
+          },
+          {
+            "wallMs": 202.65395499999977,
+            "linearMs": 75.654984
+          },
+          {
+            "wallMs": 213.57455200000004,
+            "linearMs": 77.216082
+          },
+          {
+            "wallMs": 203.01475500000015,
+            "linearMs": 93.63148
+          },
+          {
+            "wallMs": 215.6722520000003,
+            "linearMs": 76.121283
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 139.82186899999988,
+            "linearMs": 9.865398
+          },
+          {
+            "wallMs": 136.10706900000014,
+            "linearMs": 11.126197
+          },
+          {
+            "wallMs": 140.0764679999993,
+            "linearMs": 10.674998
+          },
+          {
+            "wallMs": 143.2546680000005,
+            "linearMs": 11.085098
+          },
+          {
+            "wallMs": 140.49956900000052,
+            "linearMs": 11.364498
+          },
+          {
+            "wallMs": 144.11396800000057,
+            "linearMs": 10.161498
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.png",
+      "platform": "native",
+      "reference": "b65ebf190de54809ae5bf0454553e0be143a68793c263944705f51dc4112e450",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 494.01088999999956,
+            "linearMs": 76.036683
+          },
+          {
+            "wallMs": 469.37379599999986,
+            "linearMs": 74.589683
+          },
+          {
+            "wallMs": 454.4341990000012,
+            "linearMs": 85.96418
+          },
+          {
+            "wallMs": 487.6579920000004,
+            "linearMs": 78.250583
+          },
+          {
+            "wallMs": 443.9267929999987,
+            "linearMs": 70.30401
+          },
+          {
+            "wallMs": 412.12526600000274,
+            "linearMs": 72.899368
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 382.9588139999996,
+            "linearMs": 10.633898
+          },
+          {
+            "wallMs": 387.6422139999995,
+            "linearMs": 11.091697
+          },
+          {
+            "wallMs": 383.52261499999986,
+            "linearMs": 10.758898
+          },
+          {
+            "wallMs": 400.9544109999988,
+            "linearMs": 10.467497
+          },
+          {
+            "wallMs": 374.42644199999995,
+            "linearMs": 10.196631
+          },
+          {
+            "wallMs": 356.3482210000002,
+            "linearMs": 10.743789
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.jpg",
+      "platform": "native",
+      "reference": "437f0ae6a1bece550b9c39f4fc4d3e21a17d1bd1efb2811236c36c88539765cc",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 272.24654700000247,
+            "linearMs": 73.580542
+          },
+          {
+            "wallMs": 280.4532790000012,
+            "linearMs": 76.489308
+          },
+          {
+            "wallMs": 291.50112699999954,
+            "linearMs": 70.52401
+          },
+          {
+            "wallMs": 256.51691800000117,
+            "linearMs": 70.632634
+          },
+          {
+            "wallMs": 256.0433010000015,
+            "linearMs": 75.1607
+          },
+          {
+            "wallMs": 255.35470500000156,
+            "linearMs": 70.494867
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 219.558943,
+            "linearMs": 15.78958
+          },
+          {
+            "wallMs": 255.99203399999897,
+            "linearMs": 10.980472
+          },
+          {
+            "wallMs": 208.94156199999998,
+            "linearMs": 10.028056
+          },
+          {
+            "wallMs": 193.80400699999882,
+            "linearMs": 10.331931
+          },
+          {
+            "wallMs": 196.77237800000148,
+            "linearMs": 10.735448
+          },
+          {
+            "wallMs": 200.17367000000013,
+            "linearMs": 10.079848
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.webp",
+      "platform": "native",
+      "reference": "0970add323d043a5dd53b9353b0f7371f814604b9245a2ee7b4c96f9f603545c",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 355.019261999998,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 368.2674599999991,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 352.0121620000027,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 376.97445900000093,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 364.8093599999993,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 366.8475599999947,
+            "linearMs": 0
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 378.18425899999784,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 449.4468510000006,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 374.5872589999999,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 353.6590610000021,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 353.13596099999995,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 351.0189620000019,
+            "linearMs": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.ppm",
+      "platform": "chromium",
+      "reference": "48a040e4f62f477bd31cc02189671fcf2456734b2135a3578150bc3ff70b8a94",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 264.1650000065565,
+            "linearMs": 89.769984
+          },
+          {
+            "wallMs": 243.48000000417233,
+            "linearMs": 91.399936
+          },
+          {
+            "wallMs": 237.8500000089407,
+            "linearMs": 91.699968
+          },
+          {
+            "wallMs": 235.4699999988079,
+            "linearMs": 91.534848
+          },
+          {
+            "wallMs": 245.63500000536442,
+            "linearMs": 90.834944
+          },
+          {
+            "wallMs": 236.76999999582767,
+            "linearMs": 90.065152
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 150.8100000023842,
+            "linearMs": 5.12512
+          },
+          {
+            "wallMs": 153.39500001072884,
+            "linearMs": 5.250048
+          },
+          {
+            "wallMs": 154.8049999922514,
+            "linearMs": 5.425152
+          },
+          {
+            "wallMs": 150.39000000059605,
+            "linearMs": 5.030144
+          },
+          {
+            "wallMs": 164.26000000536442,
+            "linearMs": 5.43488
+          },
+          {
+            "wallMs": 152.3500000089407,
+            "linearMs": 5.090048
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.png",
+      "platform": "chromium",
+      "reference": "b65ebf190de54809ae5bf0454553e0be143a68793c263944705f51dc4112e450",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 550.6850000023842,
+            "linearMs": 91.905024
+          },
+          {
+            "wallMs": 507.95499999821186,
+            "linearMs": 84.024576
+          },
+          {
+            "wallMs": 513.5649999976158,
+            "linearMs": 86.959872
+          },
+          {
+            "wallMs": 502.4350000023842,
+            "linearMs": 82.695168
+          },
+          {
+            "wallMs": 547.3799999952316,
+            "linearMs": 84.845056
+          },
+          {
+            "wallMs": 502.1899999976158,
+            "linearMs": 93.950208
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 462.14000000059605,
+            "linearMs": 5.16992
+          },
+          {
+            "wallMs": 471.2449999898672,
+            "linearMs": 4.605184
+          },
+          {
+            "wallMs": 426.5600000023842,
+            "linearMs": 4.589824
+          },
+          {
+            "wallMs": 442.98499999940395,
+            "linearMs": 4.870144
+          },
+          {
+            "wallMs": 433.92499999701977,
+            "linearMs": 4.614912
+          },
+          {
+            "wallMs": 460.35999999940395,
+            "linearMs": 4.600064
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.jpg",
+      "platform": "chromium",
+      "reference": "437f0ae6a1bece550b9c39f4fc4d3e21a17d1bd1efb2811236c36c88539765cc",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 427.7600000053644,
+            "linearMs": 98.995456
+          },
+          {
+            "wallMs": 422.85999999940395,
+            "linearMs": 91.80544
+          },
+          {
+            "wallMs": 420.16499999165535,
+            "linearMs": 94.275072
+          },
+          {
+            "wallMs": 421.2699999958277,
+            "linearMs": 90.490112
+          },
+          {
+            "wallMs": 424.2549999952316,
+            "linearMs": 90.144768
+          },
+          {
+            "wallMs": 454.4099999964237,
+            "linearMs": 107.709952
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 356.6550000011921,
+            "linearMs": 5.325056
+          },
+          {
+            "wallMs": 330.6950000077486,
+            "linearMs": 5.254912
+          },
+          {
+            "wallMs": 327.22999998927116,
+            "linearMs": 4.969984
+          },
+          {
+            "wallMs": 336.794999986887,
+            "linearMs": 4.884992
+          },
+          {
+            "wallMs": 346.68000000715256,
+            "linearMs": 5.019904
+          },
+          {
+            "wallMs": 347.70000000298023,
+            "linearMs": 4.969984
+          }
+        ]
+      }
+    },
+    {
+      "name": "input.webp",
+      "platform": "chromium",
+      "reference": "0970add323d043a5dd53b9353b0f7371f814604b9245a2ee7b4c96f9f603545c",
+      "samples": {
+        "before": [
+          {
+            "wallMs": 771.7000000029802,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 762.9299999922514,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 982.8299999982119,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 859.734999999404,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 753.7700000107288,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 906.7600000053644,
+            "linearMs": 0
+          }
+        ],
+        "after": [
+          {
+            "wallMs": 776.0199999958277,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 775.8850000053644,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 856.9150000065565,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 792.2449999898672,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 786.0799999982119,
+            "linearMs": 0
+          },
+          {
+            "wallMs": 824.2400000095367,
+            "linearMs": 0
+          }
+        ]
+      }
+    }
+  ],
+  "chromium": "158.0.8127.0"
+}

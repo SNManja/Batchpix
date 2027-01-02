@@ -31,6 +31,7 @@ val createPipeline(const std::string& document, const val& names) {
     return result;
 }
 
+template<bool Profile>
 #ifdef BATCHPIX_THREAD_BENCHMARK
 void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val done, int threads) {
     if (threads < 1 || threads >= BATCHPIX_WASM_POOL_SIZE)
@@ -48,17 +49,21 @@ void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val 
                  threads,
 #endif
                  callback = std::move(callback)]() mutable {
-        std::string error;
+        std::string error, report;
 #ifdef BATCHPIX_THREAD_BENCHMARK
         execution::rowThreads = threads;
         const auto start = std::chrono::steady_clock::now();
         double filters = 0;
 #endif
         try {
+            if constexpr (Profile) {
+                report = profileSingleImage(filename, "/pics", "/output", *pipeline).dump();
+            } else {
 #ifdef BATCHPIX_THREAD_BENCHMARK
-            filters =
+                filters =
 #endif
-            processSingleImage(filename, "/pics", "/output", *pipeline);
+                processSingleImage(filename, "/pics", "/output", *pipeline);
+            }
         } catch (const std::exception& e) {
             error = e.what();
         } catch (...) {
@@ -68,11 +73,15 @@ void processImage(std::shared_ptr<Pipeline> pipeline, std::string filename, val 
         const std::chrono::duration<double> total = std::chrono::steady_clock::now() - start;
 #endif
         callbacks.proxySync(mainThread, [&] {
+            if constexpr (Profile) {
+                (*callback)(error, report);
+            } else {
 #ifdef BATCHPIX_THREAD_BENCHMARK
-            (*callback)(error, filters * 1000, total.count() * 1000);
+                (*callback)(error, filters * 1000, total.count() * 1000);
 #else
-            (*callback)(error);
+                (*callback)(error);
 #endif
+            }
             callback.reset();
         });
     }).detach();
@@ -99,7 +108,8 @@ EMSCRIPTEN_BINDINGS(batchpix) {
     });
     emscripten::class_<Pipeline>("Pipeline").smart_ptr<std::shared_ptr<Pipeline>>("PipelinePtr");
     emscripten::function("createPipeline", &createPipeline);
-    emscripten::function("processImage", &processImage);
+    emscripten::function("processImage", &processImage<false>);
+    emscripten::function("processImageProfiled", &processImage<true>);
 }
 
 extern "C" {

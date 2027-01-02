@@ -682,6 +682,30 @@ The root Makefile keeps the same commands for native and browser builds. Both ta
 
 For a CLI-only build without Catch2, run `cmake -S engine -B build/cli -DBUILD_TESTING=OFF` followed by `cmake --build build/cli`. The executable is `build/cli/imgengine`.
 
+### Per-image profiling
+
+Run `./build/imgengine --profile > profile.json` to process the usual batch and capture JSON timings in milliseconds. Add `--threads 1` to measure a single row thread. Each image includes exclusive pipeline stages and a breakdown by enabled filter, preserving the original step indices. The browser module exposes the same image report through `processImageProfiled`. See [stage definitions, measurement overhead and examples](benchmarks/profile/README.md).
+
+### Automatic vectorization
+
+Use `SIMD=ON` or `SIMD=OFF` at compile time. Both builds run the same filters with the same threading options. Without a flag, native builds allow autovectorization and browser builds omit SIMD128. The default paths above stay unchanged.
+
+| Selection | Native output | WebAssembly output |
+|---|---|---|
+| `SIMD=ON` | `build/native-simd/` | `build/wasm-simd/` |
+| `SIMD=OFF` | `build/native-scalar/` | `build/wasm-scalar/` |
+
+```sh
+make test SIMD=OFF
+make test SIMD=ON
+make benchmark-compare
+# Activate Emscripten for these two commands.
+make golden-test SIMD=OFF
+make golden-test SIMD=ON
+```
+
+Use `make build SIMD=ON` or `make wasm SIMD=ON` to build one target. For direct native CMake builds, set `-DBATCHPIX_SIMD=ON` or `OFF`. The option controls GCC and Clang autovectorization in `imgengine_core`. The compiler still decides which loops benefit. External codecs can use their own SIMD. The ON browser bundle requires WebAssembly SIMD128. Building a variant leaves the frontend bundle untouched. See the [comparison method and reports](benchmarks/point-transforms/README.md#comparar-simd-on-y-off).
+
 ### Rebuilding WebAssembly
 
 React loads its own copy of the engine from `frontend/wasm/`. After changing C++ code or bundled assets, activate Emscripten (tested with 4.0.23), rebuild and copy all three files together. Reload the app to pick up the new module.
