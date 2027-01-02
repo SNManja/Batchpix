@@ -14,7 +14,7 @@ void unsharpMaskFilter(const image<float>& src, image<float>& dst, const filterC
         const float detail = value - blur;
         return std::abs(detail) > threshold ? value + amount * detail : value;
     };
-    applyPointTransform(src, dst, [sharpen](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [sharpen](const auto& input, auto& output, int x, int y) {
         const auto p = getPixelClamped(input, x, y);
         auto& q = output.data[y * output.width + x];
         q = {sharpen(p.r, q.r), sharpen(p.g, q.g), sharpen(p.b, q.b)};

@@ -20,7 +20,9 @@ def report_loops(entry, report):
         sys.exit(f"GCC vectorization diagnostics failed. See {report}\n{result.stderr[-500:]}")
     print(report)
     for line in dict.fromkeys(result.stderr.splitlines()):
-        if "point_transform." in line and ("loop vectorized" in line or "not vectorized:" in line):
+        if ("point_transform.hpp:" in line or "dithering.hpp:" in line) and any(message in line for message in (
+            "loop vectorized", "couldn't vectorize loop", "unsupported control flow in loop",
+        )):
             print(" ", line)
 
 
@@ -28,7 +30,10 @@ def main(build):
     out = build / "vector-report"
     out.mkdir(exist_ok=True)
     entries = json.loads((build / "compile_commands.json").read_text())
-    sources = {"basic_adjustments.cpp", "grayscale.cpp", "saturation.cpp"}
+    sources = {
+        "basic_adjustments.cpp", "grayscale.cpp", "saturation.cpp", "gamma.cpp",
+        "white_balance.cpp", "sepia.cpp", "duotone.cpp", "threshold.cpp",
+    }
     for entry in entries:
         source = Path(entry["file"])
         if source.name in sources and "imgengine_core.dir" in entry["command"]:

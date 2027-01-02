@@ -9,7 +9,7 @@ void vignetteFilter(const image<float>& src, image<float>& dst, const filterCont
     const float softness = ctx.read(parameters::vignetteSoftness);
     const RadialFrame frame(src, ctx.read(parameters::effectCenter));
     resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
         const float distance = std::hypot(x - frame.cx, y - frame.cy) / frame.halfDiagonal;
         const float t = softness > 0 ? clamp((distance - radius) / softness) : float(distance > radius);
         const float falloff = t * t * (3.f - 2.f * t);

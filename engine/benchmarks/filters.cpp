@@ -1,5 +1,6 @@
 #include "execution/parallel_for_rows.hpp"
 #include "filters/color.hpp"
+#include "filters/artistic.hpp"
 #include <charconv>
 #include <chrono>
 #include <cstdint>
@@ -70,6 +71,11 @@ int main(int argc, char** argv) try {
     measure("linear", linearAdjustment, {{"scale", 1.2f}, {"offset", -0.05f}}, src, dst, runs);
     measure("grayscale", blackAndWhiteFilter, {}, src, dst, runs);
     measure("saturation", saturationFilter, {{"amount", 1.25f}}, src, dst, runs);
+    measure("gamma", gammaFilter, {{"gamma", 1.4f}}, src, dst, runs);
+    measure("white_balance", whiteBalanceFilter, {{"temperature", 0.25f}, {"tint", -0.1f}}, src, dst, runs);
+    measure("sepia", sepiaFilter, {{"amount", 0.7f}}, src, dst, runs);
+    measure("duotone", duotoneFilter, {{"amount", 0.7f}}, src, dst, runs);
+    measure("threshold", thresholdingFilter, {{"threshold", 0.45f}}, src, dst, runs);
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;

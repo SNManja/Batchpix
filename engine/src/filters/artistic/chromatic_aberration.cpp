@@ -30,7 +30,7 @@ void chromaticAberrationFilter(const image<float>& src, image<float>& dst, const
     resizeToMatchSrc(src, dst);
     const bool extend = ctx.read(parameters::extendAlpha) && src.hasAlpha();
     if (extend) dst.allocateAlpha();
-    applyPointTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
         const float dx = (x - frame.cx) * scale, dy = (y - frame.cy) * scale;
         const int i = y * input.width + x;
         const auto r = bilinear(input, x - dx, y - dy, &pixel<float>::r);

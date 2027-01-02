@@ -40,7 +40,7 @@ void halftone(const image<float>& src, image<float>& dst, const Q& q, const Scre
             }
         }
     }
-    applyPointTransform(src, dst, [&](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [&](const auto& input, auto& output, int x, int y) {
         const auto cell = screen.cellAt(x, y, input.width, input.height);
         Signal value{};
         if (input.alphaAt(cell.center)) {

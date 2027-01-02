@@ -11,14 +11,14 @@ void bloomFilter(const image<float>& src, image<float>& dst, const filterContext
     const float sigma = ctx.resolve(parameters::bloomSigma, src);
     const bool extend = ctx.read(parameters::extendAlpha) && src.hasAlpha();
     image<float> bright(src.width, src.height);
-    applyPointTransform(src, bright, [threshold](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, bright, [threshold](const auto& input, auto& output, int x, int y) {
         const auto p = getPixelClamped(input, x, y);
         const float light = weightedGrey(p);
         setPixel(output, x, y, light > threshold ? p * ((1.f - threshold / light) * input.alphaAt(y * input.width + x)) : pixel<float>{});
     });
     applyConvolution(bright, dst, gaussianKernel(size, sigma));
     if (extend) dst.allocateAlpha();
-    applyPointTransform(src, dst, [amount, extend](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [amount, extend](const auto& input, auto& output, int x, int y) {
         auto& glow = output.data[y * output.width + x];
         const int i = y * output.width + x;
         const auto color = input.data[i];

@@ -27,7 +27,7 @@ void filmGrainFilter(const image<float>& src, image<float>& dst, const filterCon
     }
     const std::uint32_t seed = requested ? requested : std::random_device{}();
     resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
+    applyCoordinateTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
         auto p = getPixelClamped(input, x, y);
         const auto index = 3u * (std::uint32_t(y) * input.width + x);
         const float red = grain(index, seed);

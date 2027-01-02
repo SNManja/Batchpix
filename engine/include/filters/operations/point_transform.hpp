@@ -12,7 +12,7 @@ inline void resizeToMatchSrc(const image<float>& src, image<float>& dst) {
 
 // Keep the callable visible to the optimizer. parallelForRows joins before returning.
 template <class Fn>
-void applyPointTransform(const image<float>& src, image<float>& dst, Fn&& transform) {
+void applyCoordinateTransform(const image<float>& src, image<float>& dst, Fn&& transform) {
     if (src.height != dst.height || src.width != dst.width) {
         throw std::invalid_argument("Source and destination images must have the same dimensions");
     }

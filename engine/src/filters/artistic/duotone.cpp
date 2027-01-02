@@ -9,10 +9,8 @@ void duotoneFilter(const image<float>& src, image<float>& dst, const filterConte
     const pixel<float> shadows{low[0], low[1], low[2]};
     const pixel<float> highlights{high[0], high[1], high[2]};
     const float amount = ctx.read(parameters::duotoneAmount);
-    resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [=](const auto& input, auto& output, int x, int y) {
-        const auto p = getPixelClamped(input, x, y);
+    applyPixelTransform(src, dst, [=](pixel<float> p) {
         const auto mapped = mixPixels(shadows, highlights, clamp(weightedGrey(p)));
-        setPixel(output, x, y, mixPixels(p, mapped, amount));
+        return mixPixels(p, mapped, amount);
     });
 }

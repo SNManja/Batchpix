@@ -4,10 +4,8 @@
 
 void gammaFilter(const image<float>& src, image<float>& dst, const filterContext& ctx) {
     const float exponent = 1.f / ctx.read(parameters::gammaValue);
-    resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [exponent](const auto& input, auto& output, int x, int y) {
-        auto p = getPixelClamped(input, x, y);
+    applyPixelTransform(src, dst, [exponent](pixel<float> p) {
         applyGamma(p, exponent);
-        setPixel(output, x, y, p);
+        return p;
     });
 }
