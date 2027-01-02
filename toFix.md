@@ -15,9 +15,11 @@ Marcar cada casilla solo después de implementar el cambio y pasar la prueba ind
 
 ## [PRIORIDAD ALTA] Regresión visual del motor y los presets
 
-- [ ] **Automatizar la comparación con imágenes de referencia (golden images).** Cubrir todos los presets integrados y casos aislados de los filtros con fotos, degradados, bordes finos, texto, ruido y transparencia. Fijar las semillas y versionar las recetas, las entradas y las salidas aprobadas junto con la revisión del motor.
-  - Ejecutar en CLI y WASM. Comparar dimensiones, alfa y hash de los píxeles decodificados en un formato sin pérdida. Ante diferencias, mostrar referencia, resultado y mapa de diferencias con el porcentaje de píxeles afectados y el error máximo por canal.
-  - Verificar que un cambio deliberado de un parámetro haga fallar la prueba y que restaurarlo la haga pasar. Revisar visualmente cualquier actualización de referencias antes de aceptarla. Conservar pruebas específicas de capacidades aunque ningún preset las use.
+- [x] **Automatizar la comparación con imágenes de referencia (golden images).** Cubrir todos los presets integrados y casos aislados de los filtros con fotos, degradados, bordes finos, texto, ruido y transparencia. Fijar las semillas y versionar las recetas, las entradas y las salidas aprobadas junto con la revisión del motor.
+  - **Entradas preparadas.** [Galería](engine/tests/golden/index.html) con 15 fotografías WebP sin pérdida y 10 patrones PNG reproducibles. La CLI procesó las 25 con Invert. Se verificó la igualdad de píxeles entre las fotografías WebP y sus equivalentes PNG.
+  - **Verificado sobre `0f82105` con la [suite visual](engine/tests/golden/README.md).** Las 44 referencias PNG se revisaron visualmente. Los 16 presets y 28 filtros pasaron en CLI y WASM (88 comparaciones), con igualdad exacta de dimensiones y RGBA. Las 92 pruebas nativas pasaron también.
+  - **Control negativo.** `make golden-probe` cambió gamma de 1,6 a 0,7 solo en memoria. Los dos motores detectaron 32.512 píxeles distintos de 32.768, con error máximo RGBA [76, 76, 76, 0]. La corrida posterior pasó. Se verificaron ambos reportes en Chromium.
+  - Revisar el mapa de diferencias y el cambio de receta antes de ejecutar `make golden-update`. Conservar las pruebas específicas de capacidades que ningún preset use.
 
 ## [PRIORIDAD MEDIA] Documentación en Filter reference
 

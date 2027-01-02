@@ -22,11 +22,18 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: make build && cp engine/third_party/webp/COPYING build/libwebp-license.txt
       - name: Run Catch2
         run: |
           mkdir -p build/test_output
           ./build/imgengine_tests -r junit -o build/test-results.xml
+      - name: Compare native PNGs with golden images
+        run: |
+          make golden-deps
+          node engine/tests/golden/run.cjs --cli
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,6 +41,7 @@ jobs:
           path: |
             build/test-results.xml
             build/test_output/
+            build/golden/
       - uses: actions/upload-artifact@v4
         with:
           name: native-build
@@ -81,6 +89,16 @@ jobs:
           cp engine/third_party/webp/COPYING build/web/libwebp-license.txt
           test -s backend/dist/index.html
           cmp build/web/engine.wasm backend/dist/wasm/engine.wasm
+      - name: Compare rebuilt WASM PNGs with golden images
+        run: |
+          make golden-deps
+          WASM_DIR=build/web node engine/tests/golden/run.cjs --wasm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golden-wasm
+          path: build/golden/
+          if-no-files-found: ignore
       - name: Test authentication, PostgreSQL and Publish with the rebuilt validator
         env:
           BATCHPIX_TEST_DATABASE_URL: postgresql://batchpix:test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/batchpix_test

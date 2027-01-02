@@ -1,0 +1,177 @@
+[
+  {
+    "path": "inputs/photos/air-hockey.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 288,
+    "sha256": "ab88c65c6dee744dbab8c679ec716c10f193f76d737afe54a5cd0606348a4c2c"
+  },
+  {
+    "path": "inputs/photos/beach-sunset.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 288,
+    "sha256": "d0766801bef966bfa558f5e9c367bdd4f6c4f9f857797a4784f039ee30143961"
+  },
+  {
+    "path": "inputs/photos/black-and-white-bokeh-lights.webp",
+    "group": "special",
+    "width": 512,
+    "height": 341,
+    "sha256": "d4c80cd914a2e6e2f7bb853210688b515690b8574f9250f2a64f2d88c6667cc1"
+  },
+  {
+    "path": "inputs/photos/black-and-white-dog-portrait.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 341,
+    "sha256": "985326968e8acd7a264e7448f18eb34edbdd6c03e24d14680f920ad165ba6bd4"
+  },
+  {
+    "path": "inputs/photos/bottles-and-night-lights.webp",
+    "group": "primary",
+    "width": 288,
+    "height": 512,
+    "sha256": "7ff1e723c6956a64f782489b44a5738fb844885449e4fc30e2b7352004e95d60"
+  },
+  {
+    "path": "inputs/photos/clothespins-on-a-clothesline.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 341,
+    "sha256": "e0ecd29c6ba1004539b0d12bafbab9f21de631598e78192b4c882ff29470e075"
+  },
+  {
+    "path": "inputs/photos/facade-with-red-awnings.webp",
+    "group": "primary",
+    "width": 288,
+    "height": 512,
+    "sha256": "0a00ad931bc722ed9492268ea3dffbaa6a2c3af63d12e2037971314e015e895a"
+  },
+  {
+    "path": "inputs/photos/grainy-black-and-white-leaf.webp",
+    "group": "special",
+    "width": 512,
+    "height": 512,
+    "sha256": "5e477886182d831ec2047743dfe3a06be2eb9a7bf2861a5aeb41613f915b746c"
+  },
+  {
+    "path": "inputs/photos/lilac-roses-among-leaves.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 288,
+    "sha256": "fab70d13354ff8f0078c3556406616a59553c06254df2130cd362242a13eca67"
+  },
+  {
+    "path": "inputs/photos/oranges-among-leaves.webp",
+    "group": "primary",
+    "width": 341,
+    "height": 512,
+    "sha256": "f9cce0b360b12f65c045c58b72a80840433894a6bb4e114361a2c7bf35d90f50"
+  },
+  {
+    "path": "inputs/photos/portrait-among-white-flowers.webp",
+    "group": "primary",
+    "width": 341,
+    "height": 512,
+    "sha256": "c28caa723b376257b55f7f63c697baf500bc4081d41aa2d4ebc8ad7c36662643"
+  },
+  {
+    "path": "inputs/photos/rose-window-and-blue-sky.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 288,
+    "sha256": "2c43f484a80608e0aa7727619c34299e8315a8bc6ddb0d7af658564acdf95ebb"
+  },
+  {
+    "path": "inputs/photos/sacoa-neon-sign.webp",
+    "group": "primary",
+    "width": 512,
+    "height": 288,
+    "sha256": "f594b0f598929ead1b3f9c14cf08521b0a56fb56a435da1a5840f5833d404869"
+  },
+  {
+    "path": "inputs/photos/silhouette-in-red-doorway.webp",
+    "group": "primary",
+    "width": 341,
+    "height": 512,
+    "sha256": "f32c733bf6c50b7ec5b2cc68032ec0d30bee16e25bd71e860cc440562261a175"
+  },
+  {
+    "path": "inputs/photos/yellow-flowers-on-iron-fence.webp",
+    "group": "special",
+    "width": 288,
+    "height": 512,
+    "sha256": "2c268624611797aee2bcb42678fe3e49af72b8d3ad567d1a718b5443bb73f6c9"
+  },
+  {
+    "path": "inputs/synthetic/alpha-edges.png",
+    "group": "synthetic",
+    "width": 256,
+    "height": 256,
+    "sha256": "b4611dc8632db4aca8ae6c7ccdf6d2c5e7c8f32cfefd8c03a21fbae543601bc2"
+  },
+  {
+    "path": "inputs/synthetic/bitmap-text.png",
+    "group": "synthetic",
+    "width": 400,
+    "height": 320,
+    "sha256": "4d56c4b77c0ad9acb79a5268ad70bb7f2d7fc6c370c02d49b8253c36cedc4670"
+  },
+  {
+    "path": "inputs/synthetic/checkerboard.png",
+    "group": "synthetic",
+    "width": 384,
+    "height": 192,
+    "sha256": "b3b439c44e3ad6e2c6985f16f5b3e8bd81e124dfeadf319d23752b32bf45969b"
+  },
+  {
+    "path": "inputs/synthetic/geometric-shapes.png",
+    "group": "synthetic",
+    "width": 320,
+    "height": 240,
+    "sha256": "fd666f6aa5ce62845d32d652bf62508758c364e0b840da97627155372694f2a1"
+  },
+  {
+    "path": "inputs/synthetic/grayscale-ramp.png",
+    "group": "synthetic",
+    "width": 256,
+    "height": 128,
+    "sha256": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece"
+  },
+  {
+    "path": "inputs/synthetic/hue-wheel.png",
+    "group": "synthetic",
+    "width": 257,
+    "height": 257,
+    "sha256": "8d39d50be3217dcb29e9b4bdb015bde2c9cd62fea6e2e89a04ef32b29afce709"
+  },
+  {
+    "path": "inputs/synthetic/odd-borders.png",
+    "group": "synthetic",
+    "width": 131,
+    "height": 97,
+    "sha256": "131494b737c80a898192f9e9d6632e86b16194f919e065ddc177a9f86e12c38e"
+  },
+  {
+    "path": "inputs/synthetic/one-pixel-lines.png",
+    "group": "synthetic",
+    "width": 257,
+    "height": 193,
+    "sha256": "1bb6184c304feb16f8328d27834e6cf306b3df32f25486dbf6d71b9a679c4831"
+  },
+  {
+    "path": "inputs/synthetic/rgb-gradients.png",
+    "group": "synthetic",
+    "width": 256,
+    "height": 192,
+    "sha256": "46179cbdb1e3e654713383d1b0375075dca78e3af855476aa724c1c024f018b7"
+  },
+  {
+    "path": "inputs/synthetic/seeded-noise.png",
+    "group": "synthetic",
+    "width": 256,
+    "height": 256,
+    "sha256": "78a627ead31300408853bd77ad63bc29adab40e603ca8ba11cac4a06c1a5d73a"
+  }
+]

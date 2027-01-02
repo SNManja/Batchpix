@@ -1,0 +1,313 @@
+{
+  "revision": "0f821050b4829e3377de7185abebe34b2ff1a536",
+  "cases": {
+    "preset-analog-lens": {
+      "width": 512,
+      "height": 341,
+      "rgba": "d0f60066789e78f3f152b85ae1f49c12efe8a9097875923231c74bb7d2d64150",
+      "input": "e0ecd29c6ba1004539b0d12bafbab9f21de631598e78192b4c882ff29470e075",
+      "recipe": "926da493bbd5856eea0dc8206dd204cab5784fc118d460cd354eaec7116564e6"
+    },
+    "preset-cinematic-teal-orange": {
+      "width": 512,
+      "height": 288,
+      "rgba": "e1f21f44a91c3931400af789cca57117bf6be8c661280deaa3c572e3cb81bd8d",
+      "input": "ab88c65c6dee744dbab8c679ec716c10f193f76d737afe54a5cd0606348a4c2c",
+      "recipe": "2cd56a278810849a40b03fb025ce5e63996102fe45b7cb2097774c39c4b3561e"
+    },
+    "preset-clean-detail": {
+      "width": 288,
+      "height": 512,
+      "rgba": "3131ebc24e07c0f93edb2a17f8f5a8341767d90391f0ce91f85c11c770dc2813",
+      "input": "0a00ad931bc722ed9492268ea3dffbaa6a2c3af63d12e2037971314e015e895a",
+      "recipe": "46abe3f6c04901dc8d1688d72b501fc42f4ac2e28810eff190f9e6fb84ccc592"
+    },
+    "preset-cyanotype": {
+      "width": 512,
+      "height": 341,
+      "rgba": "7e55386db89716641a4e2ff876809857076b5544274cb289771ed90ba60542f0",
+      "input": "985326968e8acd7a264e7448f18eb34edbdd6c03e24d14680f920ad165ba6bd4",
+      "recipe": "72f0fe430f2918c5449994d5bce457adf40058d095f1ee9ad7b33e80a4a988b9"
+    },
+    "preset-document-scan": {
+      "width": 400,
+      "height": 320,
+      "rgba": "3aee202372f80961f5754d6ecc0eebc6c1f2d06956982785e0f2ea8f6412e789",
+      "input": "4d56c4b77c0ad9acb79a5268ad70bb7f2d7fc6c370c02d49b8253c36cedc4670",
+      "recipe": "c1977ef3dc345d7d02d53394739ed2ce1306ac0a3673977c19563d55b35532c8"
+    },
+    "preset-faded-film": {
+      "width": 341,
+      "height": 512,
+      "rgba": "ada290e391d807b1ba840c62a3cc5447da6c7c304383c5bbfa00f70e828a0d4b",
+      "input": "c28caa723b376257b55f7f63c697baf500bc4081d41aa2d4ebc8ad7c36662643",
+      "recipe": "ad3dca34a66f7af33ce7c817eaaf71b1eca9b87a591c2e6738b5cb7601e04175"
+    },
+    "preset-golden-hour": {
+      "width": 512,
+      "height": 288,
+      "rgba": "c50b77c414bcf0e4ee32b1d01e708c47bdd9f97680d1acdc7db434268dd754e9",
+      "input": "d0766801bef966bfa558f5e9c367bdd4f6c4f9f857797a4784f039ee30143961",
+      "recipe": "3186a24c3bd76eeb07cec329e37e273e2ee551f8175da286d41b928a74f9794e"
+    },
+    "preset-newspaper-print": {
+      "width": 512,
+      "height": 288,
+      "rgba": "fab527387ecc3aa01cc521760bd54eb26543a5efc125d0f0a56775bb8ca3fdb9",
+      "input": "2c43f484a80608e0aa7727619c34299e8315a8bc6ddb0d7af658564acdf95ebb",
+      "recipe": "c095da07b1142ac659ea957edc20e4d9d008b44e9c962cc20939c33d3f54091e"
+    },
+    "preset-obra-dinn-ish": {
+      "width": 341,
+      "height": 512,
+      "rgba": "061c3cc3e53bd0759d37ceea538be8b13c3fc2c39f257a550692ee05248d686c",
+      "input": "f32c733bf6c50b7ec5b2cc68032ec0d30bee16e25bd71e860cc440562261a175",
+      "recipe": "5b0a0bdd6199509f6b21ea02dd26557af5db832858338bfde6b0daa53b47277e"
+    },
+    "preset-pencil-sketch": {
+      "width": 512,
+      "height": 288,
+      "rgba": "ea92338bc8581c6e5d3b024d24dd8123bbe4619c447ac1ef79ee1c8be30dfd2d",
+      "input": "fab70d13354ff8f0078c3556406616a59553c06254df2130cd362242a13eca67",
+      "recipe": "68d5af7656536ac6abf8a2f4b3239d8cd31b6da54f26075c225cd3cbfdf336d1"
+    },
+    "preset-retro-arcade-16": {
+      "width": 512,
+      "height": 288,
+      "rgba": "524615df089ba83dd9ad487b4132e9af3bef76f4b1a797ad10cee17f2bd3d237",
+      "input": "f594b0f598929ead1b3f9c14cf08521b0a56fb56a435da1a5840f5833d404869",
+      "recipe": "540123c46e58db8634a7e6badc7d26fd1f133bf4b34a7f5bd1d7ba32a88da6ad"
+    },
+    "preset-retro-pocket-green": {
+      "width": 341,
+      "height": 512,
+      "rgba": "228acde6e5f9e6d7ad918d70984815a20613f75d60fdb17be498577111fe2e6b",
+      "input": "f9cce0b360b12f65c045c58b72a80840433894a6bb4e114361a2c7bf35d90f50",
+      "recipe": "62cf57119656b78e7d193fe5204670abcc7ab85b81ff1ef138b30ff76d823f02"
+    },
+    "preset-retro-virtual-red": {
+      "width": 288,
+      "height": 512,
+      "rgba": "3bd322164bb32b3db26779603dc96e75f53082d8d474a0e6642608b73ce0a76d",
+      "input": "7ff1e723c6956a64f782489b44a5738fb844885449e4fc30e2b7352004e95d60",
+      "recipe": "cd22afe219ff7aa99def00cf488b32bba757c354d6447f32b4b04649f1dbc4d6"
+    },
+    "preset-silver-grain": {
+      "width": 512,
+      "height": 512,
+      "rgba": "803be961af91941dc3f1147ae3352a2445cfc65272f456d9e9cadec8c6215acb",
+      "input": "5e477886182d831ec2047743dfe3a06be2eb9a7bf2861a5aeb41613f915b746c",
+      "recipe": "1a25faa56958053c390fc9b6f240f321d9a615600dbe45b58ca0ad5380268519"
+    },
+    "preset-soft-glow": {
+      "width": 512,
+      "height": 341,
+      "rgba": "6860a0c94e0380ca25740e8ac6a6254b9977117911c3bd7f96ccb1fc610b73a9",
+      "input": "d4c80cd914a2e6e2f7bb853210688b515690b8574f9250f2a64f2d88c6667cc1",
+      "recipe": "8e1d942ed69fcebc4965eb592372958fdd51429a4191831c9dca334d5f917c0e"
+    },
+    "preset-two-ink-print": {
+      "width": 288,
+      "height": 512,
+      "rgba": "185163c0133b921909c9489f640cfee4f2ee7e2b39635eedef4f79f80b1a3bbc",
+      "input": "2c268624611797aee2bcb42678fe3e49af72b8d3ad567d1a718b5443bb73f6c9",
+      "recipe": "6fd318f58b2befcb40e0845806b444e172455699ffec8d6c4bf9e4dc9e7f1617"
+    },
+    "filter-bloom": {
+      "width": 320,
+      "height": 240,
+      "rgba": "3d07c2927fe3698ea57d96c6e07031aae26c2fb2f79af87c4e437cd51adc0549",
+      "input": "fd666f6aa5ce62845d32d652bf62508758c364e0b840da97627155372694f2a1",
+      "recipe": "da773f8237934a8a9736017cb0fbe12393e9463d476f33ee1e3b0eb9ea53f879"
+    },
+    "filter-blur": {
+      "width": 66,
+      "height": 49,
+      "rgba": "1fdac0500e1b691c76b103d6ed2b2ff06c93edc8881e01b5fd1225956e019916",
+      "input": "131494b737c80a898192f9e9d6632e86b16194f919e065ddc177a9f86e12c38e",
+      "recipe": "54fcbe9fd0bfe167b8734e89b03e05a17a9e8f297a6c616f5deddabbfcebed63"
+    },
+    "filter-bnw": {
+      "width": 256,
+      "height": 192,
+      "rgba": "cb9e2284adb8d334cf8f26482aa27a484721f593a8ede18053badeec87ef7578",
+      "input": "46179cbdb1e3e654713383d1b0375075dca78e3af855476aa724c1c024f018b7",
+      "recipe": "f78ca8e6dd7e96b2d1656294ba30c90c7920fbf6ffc56228105160bb78776e99"
+    },
+    "filter-chromaticAberration": {
+      "width": 256,
+      "height": 256,
+      "rgba": "d8fc73ff22a8c5e1003196c22b30f311a694019a2a4980b8564af8f8e44112da",
+      "input": "b4611dc8632db4aca8ae6c7ccdf6d2c5e7c8f32cfefd8c03a21fbae543601bc2",
+      "recipe": "731053dfc3a1626e49eb9cd230fd879fbb5f103250674a75579e002f17ec3a55"
+    },
+    "filter-crt": {
+      "width": 320,
+      "height": 240,
+      "rgba": "b8e0a159e85333533ef7e8666e970ec5626e23a186b00a375590d86ed432afdf",
+      "input": "fd666f6aa5ce62845d32d652bf62508758c364e0b840da97627155372694f2a1",
+      "recipe": "77f7b73ebd2ff610e63ec4318e6e29336d488fb62b58467bb95c3f2546410da8"
+    },
+    "filter-duotone": {
+      "width": 256,
+      "height": 128,
+      "rgba": "5e32d6115ceae0c86701bd1c9fbff9f11e377cdcff707a8e588e9035cb224ba4",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "6c18fe69bd9e30129d3da797e5b8098733e03abaed264ab77924bac066b332b5"
+    },
+    "filter-emboss": {
+      "width": 320,
+      "height": 240,
+      "rgba": "15a67613f033fd07d15d7805f67b70663acdb6cacbb3a8537e19c206739421c5",
+      "input": "fd666f6aa5ce62845d32d652bf62508758c364e0b840da97627155372694f2a1",
+      "recipe": "08a89d572fe040487244d55de65267f9b06af86c8f9a6abc416012be9a43985a"
+    },
+    "filter-filmGrain": {
+      "width": 256,
+      "height": 128,
+      "rgba": "d7e58f5826e5dd6216d87cebe84d7cd1f702fb5ccb8e141b3859f052cbefbdc1",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "5c6feb000c8f22d8b3e9c46f9b9b7ed354dc881cf5a48d3d0b5f23f87cf9d69b"
+    },
+    "filter-gamma": {
+      "width": 256,
+      "height": 128,
+      "rgba": "d640f78354a7a472d8e1d2684cb28ae1dbc415f1a87b965dc63713e020054507",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "bae52c4336e9c21f4d2eaf47619a39a34ae59766fc7ceca38b98dbf98323069c"
+    },
+    "filter-gaussianBlur": {
+      "width": 256,
+      "height": 256,
+      "rgba": "2990f427aac48598a6e2367952a65122f8d2c85c7c4f2c5d0d7d1e38a040817f",
+      "input": "b4611dc8632db4aca8ae6c7ccdf6d2c5e7c8f32cfefd8c03a21fbae543601bc2",
+      "recipe": "f1f95f0fac4379c097d267b47018a84594d8fb9d9795e642460ae5886fa05a4c"
+    },
+    "filter-gradientMap": {
+      "width": 256,
+      "height": 128,
+      "rgba": "559540f450673eb25ca8a8287b50b2dc64bd18d6dfdef17cf3ea32df9213cd9d",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "dcdf18ca006f8568d6860b0357f3bd0378709382d59cd1e54b55d841f3c79cc6"
+    },
+    "filter-invert": {
+      "width": 256,
+      "height": 256,
+      "rgba": "30879f18745a060645412116ce928d4ceebb18324fbb62d9fea700a413538c81",
+      "input": "b4611dc8632db4aca8ae6c7ccdf6d2c5e7c8f32cfefd8c03a21fbae543601bc2",
+      "recipe": "650d78673bd634372fc4f3e11b0be34c93dccfa2e36429f1971b82844b1c3460"
+    },
+    "filter-linearAdjustment": {
+      "width": 256,
+      "height": 192,
+      "rgba": "3eb6e172b1ed74c9de9cfff2e76599ed2e89b9e4c0bb5e055fab04cc8a39f032",
+      "input": "46179cbdb1e3e654713383d1b0375075dca78e3af855476aa724c1c024f018b7",
+      "recipe": "5a5c38455239625decc24a7407ca1b60e56bae9c85b3f9cdf4570691d582ab7f"
+    },
+    "filter-lofg": {
+      "width": 257,
+      "height": 193,
+      "rgba": "0303bcfcbeb81d8de1f24b1d08f704e8787a6ef0eeeada67b5a200d5bd40fd92",
+      "input": "1bb6184c304feb16f8328d27834e6cf306b3df32f25486dbf6d71b9a679c4831",
+      "recipe": "3b4cf3d9c44055a981448b6687ccc4e844f9f49beae2925aa851eca0bf39fba4"
+    },
+    "filter-median": {
+      "width": 256,
+      "height": 256,
+      "rgba": "36bcb92403f86efb4fb9d3fd086772f96960aeec9053124ea85dbec61e2754e0",
+      "input": "78a627ead31300408853bd77ad63bc29adab40e603ca8ba11cac4a06c1a5d73a",
+      "recipe": "62bf894477266b5aec8a3818eb4f636183074156fa19310b7ec440235beaab25"
+    },
+    "filter-mirror": {
+      "width": 131,
+      "height": 97,
+      "rgba": "ad60efbf57db4e1efdd39021a5e38b8c45cf3f5f28e53eb012b3481ab14b5b27",
+      "input": "131494b737c80a898192f9e9d6632e86b16194f919e065ddc177a9f86e12c38e",
+      "recipe": "85fc94c4f33d217b34416f71450154de6b1c7cb994121fcb6dea2a0a5cb7133c"
+    },
+    "filter-motionblur": {
+      "width": 400,
+      "height": 320,
+      "rgba": "8f633d2c1606b0ecf9a96098c56b7baebc6db7985752a7b053b083536a4e2cfb",
+      "input": "4d56c4b77c0ad9acb79a5268ad70bb7f2d7fc6c370c02d49b8253c36cedc4670",
+      "recipe": "49d99594686a69445c59409af611ed3f0b7e5f08e2dd1c23bfca8a416a2a23e8"
+    },
+    "filter-paletteMapping": {
+      "width": 257,
+      "height": 257,
+      "rgba": "40899de709701ab0ef797ea6c2a062098120090bae0e046e005fffbb0fd94ff3",
+      "input": "8d39d50be3217dcb29e9b4bdb015bde2c9cd62fea6e2e89a04ef32b29afce709",
+      "recipe": "5e4c24410bb292666c6c0d76864688f079b7d1a189189e7e7cb41c5890e83a65"
+    },
+    "filter-pixelate": {
+      "width": 384,
+      "height": 192,
+      "rgba": "73cbcaa5b5a5caaf8c1b2c38f4154f9c648de9e22c167b627677909bbefb5c65",
+      "input": "b3b439c44e3ad6e2c6985f16f5b3e8bd81e124dfeadf319d23752b32bf45969b",
+      "recipe": "2c0917a8a8802efa2113be5bad918673be8fbfbdd62bc44be9317f3f584ea904"
+    },
+    "filter-posterize": {
+      "width": 256,
+      "height": 192,
+      "rgba": "ba6b0973a271baa4e6f33649cf08a7093f3a81e3c25474df7cead13fa6e06a82",
+      "input": "46179cbdb1e3e654713383d1b0375075dca78e3af855476aa724c1c024f018b7",
+      "recipe": "91e52003fdfca2ff55b85d1ceb8e92e15cb616e6ff07739c7076be4c174b2efd"
+    },
+    "filter-saturation": {
+      "width": 257,
+      "height": 257,
+      "rgba": "d5a49ccea6e9cf502f58571a17ce7563a625256fcc6bbb35bc9dc7e00b2f8a55",
+      "input": "8d39d50be3217dcb29e9b4bdb015bde2c9cd62fea6e2e89a04ef32b29afce709",
+      "recipe": "c6a2a72cf0e79d389856bc4bb2244f88d1300e2793c3fce34781910bb33f68d6"
+    },
+    "filter-sepia": {
+      "width": 256,
+      "height": 192,
+      "rgba": "d592b4983d9f7277dd15cf4edf632044885eb22cbeb1b024e9415f2152726f84",
+      "input": "46179cbdb1e3e654713383d1b0375075dca78e3af855476aa724c1c024f018b7",
+      "recipe": "cc104afe744ec1d59671f030e405760848b1b113cdca42376334dbb20c793c44"
+    },
+    "filter-sharpen": {
+      "width": 256,
+      "height": 256,
+      "rgba": "9177484715fd2a3ab077b7be9b94fc14d26433644016c19587557988ef1a0f4f",
+      "input": "78a627ead31300408853bd77ad63bc29adab40e603ca8ba11cac4a06c1a5d73a",
+      "recipe": "aa203a7868c6dbe3900ce755fa915ecb21f901608f410c6dc22b97955853806f"
+    },
+    "filter-sobel": {
+      "width": 257,
+      "height": 193,
+      "rgba": "3ccee6e48229559306c3b4cb7c3e41c952ed54894869bb813f7e753c4fb1b0e5",
+      "input": "1bb6184c304feb16f8328d27834e6cf306b3df32f25486dbf6d71b9a679c4831",
+      "recipe": "038a551e9f312969bec08c13fe9690f72d2e7e641233118b0c86d9df0fffc217"
+    },
+    "filter-threshold": {
+      "width": 256,
+      "height": 128,
+      "rgba": "1db64583e1c45b812fd9ed9d819650cf8747d2822f58f74c391ed2dc3c271ff5",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "6485e3bd50a35292ca4bdbdd316375175c2f39d8120a51bde72cc47d8a5d7bf9"
+    },
+    "filter-unsharpMask": {
+      "width": 256,
+      "height": 256,
+      "rgba": "b8121e97314e1edad14b7c0b7111605787d3f8a5540830b9e0538accfbd0fdf5",
+      "input": "78a627ead31300408853bd77ad63bc29adab40e603ca8ba11cac4a06c1a5d73a",
+      "recipe": "6c48923ede4150cc6d017e361e2a3e3b5f89cc5fae946002df0ab07e413f04f6"
+    },
+    "filter-vignette": {
+      "width": 257,
+      "height": 257,
+      "rgba": "b61a8e8da0b1a5b963fe8030118546eb9657b62665e029b2a249e78671f6a0c2",
+      "input": "8d39d50be3217dcb29e9b4bdb015bde2c9cd62fea6e2e89a04ef32b29afce709",
+      "recipe": "a4bfe75e6bef64ea49fd1ac3d49969e83aa8ae5272210afbfa25ba39d71750c1"
+    },
+    "filter-whiteBalance": {
+      "width": 256,
+      "height": 128,
+      "rgba": "cd01fb8e59adcd5797e3472d249fd242a8bd89c417207665663e64e8e85ea635",
+      "input": "b016e831dc437b9e57970a065b8bd65187f1cea64f391400d01d6845eadd7ece",
+      "recipe": "434eed1e84478bdc53c3b2a41fb8c6a395c5c32af81e59748bdda609cd69c694"
+    }
+  }
+}

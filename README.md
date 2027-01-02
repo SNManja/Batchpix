@@ -654,6 +654,7 @@ Put your input images in `pics/` and edit [pipeline.json](pipeline.json). From t
 | `./build/imgengine --list` | List filters, parameters and descriptions |
 | `./build/imgengine --histograms` | List supported histograms |
 | `make test` | Build and run the Catch2 suite through CTest |
+| `make golden-test` | Compare CLI and WASM output with [golden images](engine/tests/golden/README.md) and generate a visual report |
 | `npm test --prefix frontend` | Test PPM decoding with Node.js 22.18+ |
 | `npm test --prefix backend` | Test logging and Publish. Set `BATCHPIX_TEST_DATABASE_URL` to an isolated PostgreSQL 16 database to include authentication integration tests. |
 

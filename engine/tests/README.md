@@ -19,6 +19,8 @@ Tags can overlap. For example, the batch validation test also carries
 
 ## Inputs and outputs
 
+Run `make golden-test` separately to compare CLI and WASM against the checked-in reference PNGs. The [golden image input set](golden/README.md) includes 15 photographs and 10 deterministic patterns. See the [local gallery](golden/index.html).
+
 The identity tests run JSON pipelines against [pics](../../pics) and compare
 decoded PNG and PPM pixels with their inputs. JPEG re-encoding is lossy, so
 these tests exclude JPEG from exact comparisons. Each pipeline writes to

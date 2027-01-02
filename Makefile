@@ -45,3 +45,25 @@ dist: wasm wasm-validator
 
 dist_clean:
 	rm -rf $(DIST_DIR)
+
+# Visual regression checks. CI runs the native and freshly built WASM halves separately.
+GOLDEN_DIR := engine/tests/golden
+GOLDEN_RUN := BUILD_DIR="$(BUILD_DIR)" node $(GOLDEN_DIR)/run.cjs
+
+.PHONY: golden-test golden-update golden-probe golden-deps
+golden-deps: $(GOLDEN_DIR)/node_modules/.golden-installed
+	node --test $(GOLDEN_DIR)/compare.test.cjs
+
+$(GOLDEN_DIR)/node_modules/.golden-installed: $(GOLDEN_DIR)/package-lock.json $(GOLDEN_DIR)/package.json
+	npm ci --prefix $(GOLDEN_DIR) --ignore-scripts --no-audit --no-fund
+	@touch $@
+
+golden-test: build golden-deps
+	$(GOLDEN_RUN)
+
+golden-update: build golden-deps
+	$(GOLDEN_RUN) --update
+
+golden-probe: build golden-deps
+	@status=0; $(GOLDEN_RUN) --probe || status=$$?; test "$$status" = 1
+	$(GOLDEN_RUN)
