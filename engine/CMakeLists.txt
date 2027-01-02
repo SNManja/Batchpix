@@ -25,6 +25,10 @@ add_custom_command(OUTPUT "${ANALYSIS_HEADER}"
 add_library(imgengine_core STATIC ${CORE_SOURCES} "${ANALYSIS_HEADER}")
 target_include_directories(imgengine_core PUBLIC include third_party "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_compile_options(imgengine_core PRIVATE -O3)
+# Match WASM rounding at pixel boundaries even on CPUs with FMA.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(imgengine_core PRIVATE -ffp-contract=off)
+endif()
 target_link_libraries(imgengine_core PUBLIC Threads::Threads PRIVATE webp)
 
 add_executable(imgengine cli/main.cpp cli/cli_helpers.cpp cli/args_parser.cpp)
