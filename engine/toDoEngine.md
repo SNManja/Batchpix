@@ -28,7 +28,7 @@ Objetivo: mantener una sola implementación C++ legible por filtro. Medir cuánt
 - [ ] **Comparar cuatro variantes** con los mismos datos y `-O3` del [build de Emscripten](wasm/build.mk).
   - A. Motor actual sin SIMD.
   - B. Mismo código con `-msimd128`.
-  - C. SIMD automático con bucles que faciliten el inlining y el acceso contiguo. Probar en [applyPointTransform](src/filters/operations/point_transform.cpp) una plantilla frente al `std::function` por píxel. Medir también el refactor sin SIMD para aislar su efecto.
+  - C. SIMD automático con bucles que faciliten el inlining y el acceso contiguo. Ya se implementaron las [plantillas de transformación](include/filters/operations/point_transform.hpp) y el [benchmark nativo](../benchmarks/point-transforms/README.md). Falta medir el refactor en el navegador con y sin SIMD.
   - D. Intrinsics manuales solo como referencia experimental en filtros representativos.
 - [ ] **Verificar el código generado.** Revisar los informes de LLVM (`-Rpass=loop-vectorize`, `-Rpass-missed=loop-vectorize`, `-Rpass-analysis=loop-vectorize`) y las instrucciones del WASM. En una prueba aislada con SIMD, Invert conservó tres restas escalares y un bucle contiguo de floats generó `f32x4.sub`. Falta identificar la causa y medir el impacto.
 - [ ] **Medir y decidir.** Probar con un hilo y con el paralelismo actual, imágenes de 720p a 4K y anchos impares. Incluir Invert, ajuste lineal, una convolución y una cadena de filtros. Registrar versión, equipo, navegador, calentamiento, medianas, dispersión, memoria máxima y diferencias de píxeles antes de codificar. Documentar los resultados en `benchmarks/` y priorizar la variante automática más simple que dé mejoras reproducibles.

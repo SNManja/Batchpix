@@ -67,3 +67,12 @@ golden-update: build golden-deps
 golden-probe: build golden-deps
 	@status=0; $(GOLDEN_RUN) --probe || status=$$?; test "$$status" = 1
 	$(GOLDEN_RUN)
+
+BENCH_ARGS ?= 1920 1080 1 9
+.PHONY: benchmark vector-report
+benchmark: configure
+	$(CMAKE) --build $(BUILD_DIR) --target imgengine_benchmark --parallel $(JOBS)
+	$(BUILD_DIR)/imgengine_benchmark $(BENCH_ARGS)
+
+vector-report: configure
+	python3 engine/benchmarks/vector_report.py $(BUILD_DIR)

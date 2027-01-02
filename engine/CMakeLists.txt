@@ -40,3 +40,6 @@ if(BUILD_TESTING)
     add_subdirectory("${CATCH_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/catch2")
     add_subdirectory(tests)
 endif()
+
+add_executable(imgengine_benchmark EXCLUDE_FROM_ALL benchmarks/filters.cpp)
+target_link_libraries(imgengine_benchmark PRIVATE imgengine_core)

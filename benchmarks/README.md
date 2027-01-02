@@ -8,3 +8,4 @@ Esta carpeta reúne benchmarks automatizados de Batchpix y los informes que se g
 - [Velocidad de exportación ZIP](streaming-zip-export/README.md)
 - [Memoria de exportación con ZIP y carpeta](export-memory/README.md) · [Informe de cinco páginas](export-memory/batchpix-export-memory.pdf)
 - [Thread scaling in Batchpix Web and native C++](threads/README.md) · [Paper in English](threads/batchpix-thread-scaling.pdf)
+- [Transformaciones RGB y autovectorización del motor nativo](point-transforms/README.md)

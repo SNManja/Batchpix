@@ -9,14 +9,12 @@ void saturationFilter(const image<float>& src, image<float>& dst, const filterCo
         dst = src.rgbCopy();
         return;
     }
-    resizeToMatchSrc(src, dst);
-    applyPointTransform(src, dst, [amount](const auto& input, auto& output, int x, int y) {
-        const auto p = getPixelClamped(input, x, y);
+    applyPixelTransform(src, dst, [amount](pixel<float> p) {
         const float grey = weightedGrey(p);
-        setPixel(output, x, y, pixel<float>{
+        return pixel<float>{
             grey + amount * (p.r - grey),
             grey + amount * (p.g - grey),
             grey + amount * (p.b - grey)
-        });
+        };
     });
 }

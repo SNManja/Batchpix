@@ -373,6 +373,6 @@ For the row `A B C`, the two extra samples on each side are defined by [pixel_op
 ## Source map
 
 - [Registered filters and controls](../../engine/src/registry/init_filter_registry.cpp) and [typed defaults and restrictions](../../engine/src/registry/parameters/)
-- [Point transforms](../../engine/src/filters/operations/point_transform.cpp), [Sobel](../../engine/src/filters/edges/sobel.cpp) and [dithering](../../engine/include/filters/operations/dithering.hpp)
+- [Point transforms](../../engine/include/filters/operations/point_transform.hpp), [Sobel](../../engine/src/filters/edges/sobel.cpp) and [dithering](../../engine/include/filters/operations/dithering.hpp)
 - [Registry and validation walkthrough](../../engine/src/registry/REGISTRY.md) and [pipeline execution](../../engine/src/pipeline/pipeline.cpp)
 
